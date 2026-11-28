@@ -1,5 +1,7 @@
+
 package com.gps_g6.bestbiddertcg.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -7,31 +9,33 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gps_g6.bestbiddertcg.core.ui.components.BottomNavigationBar
+import com.gps_g6.bestbiddertcg.core.ui.components.MainTopBar
+import com.gps_g6.bestbiddertcg.feature.auction.data.AuctionModule
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidRoute
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModel
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModelFactory
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailScreen
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
-import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
-import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
-import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailScreen
-import com.gps_g6.bestbiddertcg.core.ui.components.MainTopBar
+import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModel
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModelFactory
-import com.gps_g6.bestbiddertcg.feature.auction.data.AuctionModule
-import com.gps_g6.bestbiddertcg.core.ui.components.BottomNavigationBar
-import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
-import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
+import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.presentation.SocialScreen
 import kotlinx.coroutines.launch
@@ -55,6 +59,10 @@ fun BestBidderApp(
         mutableStateOf(false)
     }
 
+    var isPlacingBid by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     var selectedAuction by remember {
         mutableStateOf<AuctionSummary?>(null)
     }
@@ -69,7 +77,7 @@ fun BestBidderApp(
 
     Scaffold(
         topBar = {
-            if (!isCreatingAuction && selectedAuction == null) {
+            if (!isCreatingAuction && !isPlacingBid && selectedAuction == null) {
                 MainTopBar(
                     title = topBarTitle,
                     onNotificationsClick = onNotificationsClick,
@@ -78,7 +86,7 @@ fun BestBidderApp(
             }
         },
         bottomBar = {
-            if (!isCreatingAuction && selectedAuction == null) {
+            if (!isCreatingAuction && !isPlacingBid && selectedAuction == null) {
                 BottomNavigationBar(
                     selectedPage = AppPage.entries[pagerState.currentPage],
                     onPageSelected = { page ->
@@ -94,17 +102,14 @@ fun BestBidderApp(
         }
     ) { innerPadding ->
         if (selectedAuction != null) {
-            BackHandler {
-                selectedAuction = null
-            }
-
             val auction = selectedAuction!!
 
             val detailViewModel: AuctionDetailViewModel = viewModel(
                 key = "auction_detail_${auction.id}",
                 factory = AuctionDetailViewModelFactory(
                     getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase,
-                    profileManager = ProfileModule.profileManager
+                    profileManager = ProfileModule.profileManager,
+                    getAuctionBidHistoryUseCase = AuctionModule.getAuctionBidHistoryUseCase
                 )
             )
 
@@ -114,17 +119,57 @@ fun BestBidderApp(
                 detailViewModel.loadAuction(auction.id)
             }
 
-            AuctionDetailScreen(
-                uiState = detailUiState,
-                onBackClick = {
+            if (isPlacingBid) {
+                val placeBidViewModel: PlaceBidViewModel = viewModel(
+                    key = "place_bid_${auction.id}",
+                    factory = PlaceBidViewModelFactory(
+                        placeBidUseCase = AuctionModule.placeBidUseCase,
+                        getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase
+                    )
+                )
+
+                // Al salir sin pujar se recarga el detalle solo si la subasta ha
+                // cambiado (puja superada o subasta finalizada).
+                val closeBidScreen: () -> Unit = {
+                    val bidState = placeBidViewModel.uiState.value
+                    isPlacingBid = false
+                    if (bidState.hasOutbid || bidState.isAuctionFinished) {
+                        detailViewModel.loadAuction(auction.id)
+                    }
+                }
+
+                BackHandler {
+                    closeBidScreen()
+                }
+
+                PlaceBidRoute(
+                    auction = detailUiState,
+                    viewModel = placeBidViewModel,
+                    onBackClick = closeBidScreen,
+                    onBidSuccessful = {
+                        isPlacingBid = false
+                        detailViewModel.loadAuction(auction.id)
+                    }
+                )
+            } else {
+                BackHandler {
                     selectedAuction = null
-                },
-                onFavoriteClick = {},
-                onEditClick = {},
-                onBidClick = {},
-                onHistoryClick = {},
-                modifier = Modifier.padding(innerPadding)
-            )
+                }
+
+                AuctionDetailScreen(
+                    uiState = detailUiState,
+                    onBackClick = {
+                        selectedAuction = null
+                    },
+                    onFavoriteClick = {},
+                    onEditClick = {},
+                    onBidClick = {
+                        isPlacingBid = true
+                    },
+                    onHistoryClick = {},
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
         } else if (isCreatingAuction) {
             Box(
                 modifier = Modifier

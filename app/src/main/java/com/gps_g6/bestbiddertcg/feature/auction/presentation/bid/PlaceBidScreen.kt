@@ -85,7 +85,9 @@ fun PlaceBidScreen(
 
             BidAmountSection(
                 currentBid = uiState.currentBid,
-                minimumIncrement = uiState.minimumIncrement
+                hasBids = uiState.hasBids,
+                minimumIncrement = uiState.minimumIncrement,
+                minimumAllowedBid = uiState.minimumAllowedBid
             )
 
             BidInputSection(
@@ -95,7 +97,7 @@ fun PlaceBidScreen(
             )
 
             if (uiState.errorMessage != null) {
-                BidErrorSection()
+                BidErrorSection(message = uiState.errorMessage)
             } else {
                 BidWarningSection()
             }
@@ -113,8 +115,7 @@ fun PlaceBidScreen(
                 },
                 enabled = uiState.isBidAmountValid &&
                         !uiState.isLoading &&
-                        !uiState.isAuctionFinished &&
-                        uiState.errorMessage == null,
+                        !uiState.isAuctionFinished,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
@@ -127,10 +128,17 @@ fun PlaceBidScreen(
                     containerColor = Color(0xFFD0440A)
                 )
             ) {
-                Text(
-                    text = "Continuar",
-                    style = AppTypography.titleMedium
-                )
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Continuar",
+                        style = AppTypography.titleMedium
+                    )
+                }
             }
         }
     }

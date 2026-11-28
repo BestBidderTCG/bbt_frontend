@@ -14,6 +14,9 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionReposit
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
+import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.PlaceBidRequestDto
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.Bid
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 
 // Implementa el repositorio y transforma los datos recibidos de la API.
 class AuctionRepositoryImpl(
@@ -69,6 +72,33 @@ class AuctionRepositoryImpl(
             isFavorite = response.isFavorite ?: false
         )
     }
+
+    // Realizar una puja y convertir la respuesta al modelo de dominio.
+    override suspend fun placeBid(auctionId: String, amount: Double): Bid {
+        val response = api.placeBid(
+            auctionId = auctionId,
+            request = PlaceBidRequestDto(amount = amount)
+        )
+
+        return Bid(
+            id = response.id,
+            auctionId = response.auctionId,
+            bidderId = response.bidderId,
+            bidderUsername = response.bidderUsername,
+            amount = response.amount,
+            timestamp = response.timestamp
+        )
+    }
+
+    override suspend fun getBidHistory(auctionId: String): List<BidHistoryItem> =
+        api.getBidHistory(auctionId).map { dto ->
+            BidHistoryItem(
+                bidderId = dto.bidderId,
+                bidderName = dto.bidderName,
+                bidderAvatar = dto.bidderAvatar,
+                amount = dto.amount
+            )
+        }
 
     override suspend fun createAuction(request: CreateAuction): Auction {
         val response = api.createAuction(

@@ -26,6 +26,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 
 @Composable
 fun BidErrorSection(
+    message: String,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -59,7 +60,7 @@ fun BidErrorSection(
             }
 
             Text(
-                text = "No hemos podido comprobar si se ha registrado. Consulta el historial antes de volver a intentarlo.",
+                text = message,
                 color = TextPrimary,
                 style = AppTypography.bodySmall,
                 modifier = Modifier.padding(start = AppSpacing.xl)
@@ -72,6 +73,8 @@ fun BidErrorSection(
 @Composable
 private fun BidErrorSectionPreview() {
     BestBidderTCGTheme {
-        BidErrorSection()
+        BidErrorSection(
+            message = "No se ha podido realizar la puja. Inténtalo de nuevo."
+        )
     }
 }

@@ -28,7 +28,9 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.Primary
 @Composable
 fun BidAmountSection(
     currentBid: Double,
+    hasBids: Boolean,
     minimumIncrement: Double,
+    minimumAllowedBid: Double,
     modifier: Modifier = Modifier
 ) {
     val minimumAllowedBid = currentBid + minimumIncrement
@@ -48,7 +50,7 @@ fun BidAmountSection(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Puja actual",
+                    text = if (hasBids) "Puja actual" else "Precio de salida",
                     color = TextSecondary,
                     style = AppTypography.bodyLarge
                 )
@@ -106,7 +108,9 @@ private fun BidAmountSectionPreview() {
     BestBidderTCGTheme {
         BidAmountSection(
             currentBid = 45.00,
-            minimumIncrement = 1.00
+            hasBids = true,
+            minimumIncrement = 1.00,
+            minimumAllowedBid = 46.00
         )
     }
 }
