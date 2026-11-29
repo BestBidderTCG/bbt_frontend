@@ -3,6 +3,13 @@ package com.gps_g6.bestbiddertcg.feature.auction.presentation.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.sp
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
 import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -48,6 +55,47 @@ fun AuctionItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}
 ) {
+    AuctionItemContent(
+        cardName = cardName,
+        cardImage = cardImage,
+        price = String.format("%.2f €", currentBid),
+        detail = remainingTime,
+        status = null,
+        modifier = modifier,
+        onClick = onClick
+    )
+}
+
+// Variante que recibe una subasta con estado, sin duplicar su diseño.
+@Composable
+fun AuctionItem(
+    auction: AuctionUiModel,
+    modifier: Modifier = Modifier,
+    cardImage: String? = null,
+    onClick: () -> Unit = {}
+) {
+    AuctionItemContent(
+        cardName = auction.cardName,
+        cardImage = cardImage,
+        price = auction.price,
+        detail = auction.detail,
+        status = auction.status,
+        modifier = modifier,
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun AuctionItemContent(
+    cardName: String,
+    cardImage: String?,
+    price: String,
+    detail: String,
+    status: AuctionStatus?,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val showStatus = status != null
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -57,24 +105,36 @@ fun AuctionItem(
         border = BorderStroke(1.dp, Border)
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.s),
+            modifier = if (showStatus) Modifier.padding(horizontal = AppSpacing.s, vertical = 10.dp)
+            else Modifier.padding(AppSpacing.s),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            val context = LocalContext.current
+            val imageModifier = if (showStatus) {
+                Modifier.fillMaxWidth().aspectRatio(140f / 196f)
+                    .clip(RoundedCornerShape(AppCornerRadius.small))
+            } else Modifier.fillMaxWidth().height(180.dp)
 
-            AsyncImage(
-                model = cardImage,
-                imageLoader = NetworkModule.imageLoader(context),
-                contentDescription = cardName,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp),
-                contentScale = ContentScale.Fit,
-                placeholder = painterResource(R.drawable.sample_piplup),
-                error = painterResource(R.drawable.sample_piplup),
-                fallback = painterResource(R.drawable.sample_piplup)
-            )
+            // La previsualización y los datos de ejemplo no necesitan NetworkModule.
+            if (cardImage.isNullOrBlank() || LocalInspectionMode.current) {
+                Image(
+                    painter = painterResource(R.drawable.sample_piplup),
+                    contentDescription = cardName,
+                    modifier = imageModifier,
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                AsyncImage(
+                    model = cardImage,
+                    imageLoader = NetworkModule.imageLoader(LocalContext.current),
+                    contentDescription = cardName,
+                    modifier = imageModifier,
+                    contentScale = ContentScale.Fit,
+                    placeholder = painterResource(R.drawable.sample_piplup),
+                    error = painterResource(R.drawable.sample_piplup),
+                    fallback = painterResource(R.drawable.sample_piplup)
+                )
+            }
 
             Spacer(modifier = Modifier.height(AppSpacing.s))
 
@@ -82,48 +142,59 @@ fun AuctionItem(
             Text(
                 text = cardName,
                 color = TextPrimary,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = if (showStatus) MaterialTheme.typography.labelMedium.copy(lineHeight = 17.sp)
+                else MaterialTheme.typography.titleSmall,
+                fontWeight = if (showStatus) FontWeight.SemiBold else FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(AppSpacing.xs))
+            Spacer(modifier = Modifier.height(if (showStatus) AppSpacing.s else AppSpacing.xs))
 
             // Indica si se muestra el precio inicial o la puja actual.
             Text(
-                text = "Puja actual",
+                text = stringResource(if (status == AuctionStatus.UPCOMING)
+                    R.string.auction_starting_price else R.string.auction_current_bid),
                 color = TextSecondary,
-                style = MaterialTheme.typography.bodySmall
+                style = if (showStatus) MaterialTheme.typography.bodySmall.copy(lineHeight = 15.sp)
+                else MaterialTheme.typography.bodySmall
             )
 
             // Muestra el importe correspondiente.
             Text(
-                text = String.format("%.2f €", currentBid),
+                text = price,
                 color = Primary,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = if (showStatus) MaterialTheme.typography.bodyLarge.copy(lineHeight = 19.sp)
+                else MaterialTheme.typography.titleMedium,
+                fontWeight = if (showStatus) FontWeight.SemiBold else FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(AppSpacing.xs))
+            if (status != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.s))
+                AuctionStatusBadge(status, pill = true)
+                Spacer(modifier = Modifier.height(AppSpacing.s))
+                AuctionDetail(detail, status, iconSize = 14.dp, singleLine = true)
+            } else {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
 
-            // Muestra el tiempo restante de la subasta.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_clock),
-                    contentDescription = "Tiempo restante",
-                    modifier = Modifier.size(14.dp)
-                )
+                // Muestra el tiempo restante de la subasta.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_clock),
+                        contentDescription = "Tiempo restante",
+                        modifier = Modifier.size(14.dp)
+                    )
 
-                Text(
-                    text = remainingTime,
-                    color = TextSecondary,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1
-                )
+                    Text(
+                        text = detail,
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

@@ -23,6 +23,8 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.AuctionUiModel
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileSampleData
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionStatusBadge
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionDetail
 
 @Composable
 fun AuctionCard(
@@ -111,70 +113,6 @@ private fun AuctionCardImage(
             ),
         contentScale = ContentScale.Fit
     )
-}
-
-@Composable
-private fun AuctionStatusBadge(
-    status: AuctionStatus
-) {
-    val label = when (status) {
-        AuctionStatus.ACTIVE -> stringResource(R.string.auction_status_active)
-        AuctionStatus.UPCOMING -> stringResource(R.string.auction_status_upcoming)
-        AuctionStatus.FINISHED -> stringResource(R.string.auction_status_finished)
-    }
-
-    val color = when (status) {
-        AuctionStatus.ACTIVE -> Success
-        AuctionStatus.UPCOMING -> Primary
-        AuctionStatus.FINISHED -> TextSecondary
-    }
-
-    Surface(
-        shape = RoundedCornerShape(AppCornerRadius.small),
-        color = color.copy(alpha = 0.10f)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(
-                horizontal = AppSpacing.s,
-                vertical = AppSpacing.xs
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = color
-        )
-    }
-}
-
-@Composable
-private fun AuctionDetail(
-    detail: String,
-    status: AuctionStatus
-) {
-    val iconRes = when (status) {
-        AuctionStatus.ACTIVE -> R.drawable.ic_clock
-        AuctionStatus.UPCOMING -> R.drawable.ic_calendar
-        AuctionStatus.FINISHED -> R.drawable.ic_trophy
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            AppSpacing.xs
-        )
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = Color.Unspecified
-        )
-
-        Text(
-            text = detail,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
-        )
-    }
 }
 
 @Preview(showBackground = true)

@@ -1,0 +1,11 @@
+package com.gps_g6.bestbiddertcg.feature.auction.presentation
+
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+
+data class AuctionUiModel(
+    val id: String,
+    val cardName: String,
+    val price: String,
+    val status: AuctionStatus,
+    val detail: String
+)

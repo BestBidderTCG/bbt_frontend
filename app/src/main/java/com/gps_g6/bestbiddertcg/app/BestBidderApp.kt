@@ -33,7 +33,9 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctio
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
-import com.gps_g6.bestbiddertcg.feature.social.presentation.SocialScreen
+import com.gps_g6.bestbiddertcg.feature.social.presentation.*
+import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
+import com.gps_g6.bestbiddertcg.R
 import kotlinx.coroutines.launch
 
 /**
@@ -59,6 +61,17 @@ fun BestBidderApp(
         mutableStateOf<AuctionSummary?>(null)
     }
 
+    // Navegación y datos exclusivamente visuales de Social.
+    var communityTab by rememberSaveable { mutableStateOf<CommunityTab?>(null) }
+    var selectedCollector by remember { mutableStateOf<CollectorUiModel?>(null) }
+    var followingIds by remember { mutableStateOf(CommunitySampleData.followingIds) }
+    val followerIds = CommunitySampleData.followerIds
+    var pendingUnfollow by remember { mutableStateOf<CollectorUiModel?>(null) }
+    val toggleFollow: (CollectorUiModel) -> Unit = { collector ->
+        if (collector.id in followingIds) pendingUnfollow = collector
+        else followingIds = followingIds + collector.id
+    }
+
     val currentPage = AppPage.entries[pagerState.currentPage]
     val topBarTitle = stringResource(currentPage.titleRes)
 
@@ -69,7 +82,7 @@ fun BestBidderApp(
 
     Scaffold(
         topBar = {
-            if (!isCreatingAuction && selectedAuction == null) {
+            if (!isCreatingAuction && selectedAuction == null && communityTab == null) {
                 MainTopBar(
                     title = topBarTitle,
                     onNotificationsClick = onNotificationsClick,
@@ -78,7 +91,7 @@ fun BestBidderApp(
             }
         },
         bottomBar = {
-            if (!isCreatingAuction && selectedAuction == null) {
+            if (!isCreatingAuction && selectedAuction == null && communityTab == null) {
                 BottomNavigationBar(
                     selectedPage = AppPage.entries[pagerState.currentPage],
                     onPageSelected = { page ->
@@ -93,7 +106,28 @@ fun BestBidderApp(
             }
         }
     ) { innerPadding ->
-        if (selectedAuction != null) {
+        if (communityTab != null) {
+            BackHandler {
+                if (selectedCollector != null) selectedCollector = null
+                else communityTab = null
+            }
+            Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                val collector = selectedCollector
+                if (collector != null) {
+                    CollectorProfileScreen(collector = collector,
+                        following = collector.id in followingIds,
+                        onBackClick = { selectedCollector = null },
+                        onFollowClick = { toggleFollow(collector) })
+                } else {
+                    CommunityScreen(selectedTab = communityTab!!,
+                        onTabSelected = { communityTab = it },
+                        followingIds = followingIds, followerIds = followerIds,
+                        onBackClick = { communityTab = null },
+                        onCollectorClick = { selectedCollector = it },
+                        onFollowClick = toggleFollow)
+                }
+            }
+        } else if (selectedAuction != null) {
             BackHandler {
                 selectedAuction = null
             }
@@ -156,7 +190,17 @@ fun BestBidderApp(
                         }
                     )
 
-                    AppPage.SOCIAL -> SocialScreen()
+                    AppPage.SOCIAL -> SocialScreen(
+                        followingCount = followingIds.size,
+                        followersCount = followerIds.size,
+                        onFollowingClick = { communityTab = CommunityTab.FOLLOWING },
+                        onFollowersClick = { communityTab = CommunityTab.FOLLOWERS },
+                        onExploreClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(AppPage.EXPLORE.ordinal)
+                            }
+                        }
+                    )
                     AppPage.FAVORITES -> FavoritesScreen()
                     AppPage.PROFILE -> ProfileRoute(
                         onCardClick = onCardClick
@@ -164,5 +208,13 @@ fun BestBidderApp(
                 }
             }
         }
+    }
+    pendingUnfollow?.let { collector ->
+        ConfirmationDialog(title = stringResource(R.string.social_unfollow_title),
+            message = stringResource(R.string.social_unfollow_message, collector.username),
+            confirmText = stringResource(R.string.social_unfollow),
+            cancelText = stringResource(R.string.social_cancel),
+            onConfirm = { followingIds = followingIds - collector.id; pendingUnfollow = null },
+            onDismiss = { pendingUnfollow = null })
     }
 }
