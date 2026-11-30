@@ -6,6 +6,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.data.remote.AuctionApi
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.CreateAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 
 // Proporciona las dependencias necesarias para la funcionalidad de subastas.
 object AuctionModule {
@@ -29,4 +30,9 @@ object AuctionModule {
     val getAuctionDetailUseCase: GetAuctionDetailUseCase by lazy {
         GetAuctionDetailUseCase(auctionRepository)
     }
+
+    val manageFavoriteAuctionUseCase : ManageFavoriteAuctionUseCase by lazy {
+        ManageFavoriteAuctionUseCase(auctionRepository)
+    }
+
 }

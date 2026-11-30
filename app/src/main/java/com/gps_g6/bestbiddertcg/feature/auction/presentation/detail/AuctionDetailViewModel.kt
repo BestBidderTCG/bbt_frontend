@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.session.ProfileManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +20,7 @@ import java.time.format.DateTimeFormatter
 
 class AuctionDetailViewModel(
     private val getAuctionDetailUseCase: GetAuctionDetailUseCase,
+    private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase,
     private val profileManager: ProfileManager
 ) : ViewModel() {
 
@@ -56,6 +59,33 @@ class AuctionDetailViewModel(
                         errorMessage = "No se ha podido cargar el detalle de la subasta."
                     )
                 }
+            }
+        }
+    }
+
+    fun onFavoriteClick() {
+        val currentState = _uiState.value
+        val auctionId = currentState.auctionId
+        if (auctionId.isBlank()) return
+
+        val nextFavorite = !currentState.isFavorite
+
+        // 1. Cambia el estado en la UI al momento (corazón vacío <-> lleno)
+        _uiState.update { it.copy(isFavorite = nextFavorite) }
+
+        // 2. Llama al endpoint en segundo plano
+        viewModelScope.launch {
+            try {
+                if (nextFavorite) {
+                    // Añadir a favoritos (ajusta al nombre de tu método/endpoint de añadir)
+                    manageFavoriteAuctionUseCase(auctionId, NotificationMode.DEFAULT)
+                } else {
+                    // Quitar de favoritos (DELETE /{auctionId}/favorite)
+                    manageFavoriteAuctionUseCase(auctionId)
+                }
+            } catch (e: Exception) {
+                // Si falla la petición, vuelve a dejar el corazón como estaba
+                _uiState.update { it.copy(isFavorite = currentState.isFavorite) }
             }
         }
     }

@@ -5,6 +5,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 
 interface AuctionRepository {
 
@@ -16,4 +17,11 @@ interface AuctionRepository {
 
     // Obtener el detalle de una subasta.
     suspend fun getAuctionById(auctionId: String): AuctionDetail
+
+    // Obtener subastas favoritas
+    suspend fun getFavourites(): List<AuctionSummary>
+
+    suspend fun removeFavorite(auctionId: String)
+    suspend fun addFavoriteNotificationMode(auctionId: String, mode: NotificationMode)
+    suspend fun changeFavoriteNotificationMode(auctionId: String, mode: NotificationMode)
 }

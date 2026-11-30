@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -123,22 +124,21 @@ fun AuctionCardHeader(
 
                 when {
                     !uiState.isOwner -> {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onFavoriteClick
-                                ),
-                            contentAlignment = Alignment.Center
+                        IconButton(
+                            onClick = onFavoriteClick,
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                painter = painterResource(id = R.drawable.ic_favorites_active),
-                                contentDescription = stringResource(R.string.favorites_add),
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(24.dp)
+                                painter = painterResource(
+                                    if (uiState.isFavorite) R.drawable.ic_favorites_filled
+                                    else R.drawable.ic_favorites_active
+                                ),
+                                contentDescription = if (uiState.isFavorite) {
+                                    "Quitar de favoritos"
+                                } else {
+                                    "Añadir a favoritos"
+                                },
+                                tint = if (uiState.isFavorite) Color(0xFFC2410C) else Color.Gray
                             )
                         }
                     }

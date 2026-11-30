@@ -35,6 +35,8 @@ import com.gps_g6.bestbiddertcg.core.ui.components.BottomNavigationBar
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavouritesViewModel
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavouritesViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
@@ -43,6 +45,8 @@ import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
 import com.gps_g6.bestbiddertcg.R
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -92,6 +96,13 @@ fun BestBidderApp(
     // Gestiona el estado de la pantalla Explore.
     val exploreViewModel: ExploreViewModel = viewModel(
         factory = ExploreViewModelFactory(AuctionModule.auctionRepository)
+    )
+
+    val favouriteViewModel: FavouritesViewModel = viewModel(
+        factory = FavouritesViewModelFactory(
+            getFavouritesUseCase = GetFavouritesUseCase(AuctionModule.auctionRepository),
+            manageFavouriteAuctionsUseCase = ManageFavoriteAuctionUseCase(AuctionModule.auctionRepository)
+        )
     )
 
     val socialViewModel: SocialViewModel = viewModel(
@@ -227,6 +238,7 @@ fun BestBidderApp(
                                 key = "auction_detail_${overlay.id}",
                                 factory = AuctionDetailViewModelFactory(
                                     getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase,
+                                    manageFavoriteAuctionUseCase = AuctionModule.manageFavoriteAuctionUseCase,
                                     profileManager = ProfileModule.profileManager
                                 )
                             )
@@ -254,7 +266,7 @@ fun BestBidderApp(
                             AuctionDetailScreen(
                                 uiState = detailUiState,
                                 onBackClick = { back() },
-                                onFavoriteClick = {},
+                                onFavoriteClick = detailViewModel::onFavoriteClick,
                                 onEditClick = {},
                                 onBidClick = {},
                                 onHistoryClick = {},
@@ -329,7 +341,12 @@ fun BestBidderApp(
                             )
                         }
                     }
-                    AppPage.FAVORITES -> FavoritesScreen()
+                    AppPage.FAVORITES -> FavoritesScreen(
+                        viewModel = favouriteViewModel,
+                        onAuctionClick = { auction ->
+                            open(MainOverlay.Auction(auction.id))
+                        }
+                    )
                     AppPage.PROFILE -> ProfileRoute(
                         onCardClick = onCardClick
                     )

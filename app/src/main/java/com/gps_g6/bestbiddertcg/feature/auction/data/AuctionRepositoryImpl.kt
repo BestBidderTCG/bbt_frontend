@@ -10,6 +10,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
@@ -83,6 +84,50 @@ class AuctionRepositoryImpl(
             )
         )
         return response.toDomain()
+    }
+
+    override suspend fun getFavourites(): List<AuctionSummary> =
+        api.getFavourites().map { dto ->
+            AuctionSummary(
+                id = dto.id,
+                cardName = dto.cardName,
+                cardImage = resolveImageUrl(dto.cardImage),
+                currentBid = dto.currentBid,
+                remainingDays = dto.remainingDays,
+                cardState = CardCondition.fromApi(dto.cardState),
+                cardCategory = dto.cardCategory
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(CardCategory::fromApi),
+                cardCollection = dto.cardCollection
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(CardCollection::fromApi),
+                cardNumber = dto.cardNumber,
+                status = AuctionStatus.fromBackend(dto.status)
+            )
+        }
+
+    override suspend fun removeFavorite(auctionId: String) {
+        api.removeFavorite(auctionId)
+    }
+
+    override suspend fun addFavoriteNotificationMode(
+        auctionId: String,
+        mode: NotificationMode
+    ) {
+        api.addFavorite(
+            auctionId = auctionId,
+            notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
+        )
+    }
+
+    override suspend fun changeFavoriteNotificationMode(
+        auctionId: String,
+        mode: NotificationMode
+    ) {
+        api.changeFavoriteNotificationMode(
+            auctionId = auctionId,
+            notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
+        )
     }
 }
 
