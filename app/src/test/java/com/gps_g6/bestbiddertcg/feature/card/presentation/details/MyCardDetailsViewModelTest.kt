@@ -244,4 +244,163 @@ class MyCardDetailsViewModelTest {
                 getCardDetailsUseCase("card-1")
             }
         }
+
+
+    @Test
+    fun `deletes available card successfully`() = runTest(testDispatcher) {
+        coEvery { getCardDetailsUseCase("card-1") } returns testCard
+        coEvery { deleteCardUseCase("card-1") } returns Unit
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.deleteCard()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.isDeleted.value)
+        assertFalse(viewModel.isDeleting.value)
+        assertNull(viewModel.deleteError.value)
+
+        coVerify(exactly = 1) {
+            deleteCardUseCase("card-1")
+        }
+    }
+
+    @Test
+    fun `cannot delete card before details are loaded`() =
+        runTest(testDispatcher) {
+            coEvery { getCardDetailsUseCase("card-1") } returns testCard
+
+            val viewModel = createViewModel()
+
+            viewModel.deleteCard()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.isDeleted.value)
+
+            coVerify(exactly = 0) {
+                deleteCardUseCase(any())
+            }
+        }
+
+    @Test
+    fun `cannot delete card in active auction`() = runTest(testDispatcher) {
+        val cardInAuction = testCard.copy(
+            auction = CardAuction(
+                id = "auction-1",
+                status = AuctionStatus.ACTIVE
+            )
+        )
+
+        coEvery {
+            getCardDetailsUseCase("card-1")
+        } returns cardInAuction
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.deleteCard()
+
+        assertFalse(viewModel.isDeleted.value)
+        assertEquals(
+            "No se puede eliminar una carta en subasta.",
+            viewModel.deleteError.value
+        )
+
+        coVerify(exactly = 0) {
+            deleteCardUseCase(any())
+        }
+    }
+
+    @Test
+    fun `cannot delete card in upcoming auction`() =
+        runTest(testDispatcher) {
+            val cardInAuction = testCard.copy(
+                auction = CardAuction(
+                    id = "auction-2",
+                    status = AuctionStatus.UPCOMING
+                )
+            )
+
+            coEvery {
+                getCardDetailsUseCase("card-1")
+            } returns cardInAuction
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.deleteCard()
+
+            assertFalse(viewModel.isDeleted.value)
+
+            coVerify(exactly = 0) {
+                deleteCardUseCase(any())
+            }
+        }
+
+    @Test
+    fun `delete error keeps card and shows message`() = runTest(testDispatcher) {
+        coEvery { getCardDetailsUseCase("card-1") } returns testCard
+        coEvery {
+            deleteCardUseCase("card-1")
+        } throws IOException("Network unavailable")
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.deleteCard()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.isDeleted.value)
+        assertFalse(viewModel.isDeleting.value)
+        assertEquals(
+            "No se ha podido eliminar la carta. Inténtalo de nuevo.",
+            viewModel.deleteError.value
+        )
+        assertTrue(viewModel.uiState.value is MyCardDetailsUiState.Success)
+    }
+
+    @Test
+    fun `clearDeleteError removes error`() = runTest(testDispatcher) {
+        val cardInAuction = testCard.copy(
+            auction = CardAuction(
+                id = "auction-1",
+                status = AuctionStatus.ACTIVE
+            )
+        )
+
+        coEvery {
+            getCardDetailsUseCase("card-1")
+        } returns cardInAuction
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.deleteCard()
+        assertNotNull(viewModel.deleteError.value)
+
+        viewModel.clearDeleteError()
+        assertNull(viewModel.deleteError.value)
+    }
+
+    @Test
+    fun `cannot delete card again after successful deletion`() =
+        runTest(testDispatcher) {
+            coEvery { getCardDetailsUseCase("card-1") } returns testCard
+            coEvery { deleteCardUseCase("card-1") } returns Unit
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.deleteCard()
+            advanceUntilIdle()
+
+            viewModel.deleteCard()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                deleteCardUseCase("card-1")
+            }
+        }
+
 }
