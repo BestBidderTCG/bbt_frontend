@@ -1,7 +1,7 @@
 
 package com.gps_g6.bestbiddertcg.feature.profile.presentation.components
 
-import androidx.annotation.DrawableRes
+import com.gps_g6.bestbiddertcg.core.ui.components.AppTabItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,7 +27,7 @@ fun ProfileTabs(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.s)
     ) {
-        ProfileTabItem(
+        AppTabItem(
             title = stringResource(R.string.collection_string),
             iconRes = if (selectedTab == ProfileTab.COLLECTION) {
                 R.drawable.ic_collection_active
@@ -39,7 +39,7 @@ fun ProfileTabs(
             modifier = Modifier.weight(1f)
         )
 
-        ProfileTabItem(
+        AppTabItem(
             title = stringResource(R.string.profile_tab_auctions),
             iconRes = if (selectedTab == ProfileTab.AUCTIONS) {
                 R.drawable.ic_auction_active
@@ -49,54 +49,6 @@ fun ProfileTabs(
             selected = selectedTab == ProfileTab.AUCTIONS,
             onClick = { onTabSelected(ProfileTab.AUCTIONS) },
             modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun ProfileTabItem(
-    title: String,
-    @DrawableRes iconRes: Int,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val contentColor = if (selected) Primary else TextSecondary
-
-    Column(
-        modifier = modifier.clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(
-            modifier = Modifier
-                .height(52.dp)
-                .padding(horizontal = AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(
-                AppSpacing.s
-            )
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(22.dp)
-            )
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = contentColor
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(
-                    if (selected) Primary else TextSecondary
-                )
         )
     }
 }

@@ -37,5 +37,6 @@ data class AuctionDetailUiState(
 
     val isFavorite: Boolean = false,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val sellerId: String? = null
 )

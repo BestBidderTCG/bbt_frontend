@@ -1,7 +1,5 @@
 package com.gps_g6.bestbiddertcg.feature.profile.presentation
 
-import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
-
 data class ProfileUiState(
     val username: String = "",
     val email: String = "",
@@ -28,13 +26,7 @@ data class CollectionCardUiModel(
     val imageUrl: String? = null
 )
 
-data class AuctionUiModel(
-    val id: String,
-    val cardName: String,
-    val price: String,
-    val status: AuctionStatus,
-    val detail: String
-)
+typealias AuctionUiModel = com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
 
 enum class ProfileTab {
     COLLECTION,
