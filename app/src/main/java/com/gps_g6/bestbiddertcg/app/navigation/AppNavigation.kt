@@ -23,15 +23,13 @@ import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.RefreshSessionUseCas
 import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.RestoreSessionUseCase
 import com.gps_g6.bestbiddertcg.feature.auth.presentation.*
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
+import com.gps_g6.bestbiddertcg.feature.card.presentation.edit.EditCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountScreen
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountUiState
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsScreen
 
 /**
  * Coordinates navigation between authentication,
@@ -371,7 +369,6 @@ fun AppNavigation() {
             )
         }
 
-
         // Own card details
         composable(
             route = "card_details/{cardId}",
@@ -383,13 +380,25 @@ fun AppNavigation() {
                 backStackEntry.arguments?.getString("cardId")
             )
 
+            val cardUpdated by backStackEntry.savedStateHandle
+                .getStateFlow("card_updated", false)
+                .collectAsState()
+
             MyCardDetailsRoute(
                 cardId = cardId,
-                onBackClick = { navController.popBackStack() },
-                // Auction, edit, create and delete destinations will be wired
-                // when those flows have real navigation/actions.
+                cardUpdated = cardUpdated,
+                onCardUpdateHandled = {
+                    backStackEntry.savedStateHandle["card_updated"] = false
+                },
+                onBackClick = {
+                    navController.popBackStack()
+                },
                 onAuctionClick = {},
-                onEditCardClick = {},
+                onEditCardClick = { id ->
+                    navController.navigate("edit_card/$id") {
+                        launchSingleTop = true
+                    }
+                },
                 onCreateAuctionClick = {},
                 onDeleteCardClick = {}
             )
@@ -419,6 +428,34 @@ fun AppNavigation() {
                         }
                         launchSingleTop = true
                     }
+                }
+            )
+        }
+
+        // Edit own card
+        composable(
+            route = "edit_card/{cardId}",
+            arguments = listOf(
+                navArgument("cardId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val cardId = requireNotNull(
+                backStackEntry.arguments?.getString("cardId")
+            )
+
+            EditCardRoute(
+                cardId = cardId,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onCardUpdated = {
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("card_updated", true)
+
+                    navController.popBackStack()
                 }
             )
         }

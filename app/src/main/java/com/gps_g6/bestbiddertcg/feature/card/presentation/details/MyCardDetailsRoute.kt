@@ -14,7 +14,9 @@ fun MyCardDetailsRoute(
     onEditCardClick: (String) -> Unit,
     onCreateAuctionClick: (String) -> Unit,
     onDeleteCardClick: (String) -> Unit,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    cardUpdated: Boolean = false,
+    onCardUpdateHandled: () -> Unit = {}
 ) {
     val factory = remember(cardId) {
         object : ViewModelProvider.Factory {
@@ -35,6 +37,13 @@ fun MyCardDetailsRoute(
         key = "card-details-$cardId",
         factory = factory
     )
+
+    LaunchedEffect(cardUpdated) {
+        if (cardUpdated) {
+            viewModel.loadCard()
+            onCardUpdateHandled()
+        }
+    }
 
     val uiState by viewModel.uiState.collectAsState()
 

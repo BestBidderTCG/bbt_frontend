@@ -4,6 +4,7 @@ import com.gps_g6.bestbiddertcg.feature.card.domain.model.Card
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardSummary
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CreateCard
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardImageUpload
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.UpdateCard
 
 interface CardRepository {
     suspend fun getMyCards(): List<CardSummary>
@@ -14,4 +15,11 @@ interface CardRepository {
         card: CreateCard,
         image: CardImageUpload
     ): Card
+
+    suspend fun updateCard(
+        cardId: String,
+        card: UpdateCard,
+        image: CardImageUpload? = null
+    ): Card
+
 }

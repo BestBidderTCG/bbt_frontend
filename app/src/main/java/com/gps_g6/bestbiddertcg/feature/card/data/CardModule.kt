@@ -6,6 +6,7 @@ import com.gps_g6.bestbiddertcg.feature.card.domain.repository.CardRepository
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.CreateCardUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.GetCardDetailsUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.GetMyCardsUseCase
+import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.UpdateCardUseCase
 
 object CardModule {
 
@@ -27,5 +28,9 @@ object CardModule {
 
     val createCardUseCase: CreateCardUseCase by lazy {
         CreateCardUseCase(cardRepository)
+    }
+
+    val updateCardUseCase: UpdateCardUseCase by lazy {
+        UpdateCardUseCase(cardRepository)
     }
 }
