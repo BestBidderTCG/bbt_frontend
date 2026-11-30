@@ -209,6 +209,27 @@
     <string name="delete_account_error_conflict">La eliminación ha sido rechazada. Vuelve a comprobar el estado de tu cuenta.</string>
     <string name="delete_account_error_conflict_check">La eliminación ha sido rechazada y no se han podido consultar los motivos.</string>
 
+    <!-- Edit profile -->
+    <string name="edit_profile_title">Editar perfil</string>
+    <string name="edit_profile_change_avatar">Cambiar avatar</string>
+    <string name="edit_profile_information">Información del perfil</string>
+    <string name="edit_profile_username">Nombre de usuario</string>
+    <string name="edit_profile_username_hint">Introduce tu nombre de usuario</string>
+    <string name="edit_profile_username_help">Entre 3 y 50 caracteres. Letras minúsculas, números, puntos y guiones bajos.</string>
+    <string name="edit_profile_description">Descripción (opcional)</string>
+    <string name="edit_profile_description_hint">Cuéntanos algo sobre ti...</string>
+    <string name="edit_profile_preferences">Preferencias de coleccionismo</string>
+    <string name="edit_profile_preferences_description">Selecciona las categorías que más te interesan.</string>
+    <string name="edit_profile_pokemon">Pokémon</string>
+    <string name="edit_profile_magic">Magic</string>
+    <string name="edit_profile_riftbound">Riftbound</string>
+    <string name="edit_profile_save">Guardar cambios</string>
+    <string name="edit_profile_discard_title">¿Descartar cambios?</string>
+    <string name="edit_profile_discard_message">Has realizado cambios en tu perfil que todavía no se han guardado. Si sales, se perderán.</string>
+    <string name="edit_profile_discard_confirm">Descartar cambios</string>
+    <string name="edit_profile_discard_cancel">Seguir editando</string>
+    <string name="common_saving">Guardando...</string>
+
     <!-- Favorites -->
     <string name="favorites_add">Añadir a favoritos</string>
 

@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.app
 
 import androidx.activity.compose.BackHandler

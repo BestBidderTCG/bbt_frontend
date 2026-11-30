@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components
 
 import androidx.compose.foundation.BorderStroke

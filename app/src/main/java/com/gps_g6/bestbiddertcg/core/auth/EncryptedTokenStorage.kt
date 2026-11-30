@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.core.auth
 
 import android.content.Context
