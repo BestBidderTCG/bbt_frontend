@@ -1,0 +1,55 @@
+package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+/**
+ * Estado de la pantalla de realización de pujas.
+ */
+data class PlaceBidUiState(
+    val auctionId: String = "",
+
+    // Información de la carta
+    val cardName: String = "",
+    val cardImage: String? = null,
+    val cardCategory: String = "",
+
+    // Información de la subasta
+    val currentBid: Double = 0.0,
+    val hasBids: Boolean = false,
+    val minimumIncrement: Double = 1.0,
+    val remainingTime: String = "",
+
+    // Datos del formulario
+    val bidAmount: String = "",
+
+    // Estados de la interfaz
+    val hasOutbid: Boolean = false,
+    val isAuctionFinished: Boolean = false,
+    val isLoading: Boolean = false,
+    val isBidSuccessful: Boolean = false,
+    val errorMessage: String? = null
+) {
+    /**
+     * Calcula el importe mínimo permitido.
+     */
+    val minimumAllowedBid: Double
+        get() = roundToCents(
+            if (hasBids) currentBid + minimumIncrement else currentBid
+        )
+
+    /**
+     * Convierte el importe introducido a Double.
+     */
+    val parsedBidAmount: Double?
+        get() = bidAmount.replace(',', '.').toDoubleOrNull()
+
+    /**
+     * Comprueba si el importe introducido es válido.
+     */
+    val isBidAmountValid: Boolean
+        get() = parsedBidAmount?.let { it >= minimumAllowedBid } ?: false
+}
+
+private fun roundToCents(value: Double): Double =
+    BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
