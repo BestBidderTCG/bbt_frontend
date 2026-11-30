@@ -1,4 +1,4 @@
-package com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components
+package com.gps_g6.bestbiddertcg.core.ui.components.form
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +18,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.Surface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.Border
+import com.gps_g6.bestbiddertcg.core.ui.theme.Error
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import androidx.compose.material3.MaterialTheme
 
@@ -28,7 +29,9 @@ fun FormInput(
     onValueChange: (String) -> Unit,
     placeholder: String,
     multiline: Boolean = false,
-    keyboardType: KeyboardType = KeyboardType.Text
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isError: Boolean = false,
+    errorMessage: String? = null
 ) {
     Column(
         modifier = Modifier
@@ -51,7 +54,7 @@ fun FormInput(
                 .background(Surface)
                 .border(
                     width = 1.dp,
-                    color = Border,
+                    color = if (isError) Error else Border,
                     shape = RoundedCornerShape(AppCornerRadius.large)
                 )
                 .padding(
@@ -87,5 +90,16 @@ fun FormInput(
                 )
             }
         }
+
+        if (isError && errorMessage != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = Error
+            )
+        }
+
     }
 }

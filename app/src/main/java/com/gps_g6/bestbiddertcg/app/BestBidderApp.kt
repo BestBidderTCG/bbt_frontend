@@ -46,6 +46,7 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
+import com.gps_g6.bestbiddertcg.feature.card.presentation.create.AddCardScreen
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
 import kotlinx.coroutines.launch
@@ -307,31 +308,13 @@ fun BestBidderApp(
             }
 
         } else if (isAddingCard) {
-            BackHandler {
-                isAddingCard = false
-            }
-
-            Column(
+            BackHandler { isAddingCard = false }
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Background)
                     .padding(innerPadding)
             ) {
-                AppTopBar(
-                    title = "Añadir carta",
-                    navigationIcon = R.drawable.ic_arrow_back,
-                    navigationDescription = "Volver",
-                    onNavigationClick = {
-                        isAddingCard = false
-                    }
-                )
-
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Formulario de añadir carta pendiente")
-                }
+                AddCardScreen(onBackClick = { isAddingCard = false })
             }
         } else {
             HorizontalPager(
