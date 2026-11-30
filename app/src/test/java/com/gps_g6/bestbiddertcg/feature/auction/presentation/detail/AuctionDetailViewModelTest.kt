@@ -3,6 +3,7 @@ package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
@@ -36,6 +37,7 @@ class AuctionDetailViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
 
     private lateinit var getAuctionDetailUseCase: GetAuctionDetailUseCase
+    private lateinit var manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase
     private lateinit var profileManager: ProfileManager
     private lateinit var viewModel: AuctionDetailViewModel
 
@@ -85,11 +87,13 @@ class AuctionDetailViewModelTest {
         Dispatchers.setMain(testDispatcher)
 
         getAuctionDetailUseCase = mockk()
+        manageFavoriteAuctionUseCase = mockk()
         profileManager = mockk()
 
         viewModel = AuctionDetailViewModel(
-            getAuctionDetailUseCase,
-            profileManager
+            getAuctionDetailUseCase = getAuctionDetailUseCase,
+            manageFavoriteAuctionUseCase = manageFavoriteAuctionUseCase,
+            profileManager = profileManager
         )
     }
 

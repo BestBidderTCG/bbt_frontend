@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style
         name="Theme.BestBidderTCG"
         parent="Theme.MaterialComponents.DayNight.NoActionBar">
@@ -22,6 +22,6 @@
 
         <!-- System navigation bar -->
         <item name="android:navigationBarColor">@color/bb_background</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 </resources>
