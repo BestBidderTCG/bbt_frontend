@@ -79,9 +79,15 @@ fun PlaceBidScreen(
                 remainingTime = uiState.remainingTime
             )
 
+            if (uiState.hasOutbid) {
+                BidOutbidSection()
+            }
+
             BidAmountSection(
                 currentBid = uiState.currentBid,
-                minimumIncrement = uiState.minimumIncrement
+                hasBids = uiState.hasBids,
+                minimumIncrement = uiState.minimumIncrement,
+                minimumAllowedBid = uiState.minimumAllowedBid
             )
 
             BidInputSection(
@@ -90,7 +96,11 @@ fun PlaceBidScreen(
                 onBidAmountChange = onBidAmountChange
             )
 
-            BidWarningSection()
+            if (uiState.errorMessage != null) {
+                BidErrorSection(message = uiState.errorMessage)
+            } else {
+                BidWarningSection()
+            }
         }
 
         // Botón inferior fijo
@@ -103,7 +113,9 @@ fun PlaceBidScreen(
                 onClick = {
                     showConfirmationDialog = true
                 },
-                enabled = uiState.isBidAmountValid && !uiState.isLoading,
+                enabled = uiState.isBidAmountValid &&
+                        !uiState.isLoading &&
+                        !uiState.isAuctionFinished,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
@@ -116,10 +128,17 @@ fun PlaceBidScreen(
                     containerColor = Color(0xFFD0440A)
                 )
             ) {
-                Text(
-                    text = "Continuar",
-                    style = AppTypography.titleMedium
-                )
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Continuar",
+                        style = AppTypography.titleMedium
+                    )
+                }
             }
         }
     }
@@ -135,6 +154,12 @@ fun PlaceBidScreen(
             onDismiss = {
                 showConfirmationDialog = false
             }
+        )
+    }
+
+    if (uiState.isAuctionFinished) {
+        AuctionFinishedDialog(
+            onDismiss = onBackClick
         )
     }
 }
