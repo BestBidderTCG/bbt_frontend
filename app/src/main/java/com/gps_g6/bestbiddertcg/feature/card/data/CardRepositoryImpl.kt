@@ -109,6 +109,10 @@ class CardRepositoryImpl(
         ).toDomain()
     }
 
+    override suspend fun deleteCard(cardId: String) {
+        api.deleteCard(cardId)
+    }
+
     private fun CardSummaryDto.toSummary(): CardSummary =
         CardSummary(
             id = id,

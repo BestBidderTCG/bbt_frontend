@@ -22,4 +22,6 @@ interface CardRepository {
         image: CardImageUpload? = null
     ): Card
 
+    suspend fun deleteCard(cardId: String)
+
 }

@@ -400,7 +400,9 @@ fun AppNavigation() {
                     }
                 },
                 onCreateAuctionClick = {},
-                onDeleteCardClick = {}
+                onDeleteCardClick = {
+                    navController.popBackStack()
+                },
             )
         }
 

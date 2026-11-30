@@ -4,6 +4,7 @@ import com.gps_g6.bestbiddertcg.feature.card.data.remote.dto.CardDto
 import com.gps_g6.bestbiddertcg.feature.card.data.remote.dto.CardSummaryDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -35,5 +36,10 @@ interface CardApi {
         @Part("data") data: RequestBody,
         @Part image: MultipartBody.Part? = null
     ): CardDto
+
+    @DELETE("api/card/{id}")
+    suspend fun deleteCard(
+        @Path("id") cardId: String
+    )
 
 }
