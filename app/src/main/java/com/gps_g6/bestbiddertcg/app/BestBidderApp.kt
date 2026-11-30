@@ -26,11 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.CreateActionBottomSheet
@@ -39,8 +35,6 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetai
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailScreen
-import com.gps_g6.bestbiddertcg.R
-import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.BottomNavigationBar
 import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
 import com.gps_g6.bestbiddertcg.core.ui.components.MainTopBar
@@ -49,21 +43,15 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidRoute
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
-import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailScreen
-import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModel
-import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModel
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
-import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
-import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
-import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -101,15 +89,13 @@ fun BestBidderApp(
         mutableStateOf(false)
     }
 
-    // Gestiona la navegación de Social
-    var overlays by remember { mutableStateOf<List<MainOverlay>>(emptyList()) }
-    var isPlacingBid by rememberSaveable {
-        mutableStateOf(false)
-    }
-
     // Gestiona la navegación de Social y los detalles de subastas.
     var overlays by remember {
         mutableStateOf<List<MainOverlay>>(emptyList())
+    }
+
+    var isPlacingBid by rememberSaveable {
+        mutableStateOf(false)
     }
 
     val overlay = overlays.lastOrNull()
@@ -195,9 +181,9 @@ fun BestBidderApp(
             SnackbarHost(snackbar)
         },
         topBar = {
-            if (!isCreatingAuction && !isAddingCard && overlay == null) {
             if (
                 !isCreatingAuction &&
+                !isAddingCard &&
                 !isPlacingBid &&
                 overlay == null
             ) {
@@ -209,9 +195,9 @@ fun BestBidderApp(
             }
         },
         bottomBar = {
-            if (!isCreatingAuction && !isAddingCard && overlay == null) {
             if (
                 !isCreatingAuction &&
+                !isAddingCard &&
                 !isPlacingBid &&
                 overlay == null
             ) {

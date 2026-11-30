@@ -22,6 +22,5 @@
 
         <!-- System navigation bar -->
         <item name="android:navigationBarColor">@color/bb_background</item>
-        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
