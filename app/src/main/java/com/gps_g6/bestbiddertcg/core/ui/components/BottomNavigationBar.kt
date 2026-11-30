@@ -69,7 +69,7 @@ fun BottomNavigationBar(
 
         Image(
             painter = painterResource(R.drawable.ic_create_button),
-            contentDescription = "Crear subasta",
+            contentDescription = "Opciones de creación",
             modifier = Modifier
                 .width(72.dp)
                 .height(48.dp)

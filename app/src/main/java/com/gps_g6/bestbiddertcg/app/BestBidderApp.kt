@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,9 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import com.gps_g6.bestbiddertcg.R
+import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
+import com.gps_g6.bestbiddertcg.core.ui.components.CreateActionBottomSheet
+import com.gps_g6.bestbiddertcg.core.ui.theme.Background
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
@@ -55,6 +63,14 @@ fun BestBidderApp(
         mutableStateOf(false)
     }
 
+    var showCreateActions by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var isAddingCard by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     var selectedAuction by remember {
         mutableStateOf<AuctionSummary?>(null)
     }
@@ -69,7 +85,7 @@ fun BestBidderApp(
 
     Scaffold(
         topBar = {
-            if (!isCreatingAuction && selectedAuction == null) {
+            if (!isCreatingAuction && !isAddingCard && selectedAuction == null) {
                 MainTopBar(
                     title = topBarTitle,
                     onNotificationsClick = onNotificationsClick,
@@ -78,7 +94,7 @@ fun BestBidderApp(
             }
         },
         bottomBar = {
-            if (!isCreatingAuction && selectedAuction == null) {
+            if (!isCreatingAuction && !isAddingCard && selectedAuction == null) {
                 BottomNavigationBar(
                     selectedPage = AppPage.entries[pagerState.currentPage],
                     onPageSelected = { page ->
@@ -87,7 +103,7 @@ fun BestBidderApp(
                         }
                     },
                     onAddClick = {
-                        isCreatingAuction = true
+                        showCreateActions = true
                     }
                 )
             }
@@ -125,6 +141,33 @@ fun BestBidderApp(
                 onHistoryClick = {},
                 modifier = Modifier.padding(innerPadding)
             )
+        } else if (isAddingCard) {
+            BackHandler {
+                isAddingCard = false
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Background)
+                    .padding(innerPadding)
+            ) {
+                AppTopBar(
+                    title = "Añadir carta",
+                    navigationIcon = R.drawable.ic_arrow_back,
+                    navigationDescription = "Volver",
+                    onNavigationClick = {
+                        isAddingCard = false
+                    }
+                )
+
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Formulario de añadir carta pendiente")
+                }
+            }
         } else if (isCreatingAuction) {
             Box(
                 modifier = Modifier
@@ -164,5 +207,22 @@ fun BestBidderApp(
                 }
             }
         }
+
+        if (showCreateActions) {
+            CreateActionBottomSheet(
+                onDismiss = {
+                    showCreateActions = false
+                },
+                onCreateAuction = {
+                    showCreateActions = false
+                    isCreatingAuction = true
+                },
+                onAddCard = {
+                    showCreateActions = false
+                    isAddingCard = true
+                }
+            )
+        }
+
     }
 }
