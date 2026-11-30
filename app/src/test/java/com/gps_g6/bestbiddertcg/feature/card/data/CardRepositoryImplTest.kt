@@ -8,10 +8,19 @@ import com.gps_g6.bestbiddertcg.feature.card.data.remote.dto.CardSummaryDto
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardImageUpload
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CreateCard
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.UpdateCard
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okio.Buffer
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
@@ -167,6 +176,232 @@ class CardRepositoryImplTest {
         coVerify(exactly = 1) {
             api.getCardDetails("card-1")
         }
+    }
+
+
+    @Test
+    fun `createCard sends JSON and image multipart`() = runBlocking {
+        val card = CreateCard(
+            name = "Piplup",
+            category = CardCategory.POKEMON,
+            collection = CardCollection.POKEMON_151,
+            num = 393,
+            state = CardCondition.GOOD,
+            description = "Carta de prueba"
+        )
+
+        val image = CardImageUpload(
+            bytes = byteArrayOf(1, 2, 3),
+            fileName = "piplup.jpg",
+            mimeType = "image/jpeg"
+        )
+
+        val response = CardDto(
+            id = "card-1",
+            ownerId = "user-1",
+            name = "Piplup",
+            image = "/uploads/piplup.jpg",
+            category = "Pokémon",
+            state = "GOOD"
+        )
+
+        coEvery {
+            api.createCard(any(), any())
+        } returns response
+
+        val result = repository.createCard(card, image)
+
+        assertEquals("card-1", result.id)
+        assertEquals("Piplup", result.name)
+
+        val dataSlot = io.mockk.slot<RequestBody>()
+        val imageSlot = io.mockk.slot<MultipartBody.Part>()
+
+        coVerify(exactly = 1) {
+            api.createCard(
+                capture(dataSlot),
+                capture(imageSlot)
+            )
+        }
+
+        val json = Json.parseToJsonElement(
+            dataSlot.captured.readAsString()
+        ).jsonObject
+
+        assertEquals("Piplup", json["name"]?.jsonPrimitive?.content)
+        assertEquals("393", json["num"]?.jsonPrimitive?.content)
+        assertEquals("GOOD", json["state"]?.jsonPrimitive?.content)
+
+        assertEquals(
+            "application",
+            dataSlot.captured.contentType()?.type
+        )
+        assertEquals(
+            "json",
+            dataSlot.captured.contentType()?.subtype
+        )
+
+        val imagePart = imageSlot.captured
+
+        assertTrue(
+            imagePart.headers.toString().contains("piplup.jpg")
+        )
+        assertTrue(
+            imagePart.headers.toString().contains("name=\"image\"")
+        )
+        assertEquals(
+            "image/jpeg",
+            imagePart.body.contentType().toString()
+        )
+
+        val buffer = Buffer()
+        imagePart.body.writeTo(buffer)
+        assertArrayEquals(image.bytes, buffer.readByteArray())
+    }
+
+
+    @Test
+    fun `updateCard sends null optional fields without image`() = runBlocking {
+        val card = UpdateCard(
+            name = "Piplup actualizado",
+            category = CardCategory.POKEMON,
+            collection = null,
+            num = null,
+            state = CardCondition.GOOD,
+            description = null
+        )
+
+        val response = CardDto(
+            id = "card-1",
+            ownerId = "user-1",
+            name = "Piplup actualizado",
+            image = "/uploads/piplup.jpg",
+            category = "Pokémon",
+            state = "GOOD"
+        )
+
+        coEvery {
+            api.updateCard("card-1", any(), null)
+        } returns response
+
+        val result = repository.updateCard("card-1", card, null)
+
+        assertEquals("Piplup actualizado", result.name)
+
+        val dataSlot = io.mockk.slot<RequestBody>()
+
+        coVerify(exactly = 1) {
+            api.updateCard("card-1", capture(dataSlot), null)
+        }
+
+        val json = Json.parseToJsonElement(
+            dataSlot.captured.readAsString()
+        ).jsonObject
+
+        assertEquals(
+            "Piplup actualizado",
+            json["name"]?.jsonPrimitive?.content
+        )
+
+        assertTrue(json.containsKey("collection"))
+        assertTrue(json.containsKey("num"))
+        assertTrue(json.containsKey("description"))
+
+        assertEquals("null", json["collection"].toString())
+        assertEquals("null", json["num"].toString())
+        assertEquals("null", json["description"].toString())
+    }
+
+
+    @Test
+    fun `updateCard sends replacement image`() = runBlocking {
+        val card = UpdateCard(
+            name = "Piplup",
+            category = CardCategory.POKEMON,
+            collection = null,
+            num = null,
+            state = CardCondition.GOOD,
+            description = null
+        )
+
+        val image = CardImageUpload(
+            bytes = byteArrayOf(4, 5, 6),
+            fileName = "updated.jpg",
+            mimeType = "image/jpeg"
+        )
+
+        coEvery {
+            api.updateCard("card-1", any(), any())
+        } returns CardDto(
+            id = "card-1",
+            ownerId = "user-1",
+            name = "Piplup",
+            image = "/uploads/updated.jpg",
+            category = "Pokémon",
+            state = "GOOD"
+        )
+
+        val result = repository.updateCard("card-1", card, image)
+
+        assertEquals("/uploads/updated.jpg", result.image)
+
+        val imageSlot = io.mockk.slot<MultipartBody.Part>()
+
+        coVerify(exactly = 1) {
+            api.updateCard(
+                "card-1",
+                any(),
+                capture(imageSlot)
+            )
+        }
+
+        assertTrue(
+            imageSlot.captured.headers.toString()
+                .contains("updated.jpg")
+        )
+
+        val buffer = Buffer()
+        imageSlot.captured.body.writeTo(buffer)
+
+        assertArrayEquals(image.bytes, buffer.readByteArray())
+    }
+
+
+    @Test
+    fun `deleteCard calls API with correct id`() = runBlocking {
+        coEvery {
+            api.deleteCard("card-1")
+        } returns Unit
+
+        repository.deleteCard("card-1")
+
+        coVerify(exactly = 1) {
+            api.deleteCard("card-1")
+        }
+    }
+
+    @Test
+    fun `deleteCard propagates API errors`() = runBlocking {
+        coEvery {
+            api.deleteCard("card-1")
+        } throws IOException("Network unavailable")
+
+        try {
+            repository.deleteCard("card-1")
+            fail("Expected IOException")
+        } catch (_: IOException) {
+            // El ViewModel gestionará el error
+        }
+
+        coVerify(exactly = 1) {
+            api.deleteCard("card-1")
+        }
+    }
+
+    private fun RequestBody.readAsString(): String {
+        val buffer = Buffer()
+        writeTo(buffer)
+        return buffer.readUtf8()
     }
 
 }
