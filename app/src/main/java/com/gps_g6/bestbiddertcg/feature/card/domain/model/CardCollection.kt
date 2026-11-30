@@ -14,12 +14,12 @@ enum class CardCollection(
         CardCategory.POKEMON
     ),
     BRECHA_PARADOJICA(
-        "Brecha Paradojica",
+        "Brecha Paradójica",
         R.string.card_collection_brecha_paradojica,
         CardCategory.POKEMON
     ),
     POKEMON_151(
-        "Pokemon 151",
+        "Pokémon 151",
         R.string.card_collection_pokemon_151,
         CardCategory.POKEMON
     ),
@@ -49,7 +49,7 @@ enum class CardCollection(
         CardCategory.RIFTBOUND
     ),
     ALPHA_BETA_UNLIMITED(
-        "Alpha / Beta / Unlimited (1993)",
+        "Alpha / Beta / Unlimited",
         R.string.card_collection_alpha_beta_unlimited,
         CardCategory.MAGIC
     ),
