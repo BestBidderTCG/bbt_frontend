@@ -33,7 +33,8 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 fun CardImagePicker(
     selectedImage: Uri?,
     onImageSelected: (Uri?) -> Unit,
-    isError: Boolean = false
+    isError: Boolean = false,
+    existingImageUrl: String? = null
 ) {
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -48,10 +49,12 @@ fun CardImagePicker(
         )
     }
 
+    val displayedImage: Any? = selectedImage ?: existingImageUrl
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (selectedImage == null) 120.dp else 222.dp),
+            .height(if (displayedImage == null) 120.dp else 222.dp),
         shape = RoundedCornerShape(AppCornerRadius.medium),
         color = Background,
         border = BorderStroke(
@@ -59,7 +62,7 @@ fun CardImagePicker(
             if (isError) Error else Border
         )
     ) {
-        if (selectedImage == null) {
+        if (displayedImage == null) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -81,7 +84,7 @@ fun CardImagePicker(
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
-                    model = selectedImage,
+                    model = displayedImage,
                     contentDescription = "Imagen seleccionada de la carta",
                     modifier = Modifier
                         .fillMaxHeight()
@@ -108,16 +111,18 @@ fun CardImagePicker(
                         )
                     }
 
-                    IconButton(
-                        onClick = { onImageSelected(null) },
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_delete),
-                            contentDescription = "Eliminar imagen",
-                            tint = Primary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (existingImageUrl == null || selectedImage != null) {
+                        IconButton(
+                            onClick = { onImageSelected(null) },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_delete),
+                                contentDescription = "Eliminar imagen seleccionada",
+                                tint = Primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }

@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.R
+import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
@@ -42,11 +43,13 @@ import com.gps_g6.bestbiddertcg.core.ui.components.form.DropdownField
 import com.gps_g6.bestbiddertcg.core.ui.components.form.FormCard
 import com.gps_g6.bestbiddertcg.core.ui.components.form.FormInput
 import com.gps_g6.bestbiddertcg.core.ui.components.form.SearchDropdownField
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.Card
 import com.gps_g6.bestbiddertcg.feature.card.presentation.create.components.CardImagePicker
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
 import kotlinx.coroutines.launch
+
 
 @Composable
 fun AddCardScreen(
@@ -61,18 +64,46 @@ fun AddCardScreen(
         String,
         CardCondition,
         String
+    ) -> Unit = { _, _, _, _, _, _, _ -> },
+    initialCard: Card? = null,
+    onUpdateCard: (
+        Uri?,
+        String,
+        CardCategory,
+        CardCollection?,
+        String,
+        CardCondition,
+        String
     ) -> Unit = { _, _, _, _, _, _, _ -> }
 ) {
-    var selectedImageUri by rememberSaveable { mutableStateOf<String?>(null) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var number by rememberSaveable { mutableStateOf("") }
-    var description by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf<CardCategory?>(null) }
-    var selectedCondition by rememberSaveable { mutableStateOf<CardCondition?>(null) }
-    var selectedCollection by rememberSaveable { mutableStateOf<CardCollection?>(null) }
-    var validationAttempted by rememberSaveable {
+
+    val isEditing = initialCard != null
+
+    var selectedImageUri by rememberSaveable(initialCard?.id) {
+        mutableStateOf<String?>(null)
+    }
+    var name by rememberSaveable(initialCard?.id) {
+        mutableStateOf(initialCard?.name.orEmpty())
+    }
+    var number by rememberSaveable(initialCard?.id) {
+        mutableStateOf(initialCard?.num?.toString().orEmpty())
+    }
+    var description by rememberSaveable(initialCard?.id) {
+        mutableStateOf(initialCard?.description.orEmpty())
+    }
+    var selectedCategory by rememberSaveable(initialCard?.id) {
+        mutableStateOf(initialCard?.category)
+    }
+    var selectedCondition by rememberSaveable(initialCard?.id) {
+        mutableStateOf(initialCard?.state)
+    }
+    var selectedCollection by rememberSaveable(initialCard?.id) {
+        mutableStateOf(initialCard?.collection)
+    }
+    var validationAttempted by rememberSaveable(initialCard?.id) {
         mutableStateOf(false)
     }
+
     val scope = rememberCoroutineScope()
 
     val imageRequester = remember { BringIntoViewRequester() }
@@ -80,7 +111,9 @@ fun AddCardScreen(
     val categoryRequester = remember { BringIntoViewRequester() }
     val conditionRequester = remember { BringIntoViewRequester() }
 
-    val imageError = validationAttempted && selectedImageUri == null
+    val imageError = validationAttempted &&
+            selectedImageUri == null &&
+            initialCard?.image.isNullOrBlank()
     val nameError = validationAttempted && name.isBlank()
     val categoryError = validationAttempted && selectedCategory == null
     val conditionError = validationAttempted && selectedCondition == null
@@ -91,7 +124,7 @@ fun AddCardScreen(
             .background(Background)
     ) {
         AppTopBar(
-            title = "Añadir carta",
+            title = if (isEditing) "Editar carta" else "Añadir carta",
             navigationIcon = R.drawable.ic_arrow_back,
             navigationDescription = "Volver",
             onNavigationClick = onBackClick
@@ -113,7 +146,9 @@ fun AddCardScreen(
                         onImageSelected = {
                             selectedImageUri = it?.toString()
                         },
-                        isError = imageError
+                        isError = imageError,
+                        existingImageUrl = initialCard?.image
+                            ?.let(NetworkModule::resolveImageUrl)
                     )
                 }
 
@@ -228,7 +263,7 @@ fun AddCardScreen(
                     val condition = selectedCondition
 
                     val firstInvalidField = when {
-                        imageUri == null -> imageRequester
+                        imageUri == null && initialCard?.image.isNullOrBlank() -> imageRequester
                         name.isBlank() -> nameRequester
                         category == null -> categoryRequester
                         condition == null -> conditionRequester
@@ -240,16 +275,28 @@ fun AddCardScreen(
                             withFrameNanos { }
                             firstInvalidField.bringIntoView()
                         }
-                    } else if (imageUri != null && category != null && condition != null) {
-                        onCreateCard(
-                            imageUri,
-                            name,
-                            category,
-                            selectedCollection,
-                            number,
-                            condition,
-                            description
-                        )
+                    } else if (category != null && condition != null) {
+                        if (isEditing) {
+                            onUpdateCard(
+                                imageUri,
+                                name,
+                                category,
+                                selectedCollection,
+                                number,
+                                condition,
+                                description
+                            )
+                        } else if (imageUri != null) {
+                            onCreateCard(
+                                imageUri,
+                                name,
+                                category,
+                                selectedCollection,
+                                number,
+                                condition,
+                                description
+                            )
+                        }
                     }
                 },
                 enabled = !isCreating,
@@ -261,7 +308,12 @@ fun AddCardScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Primary)
             ) {
                 Text(
-                    text = if (isCreating) "Añadiendo carta..." else "Añadir carta",
+                    text = when {
+                        isCreating && isEditing -> "Guardando cambios..."
+                        isCreating -> "Añadiendo carta..."
+                        isEditing -> "Guardar cambios"
+                        else -> "Añadir carta"
+                    },
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.SemiBold
                     )
