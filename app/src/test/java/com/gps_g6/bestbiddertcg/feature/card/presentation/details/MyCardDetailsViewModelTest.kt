@@ -6,6 +6,7 @@ import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardAuction
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
+import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.DeleteCardUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.GetCardDetailsUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -29,6 +30,7 @@ class MyCardDetailsViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
 
     private lateinit var getCardDetailsUseCase: GetCardDetailsUseCase
+    private lateinit var deleteCardUseCase: DeleteCardUseCase
 
     private val testCard = Card(
         id = "card-1",
@@ -48,6 +50,7 @@ class MyCardDetailsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         getCardDetailsUseCase = mockk()
+        deleteCardUseCase = mockk()
     }
 
     @After
@@ -57,7 +60,8 @@ class MyCardDetailsViewModelTest {
 
     private fun createViewModel() = MyCardDetailsViewModel(
         cardId = "card-1",
-        getCardDetailsUseCase = getCardDetailsUseCase
+        getCardDetailsUseCase = getCardDetailsUseCase,
+        deleteCardUseCase = deleteCardUseCase
     )
 
     @Test
