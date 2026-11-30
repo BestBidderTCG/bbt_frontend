@@ -2,8 +2,16 @@ package com.gps_g6.bestbiddertcg.feature.card.domain.repository
 
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.Card
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardSummary
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CreateCard
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardImageUpload
 
 interface CardRepository {
     suspend fun getMyCards(): List<CardSummary>
+
     suspend fun getCardDetails(cardId: String): Card
+
+    suspend fun createCard(
+        card: CreateCard,
+        image: CardImageUpload
+    ): Card
 }

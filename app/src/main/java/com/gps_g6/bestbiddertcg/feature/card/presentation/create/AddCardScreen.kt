@@ -50,7 +50,18 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AddCardScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    isCreating: Boolean = false,
+    errorMessage: String? = null,
+    onCreateCard: (
+        Uri,
+        String,
+        CardCategory,
+        CardCollection?,
+        String,
+        CardCondition,
+        String
+    ) -> Unit = { _, _, _, _, _, _, _ -> }
 ) {
     var selectedImageUri by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -66,10 +77,12 @@ fun AddCardScreen(
 
     val imageRequester = remember { BringIntoViewRequester() }
     val nameRequester = remember { BringIntoViewRequester() }
+    val categoryRequester = remember { BringIntoViewRequester() }
     val conditionRequester = remember { BringIntoViewRequester() }
 
     val imageError = validationAttempted && selectedImageUri == null
     val nameError = validationAttempted && name.isBlank()
+    val categoryError = validationAttempted && selectedCategory == null
     val conditionError = validationAttempted && selectedCondition == null
 
     Column(
@@ -129,21 +142,25 @@ fun AddCardScreen(
                     )
                 }
 
-
-                CardOptionDropdown(
-                    label = "Categoría (opcional)",
-                    placeholder = "Selecciona una categoría",
-                    value = selectedCategory?.let { stringResource(it.labelRes) },
-                    options = CardCategory.entries.toList(),
-                    optionLabel = { stringResource(it.labelRes) },
-                    onSelect = { category ->
-                        if (selectedCategory != category) {
-                            selectedCategory = category
-                            selectedCollection = null
-                        }
-                    },
-                    allowClear = true
-                )
+                Box(
+                    modifier = Modifier.bringIntoViewRequester(categoryRequester)
+                ) {
+                    CardOptionDropdown(
+                        label = "Categoría",
+                        placeholder = "Selecciona una categoría",
+                        value = selectedCategory?.let { stringResource(it.labelRes) },
+                        options = CardCategory.entries.toList(),
+                        optionLabel = { stringResource(it.labelRes) },
+                        onSelect = { category ->
+                            if (category != null && selectedCategory != category) {
+                                selectedCategory = category
+                                selectedCollection = null
+                            }
+                        },
+                        isError = categoryError,
+                        errorMessage = "Selecciona una categoría."
+                    )
+                }
 
                 CardCollectionDropdown(
                     category = selectedCategory,
@@ -185,6 +202,16 @@ fun AddCardScreen(
                     multiline = true
                 )
             }
+
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.m))
+
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Error
+                )
+            }
         }
 
         Surface(
@@ -193,14 +220,18 @@ fun AddCardScreen(
             shadowElevation = 4.dp
         ) {
             Button(
-
                 onClick = {
                     validationAttempted = true
 
+                    val imageUri = selectedImageUri?.let(Uri::parse)
+                    val category = selectedCategory
+                    val condition = selectedCondition
+
                     val firstInvalidField = when {
-                        selectedImageUri == null -> imageRequester
+                        imageUri == null -> imageRequester
                         name.isBlank() -> nameRequester
-                        selectedCondition == null -> conditionRequester
+                        category == null -> categoryRequester
+                        condition == null -> conditionRequester
                         else -> null
                     }
 
@@ -209,9 +240,19 @@ fun AddCardScreen(
                             withFrameNanos { }
                             firstInvalidField.bringIntoView()
                         }
+                    } else if (imageUri != null && category != null && condition != null) {
+                        onCreateCard(
+                            imageUri,
+                            name,
+                            category,
+                            selectedCollection,
+                            number,
+                            condition,
+                            description
+                        )
                     }
                 },
-
+                enabled = !isCreating,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = AppSpacing.l, vertical = AppSpacing.m)
@@ -220,8 +261,10 @@ fun AddCardScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Primary)
             ) {
                 Text(
-                    text = "Añadir carta",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                    text = if (isCreating) "Añadiendo carta..." else "Añadir carta",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.SemiBold
+                    )
                 )
             }
         }

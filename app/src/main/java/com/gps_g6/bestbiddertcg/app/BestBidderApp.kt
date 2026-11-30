@@ -9,10 +9,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,14 +21,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.CreateActionBottomSheet
-import com.gps_g6.bestbiddertcg.core.ui.theme.Background
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
@@ -46,9 +43,9 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
-import com.gps_g6.bestbiddertcg.feature.card.presentation.create.AddCardScreen
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
+import com.gps_g6.bestbiddertcg.feature.card.presentation.create.AddCardRoute
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -307,14 +304,22 @@ fun BestBidderApp(
                 )
             }
 
+
         } else if (isAddingCard) {
-            BackHandler { isAddingCard = false }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                AddCardScreen(onBackClick = { isAddingCard = false })
+                AddCardRoute(
+                    onBackClick = {
+                        isAddingCard = false
+                    },
+                    onCardCreated = {
+                        isAddingCard = false
+                        exploreViewModel.loadAuctions()
+                    }
+                )
             }
         } else {
             HorizontalPager(
