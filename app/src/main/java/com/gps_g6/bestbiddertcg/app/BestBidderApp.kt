@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,7 +33,6 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.Background
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
-import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailScreen
 import com.gps_g6.bestbiddertcg.core.ui.components.MainTopBar
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModel
@@ -48,10 +46,8 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
-import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
-import com.gps_g6.bestbiddertcg.R
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -86,10 +82,6 @@ fun BestBidderApp(
 
     var isAddingCard by rememberSaveable {
         mutableStateOf(false)
-    }
-
-    var selectedAuction by remember {
-        mutableStateOf<AuctionSummary?>(null)
     }
 
     // Gestiona la navegación de Social
@@ -146,7 +138,7 @@ fun BestBidderApp(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (!isCreatingAuction && !isAddingCard && selectedAuction && overlay == null) {
+            if (!isCreatingAuction && !isAddingCard && overlay == null) {
                 MainTopBar(
                     title = topBarTitle,
                     onNotificationsClick = onNotificationsClick,
@@ -155,7 +147,7 @@ fun BestBidderApp(
             }
         },
         bottomBar = {
-            if (!isCreatingAuction && !isAddingCard && selectedAuction && overlay == null) {
+            if (!isCreatingAuction && !isAddingCard && overlay == null) {
                 BottomNavigationBar(
                     selectedPage = AppPage.entries[pagerState.currentPage],
                     onPageSelected = { page ->
@@ -272,17 +264,48 @@ fun BestBidderApp(
                                     }
                                 }
 
-            AuctionDetailScreen(
-                uiState = detailUiState,
-                onBackClick = {
-                    selectedAuction = null
-                },
-                onFavoriteClick = {},
-                onEditClick = {},
-                onBidClick = {},
-                onHistoryClick = {},
-                modifier = Modifier.padding(innerPadding)
-            )
+                            AuctionDetailScreen(
+                                uiState = detailUiState,
+                                onBackClick = { back() },
+                                onFavoriteClick = {},
+                                onEditClick = {},
+                                onBidClick = {},
+                                onHistoryClick = {},
+                                onSellerClick = sellerClick
+                            )
+                        }
+
+                        is MainOverlay.PublicCard -> MyCardDetailsRoute(
+                            cardId = overlay.id,
+                            onBackClick = { back() },
+                            onAuctionClick = { open(MainOverlay.Auction(it)) },
+                            onEditCardClick = {},
+                            onCreateAuctionClick = {},
+                            onDeleteCardClick = {},
+                            readOnly = true
+                        )
+                    }
+                }
+            }
+
+        } else if (isCreatingAuction) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                CreateAuctionRoute(
+                    onBackClick = {
+                        isCreatingAuction = false
+                    },
+                    onAuctionCreated = {
+                        isCreatingAuction = false
+                        exploreViewModel.loadAuctions()
+                        socialViewModel.loadFeed()
+                    }
+                )
+            }
+
         } else if (isAddingCard) {
             BackHandler {
                 isAddingCard = false
@@ -309,46 +332,6 @@ fun BestBidderApp(
                 ) {
                     Text("Formulario de añadir carta pendiente")
                 }
-            }
-                            AuctionDetailScreen(
-                                uiState = detailUiState,
-                                onBackClick = { back() },
-                                onFavoriteClick = {},
-                                onEditClick = {},
-                                onBidClick = {},
-                                onHistoryClick = {},
-                                onSellerClick = sellerClick
-                            )
-                        }
-
-                        is MainOverlay.PublicCard -> MyCardDetailsRoute(
-                            cardId = overlay.id,
-                            onBackClick = { back() },
-                            onAuctionClick = { open(MainOverlay.Auction(it)) },
-                            onEditCardClick = {},
-                            onCreateAuctionClick = {},
-                            onDeleteCardClick = {},
-                            readOnly = true
-                        )
-                    }
-                }
-            }
-        } else if (isCreatingAuction) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                CreateAuctionRoute(
-                    onBackClick = {
-                        isCreatingAuction = false
-                    },
-                    onAuctionCreated = {
-                        isCreatingAuction = false
-                        exploreViewModel.loadAuctions()
-                        socialViewModel.loadFeed()
-                    }
-                )
             }
         } else {
             HorizontalPager(
@@ -396,23 +379,24 @@ fun BestBidderApp(
             }
         }
 
-        if (showCreateActions) {
-            CreateActionBottomSheet(
-                onDismiss = {
-                    showCreateActions = false
-                },
-                onCreateAuction = {
-                    showCreateActions = false
-                    isCreatingAuction = true
-                },
-                onAddCard = {
-                    showCreateActions = false
-                    isAddingCard = true
-                }
-            )
-        }
-
     }
+
+    if (showCreateActions) {
+        CreateActionBottomSheet(
+            onDismiss = {
+                showCreateActions = false
+            },
+            onCreateAuction = {
+                showCreateActions = false
+                isCreatingAuction = true
+            },
+            onAddCard = {
+                showCreateActions = false
+                isAddingCard = true
+            }
+        )
+    }
+
     pendingUnfollow?.let { collector ->
         ConfirmationDialog(title = stringResource(R.string.social_unfollow_title),
             message = stringResource(R.string.social_unfollow_message, collector.username),
