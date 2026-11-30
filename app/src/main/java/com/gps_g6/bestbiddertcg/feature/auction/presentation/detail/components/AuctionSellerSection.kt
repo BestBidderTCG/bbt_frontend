@@ -1,6 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
@@ -39,7 +39,8 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.AvatarRe
 @Composable
 fun AuctionSellerSection(
     uiState: AuctionDetailUiState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSellerClick: (() -> Unit)? = null
 ) {
     if (uiState.isOwner) return
 
@@ -66,7 +67,9 @@ fun AuctionSellerSection(
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(
+                if (onSellerClick != null) Modifier.clickable(onClick = onSellerClick) else Modifier
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(

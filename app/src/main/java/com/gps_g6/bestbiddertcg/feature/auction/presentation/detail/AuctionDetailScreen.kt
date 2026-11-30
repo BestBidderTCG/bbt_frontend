@@ -46,7 +46,8 @@ fun AuctionDetailScreen(
     onEditClick: () -> Unit,
     onBidClick: () -> Unit,
     onHistoryClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSellerClick: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
@@ -138,6 +139,7 @@ fun AuctionDetailScreen(
                     if (!uiState.isOwner) {
                         AuctionSellerSection(
                             uiState = uiState,
+                            onSellerClick = onSellerClick,
                             modifier = Modifier.padding(horizontal = AppSpacing.l)
                         )
                     }

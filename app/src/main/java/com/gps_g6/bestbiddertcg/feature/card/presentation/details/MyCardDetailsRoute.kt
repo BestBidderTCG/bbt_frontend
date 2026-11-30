@@ -13,7 +13,8 @@ fun MyCardDetailsRoute(
     onAuctionClick: (String) -> Unit,
     onEditCardClick: (String) -> Unit,
     onCreateAuctionClick: (String) -> Unit,
-    onDeleteCardClick: (String) -> Unit
+    onDeleteCardClick: (String) -> Unit,
+    readOnly: Boolean = false
 ) {
     val factory = remember(cardId) {
         object : ViewModelProvider.Factory {
@@ -44,6 +45,7 @@ fun MyCardDetailsRoute(
         onAuctionClick = onAuctionClick,
         onEditCardClick = { onEditCardClick(cardId) },
         onCreateAuctionClick = { onCreateAuctionClick(cardId) },
-        onDeleteCardClick = { onDeleteCardClick(cardId) }
+        onDeleteCardClick = { onDeleteCardClick(cardId) },
+        readOnly = readOnly
     )
 }

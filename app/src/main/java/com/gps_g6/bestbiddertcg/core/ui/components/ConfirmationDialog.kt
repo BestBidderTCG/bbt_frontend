@@ -149,6 +149,11 @@ fun ConfirmationDialog(
                         modifier = Modifier
                             .width(confirmWidth)
                             .height(48.dp),
+                        contentPadding = if (confirmWidth < confirmRequiredWidth) {
+                            PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                        } else {
+                            ButtonDefaults.ContentPadding
+                        },
                         shape = RoundedCornerShape(AppCornerRadius.medium),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = buttonColor,

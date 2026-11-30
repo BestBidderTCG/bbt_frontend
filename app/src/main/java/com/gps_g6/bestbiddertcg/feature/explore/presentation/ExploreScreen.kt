@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.explore.presentation
 
+import com.gps_g6.bestbiddertcg.core.ui.components.EmptyState as SharedEmptyState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -441,54 +442,20 @@ private fun SortSelector(
  * Estado vacio en la pantalla explore.
  */
 @Composable
-private fun EmptyState(
-    onClearFilters: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.l),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_search_x),
-            contentDescription = null,
-            modifier = Modifier.size(75.dp)
-        )
-
-        Spacer(modifier = Modifier.height(AppSpacing.l))
-
-        Text(
-            text = "No se han encontrado subastas",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextPrimary
-        )
-
-        Spacer(modifier = Modifier.height(AppSpacing.s))
-
-        Text(
-            text = "Prueba a cambiar los filtros o realiza otra búsqueda.",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
-        )
-
-        Spacer(modifier = Modifier.height(AppSpacing.l))
-
-        Button(
-            onClick = onClearFilters,
-            shape = RoundedCornerShape(AppCornerRadius.medium),
-            colors = buttonColors(
-                containerColor = Primary
-            )
-        ) {
-            Text(
-                text = "Limpiar filtros",
-                style = MaterialTheme.typography.labelMedium,
-                color = AppSurface
+private fun EmptyState(onClearFilters: () -> Unit) {
+    SharedEmptyState(
+        title = "No se han encontrado subastas",
+        description = "Prueba a cambiar los filtros o realiza otra búsqueda.",
+        actionLabel = "Limpiar filtros",
+        onAction = onClearFilters,
+        icon = {
+            Image(
+                painter = painterResource(R.drawable.ic_search_x),
+                contentDescription = null,
+                modifier = Modifier.size(75.dp)
             )
         }
-    }
-
+    )
 }
 
 /**

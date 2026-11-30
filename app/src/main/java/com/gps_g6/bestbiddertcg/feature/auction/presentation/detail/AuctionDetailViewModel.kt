@@ -139,6 +139,7 @@ class AuctionDetailViewModel(
             scheduledStart = formatDate(startInstant),
             duration = formatAuctionDuration(endsAt - startedAt),
             description = description.orEmpty(),
+            sellerId = creatorId,
             sellerName = creatorUsername.orEmpty(),
             sellerAvatar = creatorAvatarNum ?: 0,
             isFavorite = isFavorite,
