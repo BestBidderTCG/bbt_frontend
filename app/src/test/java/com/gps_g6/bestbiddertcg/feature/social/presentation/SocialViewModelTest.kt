@@ -1,0 +1,67 @@
+package com.gps_g6.bestbiddertcg.feature.social.presentation
+
+import com.gps_g6.bestbiddertcg.feature.social.domain.model.*
+import com.gps_g6.bestbiddertcg.feature.social.domain.repository.SocialRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SocialViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val repository = mockk<SocialRepository>()
+
+    @Before fun setUp() { Dispatchers.setMain(dispatcher) }
+    @After fun tearDown() { Dispatchers.resetMain() }
+
+    @Test
+    fun `follow refreshes stats from the server`() = runTest(dispatcher) {
+        coEvery { repository.getFeed() } returns SocialFeed(stats = SocialStats(followingCount = 1))
+        coEvery { repository.setFollowing("u", true) } returns Unit
+        val viewModel = SocialViewModel(repository)
+        viewModel.setFollowing("u", true)
+        advanceUntilIdle()
+        assertEquals(1L, viewModel.uiState.value.feed.stats.followingCount)
+        assertFalse(viewModel.uiState.value.changingFollow)
+        coVerify(exactly = 1) { repository.setFollowing("u", true) }
+        coVerify(exactly = 1) { repository.getFeed() }
+    }
+
+    @Test
+    fun `failed unfollow exposes error instead of inventing new counts`() = runTest(dispatcher) {
+        coEvery { repository.getFeed() } returns SocialFeed(stats = SocialStats(followingCount = 1))
+        coEvery { repository.setFollowing("u", false) } throws IOException()
+        val viewModel = SocialViewModel(repository)
+        viewModel.setFollowing("u", false)
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.actionError)
+        assertEquals(1L, viewModel.uiState.value.feed.stats.followingCount)
+        assertFalse(viewModel.uiState.value.changingFollow)
+    }
+
+    @Test
+    fun `failed feed load can be retried`() = runTest(dispatcher) {
+        coEvery { repository.getFeed() } throws IOException()
+        val viewModel = SocialViewModel(repository)
+        viewModel.loadFeed()
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.error)
+        coEvery { repository.getFeed() } returns SocialFeed()
+        viewModel.loadFeed()
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.loading)
+    }
+}

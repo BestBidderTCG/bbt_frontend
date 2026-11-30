@@ -24,4 +24,5 @@
     <string name="social_public_empty_bids">Este coleccionista todavía no tiene pujas.</string>
     <string name="social_view_profile">Ver perfil de %1$s</string>
     <string name="social_unfollow_user">Dejar de seguir a %1$s</string>
+    <string name="social_public_auctions_unavailable">No se han podido consultar las subastas de este coleccionista.</string>
 </resources>

@@ -17,23 +17,30 @@ import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTabItem
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileUiState
+import com.gps_g6.bestbiddertcg.feature.profile.presentation.CollectionCardUiModel
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.ProfileHeader
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.ProfileCollection
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.ProfileAuctions
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
+import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
 
 private enum class CollectorTab { COLLECTION, AUCTIONS, BIDS }
 
-/** Primera maqueta del perfil público, sin peticiones al servidor. */
+/** Perfil público datos del ViewModel. */
 @Composable
 fun CollectorProfileScreen(
     collector: CollectorUiModel,
     following: Boolean,
     onBackClick: () -> Unit,
     onFollowClick: () -> Unit,
+    profile: ProfileUiState,
+    bids: List<AuctionUiModel>,
     modifier: Modifier = Modifier,
-    profile: ProfileUiState = CommunitySampleData.profileFor(collector),
-    bids: List<AuctionUiModel> = profile.auctions
+    followEnabled: Boolean = true,
+    onCardClick: (CollectionCardUiModel) -> Unit = {},
+    onAuctionClick: (AuctionUiModel) -> Unit = {},
+    auctionsUnavailable: Boolean = false,
+    onRetryAuctions: () -> Unit = {}
 ) {
     var tab by rememberSaveable(collector.id) { mutableStateOf(CollectorTab.COLLECTION) }
     val shownProfile = profile.copy(username = collector.username, avatarNum = collector.avatarNum, email = "")
@@ -41,13 +48,13 @@ fun CollectorProfileScreen(
         AppTopBar(title = collector.username, navigationIcon = R.drawable.ic_arrow_back,
             navigationDescription = stringResource(R.string.common_back), onNavigationClick = onBackClick)
         ProfileHeader(profile = shownProfile, onEditClick = {}, showEmail = false,
-            modifier = Modifier.padding(AppSpacing.l), actionContent = {
+            modifier = Modifier.padding(AppSpacing.l), auctionsCountAvailable = !auctionsUnavailable, actionContent = {
                 val shape = RoundedCornerShape(AppCornerRadius.medium)
                 if (following) {
-                    OutlinedButton(onClick = onFollowClick, modifier = Modifier.fillMaxWidth().height(48.dp),
+                    OutlinedButton(onClick = onFollowClick, enabled = followEnabled, modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = shape, border = BorderStroke(1.dp, Primary)) { Text(stringResource(R.string.social_unfollow), color = Primary) }
                 } else {
-                    Button(onClick = onFollowClick, modifier = Modifier.fillMaxWidth().height(48.dp),
+                    Button(onClick = onFollowClick, enabled = followEnabled, modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = shape, colors = ButtonDefaults.buttonColors(containerColor = Primary)) { Text(stringResource(R.string.social_follow)) }
                 }
             })
@@ -69,9 +76,13 @@ fun CollectorProfileScreen(
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (tab) {
-                CollectorTab.COLLECTION -> if (shownProfile.collection.isNotEmpty()) ProfileCollection(shownProfile.collection) else PublicEmpty(R.string.social_public_empty_collection)
-                CollectorTab.AUCTIONS -> if (shownProfile.auctions.isNotEmpty()) ProfileAuctions(shownProfile.auctions) else PublicEmpty(R.string.social_public_empty_auctions)
-                CollectorTab.BIDS -> if (bids.isNotEmpty()) ProfileAuctions(bids) else PublicEmpty(R.string.social_public_empty_bids)
+                CollectorTab.COLLECTION -> if (shownProfile.collection.isNotEmpty()) ProfileCollection(shownProfile.collection, onCardClick = onCardClick) else PublicEmpty(R.string.social_public_empty_collection)
+                CollectorTab.AUCTIONS -> when {
+                    auctionsUnavailable -> SocialLoadState(false, stringResource(R.string.social_public_auctions_unavailable), onRetryAuctions)
+                    shownProfile.auctions.isNotEmpty() -> ProfileAuctions(shownProfile.auctions, onAuctionClick = onAuctionClick)
+                    else -> PublicEmpty(R.string.social_public_empty_auctions)
+                }
+                CollectorTab.BIDS -> if (bids.isNotEmpty()) ProfileAuctions(bids, onAuctionClick = onAuctionClick) else PublicEmpty(R.string.social_public_empty_bids)
             }
         }
     }
@@ -87,7 +98,9 @@ fun CollectorProfileScreen(
 @Composable
 private fun CollectorProfilePreview() {
     BestBidderTCGTheme {
-        CollectorProfileScreen(CommunitySampleData.collectors.first(), false, {}, {})
+        val collector = CommunitySampleData.collectors.first()
+        val profile = CommunitySampleData.profileFor(collector)
+        CollectorProfileScreen(collector, false, {}, {}, profile, profile.auctions)
     }
 }
 
@@ -101,7 +114,8 @@ private fun CollectorProfileWithoutDescriptionPreview() {
             following = true,
             onBackClick = {},
             onFollowClick = {},
-            profile = CommunitySampleData.profileFor(collector).copy(description = null)
+            profile = CommunitySampleData.profileFor(collector).copy(description = null),
+            bids = CommunitySampleData.profileFor(collector).auctions
         )
     }
 }

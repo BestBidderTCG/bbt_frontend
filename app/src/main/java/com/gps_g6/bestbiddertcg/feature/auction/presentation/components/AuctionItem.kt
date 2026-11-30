@@ -66,12 +66,12 @@ fun AuctionItem(
     )
 }
 
-// Variante que recibe una subasta con estado, sin duplicar su diseño.
+// Variante que recibe una subasta con estado.
 @Composable
 fun AuctionItem(
     auction: AuctionUiModel,
     modifier: Modifier = Modifier,
-    cardImage: String? = null,
+    cardImage: String? = auction.imageUrl,
     onClick: () -> Unit = {}
 ) {
     AuctionItemContent(
@@ -115,7 +115,6 @@ private fun AuctionItemContent(
                     .clip(RoundedCornerShape(AppCornerRadius.small))
             } else Modifier.fillMaxWidth().height(180.dp)
 
-            // La previsualización y los datos de ejemplo no necesitan NetworkModule.
             if (cardImage.isNullOrBlank() || LocalInspectionMode.current) {
                 Image(
                     painter = painterResource(R.drawable.sample_piplup),
@@ -160,7 +159,7 @@ private fun AuctionItemContent(
                 else MaterialTheme.typography.bodySmall
             )
 
-            // Muestra el importe correspondiente.
+            // Importe correspondiente.
             Text(
                 text = price,
                 color = Primary,

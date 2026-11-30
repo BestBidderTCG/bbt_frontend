@@ -24,6 +24,7 @@ import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTabItem
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.EmptyState
+import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.ProfileAvatarImage
@@ -37,27 +38,36 @@ fun CommunityScreen(
     onBackClick: () -> Unit,
     onCollectorClick: (CollectorUiModel) -> Unit,
     onFollowClick: (CollectorUiModel) -> Unit,
-    collectors: List<CollectorUiModel> = CommunitySampleData.collectors,
-    modifier: Modifier = Modifier
+    collectors: List<CollectorUiModel>,
+    modifier: Modifier = Modifier,
+    followingCount: Int = followingIds.size,
+    followersCount: Int = followerIds.size,
+    loading: Boolean = false,
+    error: String? = null,
+    followEnabled: Boolean = true,
+    onRetry: () -> Unit = {}
 ) {
     val visibleIds = if (selectedTab == CommunityTab.FOLLOWING) followingIds else followerIds
-    val visibleCollectors = collectors.filter { it.id in visibleIds }
+    val collectorsById = collectors.associateBy { it.id }
+    val visibleCollectors = visibleIds.mapNotNull { collectorsById[it] }
     Column(modifier.fillMaxSize().background(Background)) {
         AppTopBar(title = stringResource(R.string.social_community),
             navigationIcon = R.drawable.ic_arrow_back,
             navigationDescription = stringResource(R.string.common_back),
             onNavigationClick = onBackClick)
         Row(Modifier.fillMaxWidth().background(AppSurface)) {
-            AppTabItem(title = stringResource(R.string.social_following_tab, followingIds.size),
+            AppTabItem(title = stringResource(R.string.social_following_tab, followingCount),
                 selected = selectedTab == CommunityTab.FOLLOWING,
                 onClick = { onTabSelected(CommunityTab.FOLLOWING) },
                 modifier = Modifier.weight(1f), height = 48.dp, inactiveIndicator = TextSecondary)
-            AppTabItem(title = stringResource(R.string.social_followers_tab, followerIds.size),
+            AppTabItem(title = stringResource(R.string.social_followers_tab, followersCount),
                 selected = selectedTab == CommunityTab.FOLLOWERS,
                 onClick = { onTabSelected(CommunityTab.FOLLOWERS) },
                 modifier = Modifier.weight(1f), height = 48.dp, inactiveIndicator = TextSecondary)
         }
-        if (visibleCollectors.isEmpty()) {
+        if (loading || error != null) {
+            SocialLoadState(loading, error, onRetry)
+        } else if (visibleCollectors.isEmpty()) {
             val following = selectedTab == CommunityTab.FOLLOWING
             EmptyState(title = stringResource(if (following) R.string.social_empty_following_title else R.string.social_no_followers),
                 description = stringResource(if (following) R.string.social_community_empty_following else R.string.social_community_empty_followers),
@@ -74,6 +84,7 @@ fun CommunityScreen(
                     CollectorRow(
                         collector = collector,
                         showUnfollowAction = selectedTab == CommunityTab.FOLLOWING,
+                        followEnabled = followEnabled,
                         onClick = { onCollectorClick(collector) },
                         onUnfollowClick = { onFollowClick(collector) }
                     )
@@ -87,6 +98,7 @@ fun CommunityScreen(
 private fun CollectorRow(
     collector: CollectorUiModel,
     showUnfollowAction: Boolean,
+    followEnabled: Boolean,
     onClick: () -> Unit,
     onUnfollowClick: () -> Unit
 ) {
@@ -118,7 +130,7 @@ private fun CollectorRow(
             }
 
             if (showUnfollowAction) {
-                IconButton(onClick = onUnfollowClick, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = onUnfollowClick, enabled = followEnabled, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_user_x),
                         contentDescription = stringResource(R.string.social_unfollow_user, collector.username),
@@ -147,7 +159,7 @@ private fun CommunityPreview(tab: CommunityTab, empty: Boolean = false) {
     BestBidderTCGTheme { CommunityScreen(selected, { selected = it },
         if (empty && tab == CommunityTab.FOLLOWING) emptySet() else CommunitySampleData.followingIds,
         if (empty && tab == CommunityTab.FOLLOWERS) emptySet() else CommunitySampleData.followerIds,
-        {}, {}, {}) }
+        {}, {}, {}, CommunitySampleData.collectors) }
 }
 
 @Preview(name = "Seguidos", widthDp = 360, heightDp = 800)

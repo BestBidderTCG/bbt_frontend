@@ -41,7 +41,8 @@ fun MyCardDetailsScreen(
     onAuctionClick: (String) -> Unit,
     onEditCardClick: () -> Unit,
     onCreateAuctionClick: () -> Unit,
-    onDeleteCardClick: () -> Unit
+    onDeleteCardClick: () -> Unit,
+    readOnly: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -106,7 +107,8 @@ fun MyCardDetailsScreen(
 
                     CardDetailsHeader(
                         card = card,
-                        onDeleteCardClick = onDeleteCardClick
+                        onDeleteCardClick = onDeleteCardClick,
+                        readOnly = readOnly
                     )
 
                     val auction =
@@ -126,11 +128,13 @@ fun MyCardDetailsScreen(
                     }
                 }
 
-                CardDetailsActions(
-                    enabled = isAvailable,
-                    onEditCardClick = onEditCardClick,
-                    onCreateAuctionClick = onCreateAuctionClick
-                )
+                if (!readOnly) {
+                    CardDetailsActions(
+                        enabled = isAvailable,
+                        onEditCardClick = onEditCardClick,
+                        onCreateAuctionClick = onCreateAuctionClick
+                    )
+                }
             }
         }
     }
@@ -176,7 +180,8 @@ private fun CardDetailsImage(card: MyCardDetailsUiModel) {
 @Composable
 private fun CardDetailsHeader(
     card: MyCardDetailsUiModel,
-    onDeleteCardClick: () -> Unit
+    onDeleteCardClick: () -> Unit,
+    readOnly: Boolean = false
 ) {
     val auction =
         card.availability as? CardAvailability.InAuction
@@ -196,7 +201,7 @@ private fun CardDetailsHeader(
                 modifier = Modifier.weight(1f)
             )
 
-            if (auction == null) {
+            if (auction == null && !readOnly) {
                 IconButton(onClick = onDeleteCardClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_delete),
@@ -211,7 +216,7 @@ private fun CardDetailsHeader(
         }
 
         if (auction == null) {
-            Text(
+            if (!readOnly) Text(
                 text = stringResource(R.string.card_details_own_collection),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary

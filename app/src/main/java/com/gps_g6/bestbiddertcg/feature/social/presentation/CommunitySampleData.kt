@@ -11,7 +11,7 @@ data class CollectorUiModel(
     val avatarNum: Int? = null
 )
 
-/** Datos de prueba: se eliminarán cuando se conecte la API. */
+/** Datos usados para la vista previa. */
 object CommunitySampleData {
     val collectors = (1..30).map { index ->
         CollectorUiModel("collector-$index", when (index) {
@@ -25,7 +25,7 @@ object CommunitySampleData {
     val followingIds = collectors.take(24).map { it.id }.toSet()
     val followerIds = collectors.drop(12).map { it.id }.toSet()
 
-    /** Perfil público ficticio: en la integración se consultará por ID. */
+    /** Perfil vista Compose solo como ejemplo*/
     fun profileFor(collector: CollectorUiModel): ProfileUiState =
         ProfileSampleData.profile.copy(
             username = collector.username,

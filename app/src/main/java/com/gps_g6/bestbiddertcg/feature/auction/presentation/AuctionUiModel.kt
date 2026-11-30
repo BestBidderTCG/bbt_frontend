@@ -7,5 +7,8 @@ data class AuctionUiModel(
     val cardName: String,
     val price: String,
     val status: AuctionStatus,
-    val detail: String
+    val detail: String,
+    val imageUrl: String? = null,
+    val auctionId: String = id,
+    val priceLabel: String? = null
 )

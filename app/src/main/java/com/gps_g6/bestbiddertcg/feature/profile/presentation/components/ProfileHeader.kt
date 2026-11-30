@@ -28,6 +28,7 @@ fun ProfileHeader(
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
     showEmail: Boolean = true,
+    auctionsCountAvailable: Boolean = true,
     actionContent: (@Composable () -> Unit)? = null
 ) {
     Card(
@@ -84,7 +85,7 @@ fun ProfileHeader(
                         )
 
                         ProfileStat(
-                            value = profile.auctionsCount,
+                            value = profile.auctionsCount.takeIf { auctionsCountAvailable },
                             label = stringResource(R.string.profile_auctions),
                             modifier = Modifier.weight(1f)
                         )
@@ -155,7 +156,7 @@ fun ProfileHeader(
 
 @Composable
 private fun ProfileStat(
-    value: Int,
+    value: Int?,
     label: String,
     modifier: Modifier = Modifier
 ) {
@@ -174,7 +175,7 @@ private fun ProfileStat(
         )
 
         Text(
-            text = value.toString(),
+            text = value?.toString() ?: "—",
             style = MaterialTheme.typography.labelMedium,
             color = TextPrimary
         )

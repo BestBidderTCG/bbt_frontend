@@ -23,9 +23,9 @@ import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialEmp
 
 @Composable
 fun SocialScreen(
-    followingCount: Int = 24,
-    followersCount: Int = 18,
-    auctions: List<AuctionUiModel> = SocialSampleData.auctions,
+    followingCount: Int,
+    followersCount: Int,
+    auctions: List<AuctionUiModel>,
     onFollowingClick: () -> Unit = {},
     onFollowersClick: () -> Unit = {},
     onExploreClick: () -> Unit = {},
@@ -71,17 +71,17 @@ fun SocialScreen(
 @Preview(name = "Con subastas", showBackground = true, widthDp = 360, heightDp = 664)
 @Composable
 private fun SocialScreenPreview() {
-    BestBidderTCGTheme { SocialScreen() }
+    BestBidderTCGTheme { SocialScreen(24, 18, SocialSampleData.auctions) }
 }
 
 @Preview(name = "Sin seguidos", showBackground = true, widthDp = 360, heightDp = 664)
 @Composable
 private fun SocialEmptyFollowingPreview() {
-    BestBidderTCGTheme { SocialScreen(followingCount = 0, auctions = emptyList()) }
+    BestBidderTCGTheme { SocialScreen(followingCount = 0, followersCount = 18, auctions = emptyList()) }
 }
 
 @Preview(name = "Sin subastas", showBackground = true, widthDp = 360, heightDp = 664)
 @Composable
 private fun SocialEmptyAuctionsPreview() {
-    BestBidderTCGTheme { SocialScreen(auctions = emptyList()) }
+    BestBidderTCGTheme { SocialScreen(followingCount = 24, followersCount = 18, auctions = emptyList()) }
 }
