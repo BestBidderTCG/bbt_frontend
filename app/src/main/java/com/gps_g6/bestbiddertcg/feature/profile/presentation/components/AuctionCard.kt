@@ -14,6 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import coil3.compose.AsyncImage
+import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,6 +27,8 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.AuctionUiModel
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileSampleData
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionStatusBadge
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionDetail
 
 @Composable
 fun AuctionCard(
@@ -48,7 +54,7 @@ fun AuctionCard(
                 AppSpacing.m
             )
         ) {
-            AuctionCardImage(auction.cardName)
+            AuctionCardImage(auction.cardName, auction.imageUrl)
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -72,7 +78,7 @@ fun AuctionCard(
                 }
 
                 Text(
-                    text = when (auction.status) {
+                    text = auction.priceLabel ?: when (auction.status) {
                         AuctionStatus.ACTIVE -> stringResource(R.string.auction_current_bid)
                         AuctionStatus.UPCOMING -> stringResource(R.string.auction_starting_price)
                         AuctionStatus.FINISHED -> stringResource(R.string.auction_winning_bid)
@@ -98,82 +104,20 @@ fun AuctionCard(
 
 @Composable
 private fun AuctionCardImage(
-    name: String
+    name: String,
+    imageUrl: String?
 ) {
-    Image(
-        painter = painterResource(R.drawable.sample_piplup),
-        contentDescription = name,
-        modifier = Modifier
-            .width(84.dp)
-            .aspectRatio(0.72f)
-            .clip(
-                RoundedCornerShape(AppCornerRadius.small)
-            ),
-        contentScale = ContentScale.Fit
-    )
-}
-
-@Composable
-private fun AuctionStatusBadge(
-    status: AuctionStatus
-) {
-    val label = when (status) {
-        AuctionStatus.ACTIVE -> stringResource(R.string.auction_status_active)
-        AuctionStatus.UPCOMING -> stringResource(R.string.auction_status_upcoming)
-        AuctionStatus.FINISHED -> stringResource(R.string.auction_status_finished)
-    }
-
-    val color = when (status) {
-        AuctionStatus.ACTIVE -> Success
-        AuctionStatus.UPCOMING -> Primary
-        AuctionStatus.FINISHED -> TextSecondary
-    }
-
-    Surface(
-        shape = RoundedCornerShape(AppCornerRadius.small),
-        color = color.copy(alpha = 0.10f)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(
-                horizontal = AppSpacing.s,
-                vertical = AppSpacing.xs
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = color
-        )
-    }
-}
-
-@Composable
-private fun AuctionDetail(
-    detail: String,
-    status: AuctionStatus
-) {
-    val iconRes = when (status) {
-        AuctionStatus.ACTIVE -> R.drawable.ic_clock
-        AuctionStatus.UPCOMING -> R.drawable.ic_calendar
-        AuctionStatus.FINISHED -> R.drawable.ic_trophy
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            AppSpacing.xs
-        )
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = Color.Unspecified
-        )
-
-        Text(
-            text = detail,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
-        )
+    val imageModifier = Modifier.width(84.dp).aspectRatio(0.72f)
+        .clip(RoundedCornerShape(AppCornerRadius.small))
+    if (imageUrl.isNullOrBlank() || LocalInspectionMode.current) {
+        Image(painterResource(R.drawable.sample_piplup), name,
+            modifier = imageModifier, contentScale = ContentScale.Fit)
+    } else {
+        AsyncImage(model = imageUrl, contentDescription = name,
+            imageLoader = NetworkModule.imageLoader(LocalContext.current),
+            modifier = imageModifier, contentScale = ContentScale.Fit,
+            placeholder = painterResource(R.drawable.sample_piplup),
+            error = painterResource(R.drawable.sample_piplup))
     }
 }
 
