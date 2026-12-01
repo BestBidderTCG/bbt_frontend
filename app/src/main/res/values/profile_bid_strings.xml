@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_bid_amount">Importe de la puja</string>
+    <string name="profile_bid_latest">Última puja</string>
+    <string name="profile_bid_previous">Puja anterior</string>
+    <string name="profile_bid_leading">Va ganando</string>
+    <string name="profile_bid_outbid">Puja superada</string>
+    <string name="profile_bid_won">Ha ganado</string>
+    <string name="profile_bid_lost">No ganada</string>
+    <string name="profile_bid_unknown">Puja realizada</string>
+</resources>

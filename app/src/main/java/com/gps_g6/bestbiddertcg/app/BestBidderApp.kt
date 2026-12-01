@@ -30,6 +30,8 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetai
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailScreen
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.history.BidHistoryScreen
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import com.gps_g6.bestbiddertcg.core.ui.components.BottomNavigationBar
 import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
 import com.gps_g6.bestbiddertcg.core.ui.components.MainTopBar
@@ -60,6 +62,7 @@ private sealed interface MainOverlay {
     data class Collector(val user: CollectorUiModel) : MainOverlay
     data class Auction(val id: String) : MainOverlay
     data class PublicCard(val id: String) : MainOverlay
+    data object OwnProfile : MainOverlay
 }
 
 /**
@@ -395,6 +398,9 @@ fun BestBidderApp(
 
                         is MainOverlay.Auction -> {
                             val auctionId = overlay.id
+                            var showingHistory by rememberSaveable(auctionId) {
+                                mutableStateOf(false)
+                            }
 
                             val detailViewModel: AuctionDetailViewModel = viewModel(
                                 key = "auction_detail_$auctionId",
@@ -434,6 +440,20 @@ fun BestBidderApp(
                                         )
                                     }
                                 }
+
+                            val bidderClick: (BidHistoryItem) -> Unit = { bidder ->
+                                if (bidder.bidderId == detailUiState.currentUserId) {
+                                    open(MainOverlay.OwnProfile)
+                                } else {
+                                    open(MainOverlay.Collector(CollectorUiModel(
+                                        bidder.bidderId, bidder.bidderName, bidder.bidderAvatar
+                                    )))
+                                }
+                            }
+
+                            BackHandler(enabled = showingHistory && !isPlacingBid) {
+                                showingHistory = false
+                            }
 
                             if (isPlacingBid) {
 
@@ -476,6 +496,14 @@ fun BestBidderApp(
                                     }
                                 )
 
+                            } else if (showingHistory) {
+                                BidHistoryScreen(
+                                    uiState = detailUiState,
+                                    onBackClick = { showingHistory = false },
+                                    onBidderClick = bidderClick,
+                                    onBidClick = { isPlacingBid = true },
+                                    onRetry = { detailViewModel.loadAuction(auctionId) }
+                                )
                             } else {
 
                                 // Detalle normal de la subasta.
@@ -489,8 +517,25 @@ fun BestBidderApp(
                                     onBidClick = {
                                         isPlacingBid = true
                                     },
-                                    onHistoryClick = {},
-                                    onSellerClick = sellerClick
+                                    onHistoryClick = { showingHistory = true },
+                                    onSellerClick = sellerClick,
+                                    onBidderClick = bidderClick,
+                                    onRetryHistory = { detailViewModel.loadAuction(auctionId) }
+                                )
+                            }
+                        }
+
+                        MainOverlay.OwnProfile -> {
+                            Column {
+                                AppTopBar(
+                                    title = stringResource(R.string.auction_history_my_profile),
+                                    navigationIcon = R.drawable.ic_arrow_back,
+                                    navigationDescription = stringResource(R.string.common_back),
+                                    onNavigationClick = { back() }
+                                )
+                                ProfileRoute(
+                                    onCardClick = onCardClick,
+                                    onAuctionClick = { open(MainOverlay.Auction(it)) }
                                 )
                             }
                         }
@@ -627,7 +672,8 @@ fun BestBidderApp(
 
                     AppPage.PROFILE -> {
                         ProfileRoute(
-                            onCardClick = onCardClick
+                            onCardClick = onCardClick,
+                            onAuctionClick = { open(MainOverlay.Auction(it)) }
                         )
                     }
                 }

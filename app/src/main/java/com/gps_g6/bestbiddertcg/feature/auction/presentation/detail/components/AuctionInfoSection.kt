@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppTypography
@@ -37,9 +38,9 @@ fun AuctionInfoSection(
     uiState: AuctionDetailUiState,
     modifier: Modifier = Modifier
 ) {
-    val isActive = uiState.status == AuctionStatus.ACTIVE
+    val isUpcoming = uiState.status == AuctionStatus.UPCOMING
 
-    val infoItems = if (isActive) {
+    val infoItems = if (!isUpcoming) {
         listOf(
             "Estado de conservación" to stringResource(uiState.cardCondition.labelRes),
             "Precio de salida" to String.format(
@@ -52,7 +53,9 @@ fun AuctionInfoSection(
                 "%.2f €",
                 uiState.minimumIncrement
             ),
-            "Publicada" to uiState.publishedAt
+            if (uiState.status == AuctionStatus.FINISHED) {
+                stringResource(R.string.auction_history_finished) to uiState.finishedAt
+            } else "Publicada" to uiState.publishedAt
         )
     } else {
         listOf(

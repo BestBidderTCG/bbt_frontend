@@ -9,7 +9,9 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailU
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.session.ProfileManager
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionBidHistoryUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +31,10 @@ class AuctionDetailViewModel(
     private val _uiState = MutableStateFlow(AuctionDetailUiState(isLoading = true))
     val uiState: StateFlow<AuctionDetailUiState> = _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     fun loadAuction(auctionId: String) {
+        loadJob?.cancel()
         if (auctionId.isBlank()) {
             _uiState.update {
                 it.copy(
@@ -40,24 +45,39 @@ class AuctionDetailViewModel(
             return
         }
 
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(isLoading = true, errorMessage = null)
             }
 
             try {
                 val detail = getAuctionDetailUseCase(auctionId)
-                val currentProfile = runCatching {
+                val currentProfile = try {
                     profileManager.loadProfile()
-                }.getOrNull()
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (exception: Exception) {
+                    null
+                }
+
+                val history = if (detail.status == AuctionStatus.UPCOMING) {
+                    emptyList()
+                } else {
+                    try {
+                        getAuctionBidHistoryUseCase(detail.id).sortedByDescending { it.amount }
+                    } catch (exception: CancellationException) {
+                        throw exception
+                    } catch (exception: Exception) {
+                        null
+                    }
+                }
 
                 _uiState.value = detail.toUiState(
                     currentUserId = currentProfile?.id,
-                    isWinningBid = isLeadingBidder(
-                        detail = detail,
-                        currentUserId = currentProfile?.id
-                    )
+                    history = history
                 )
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
@@ -95,45 +115,13 @@ class AuctionDetailViewModel(
         }
     }
 
-    /**
-     * Comprueba si la subasta pertenece al usuario actual.
-     * Si el creador no está identificado, no se considera propia.
-     */
+    /** No creador cuando la subasta es propia. */
     private fun AuctionDetail.isOwnedBy(currentUserId: String?): Boolean =
-        currentUserId != null && creatorId != null && creatorId == currentUserId
-
-    /**
-     * Indica si el usuario tiene la puja más alta de una subasta activa.
-     * Si el historial no se puede consultar, se asume que no va ganando
-     * para no bloquear el botón de pujar.
-     */
-    private suspend fun isLeadingBidder(
-        detail: AuctionDetail,
-        currentUserId: String?
-    ): Boolean {
-        if (
-            currentUserId == null ||
-            detail.status != AuctionStatus.ACTIVE ||
-            detail.bidCount == 0L ||
-            detail.isOwnedBy(currentUserId)
-        ) {
-            return false
-        }
-
-        return try {
-            getAuctionBidHistoryUseCase(detail.id)
-                .firstOrNull()
-                ?.bidderId == currentUserId
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            false
-        }
-    }
+        creatorId == null || (currentUserId != null && creatorId == currentUserId)
 
     private fun AuctionDetail.toUiState(
         currentUserId: String?,
-        isWinningBid: Boolean
+        history: List<BidHistoryItem>?
     ): AuctionDetailUiState {
         val startInstant = Instant.ofEpochMilli(startedAt)
         val endInstant = Instant.ofEpochMilli(endsAt)
@@ -147,6 +135,14 @@ class AuctionDetailViewModel(
         } else {
             formatDuration(endInstant.toEpochMilli() - now.toEpochMilli())
         }
+
+        val historyError = status != AuctionStatus.UPCOMING && (
+                history == null || (!isOwner && currentUserId == null) || history.size.toLong() != bidCount ||
+                        (bidCount > 0 && history.firstOrNull()?.amount != lastBid)
+                )
+        val leadingBid = history?.firstOrNull()
+        val isWinningBid = status == AuctionStatus.ACTIVE && !isOwner &&
+                !historyError && currentUserId != null && leadingBid?.bidderId == currentUserId
 
         return AuctionDetailUiState(
             auctionId = id,
@@ -173,7 +169,11 @@ class AuctionDetailViewModel(
             sellerAvatar = creatorAvatarNum ?: 0,
             isFavorite = isFavorite,
             isLoading = false,
-            errorMessage = null
+            errorMessage = null,
+            finishedAt = formatDate(endInstant),
+            currentUserId = currentUserId,
+            bidHistory = history.orEmpty(),
+            bidHistoryError = historyError
         )
     }
 

@@ -1,6 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.social.data.remote.dto
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
 @Serializable
 data class FollowListItemDto(val id: String, val username: String, val avatarNum: Int? = null, val followedByMe: Boolean)
@@ -21,6 +22,11 @@ data class CollectorAuctionDto(
 
 @Serializable
 data class CollectorBidDto(
-    val auctionId: String, val cardName: String, val cardImage: String,
-    val amount: Double, val status: String, val iAmWinning: Boolean? = null
+    val auctionId: String,
+    val cardName: String,
+    val cardImage: String,
+    val amount: Double,
+    val status: String,
+    @SerialName("iamWinning")
+    val iAmWinning: Boolean? = null
 )

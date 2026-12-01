@@ -2,6 +2,7 @@ package com.gps_g6.bestbiddertcg.feature.social.presentation
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.BidOutcome
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.CollectionCardUiModel
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileUiState
 import com.gps_g6.bestbiddertcg.feature.social.domain.model.*
@@ -20,11 +21,28 @@ fun PublicCollector.toProfileUi() = ProfileUiState(
 )
 
 fun SocialAuction.toUi(): AuctionUiModel {
-    val detail = if (isBid) {
-        when (winning) {
-            true -> if (status == AuctionStatus.FINISHED) "Puja ganadora" else "Puja más alta"
-            false -> "Puja superada"
-            null -> "Puja realizada"
+    val bidOutcome = if (isBid) {
+        when (status) {
+            AuctionStatus.ACTIVE -> when (winning) {
+                true -> BidOutcome.LEADING
+                false -> BidOutcome.OUTBID
+                null -> BidOutcome.UNKNOWN
+            }
+            AuctionStatus.FINISHED -> when (winning) {
+                true -> BidOutcome.WON
+                false -> BidOutcome.LOST
+                null -> BidOutcome.UNKNOWN
+            }
+            AuctionStatus.UPCOMING -> BidOutcome.UNKNOWN
+        }
+    } else null
+    val detail = if (bidOutcome != null) {
+        when (bidOutcome) {
+            BidOutcome.LEADING -> "Va ganando"
+            BidOutcome.OUTBID -> "Puja superada"
+            BidOutcome.WON -> "Ha ganado"
+            BidOutcome.LOST -> "No ganada"
+            BidOutcome.UNKNOWN -> "Puja realizada"
         }
     } else when (status) {
         AuctionStatus.UPCOMING -> startsAt?.let {
@@ -43,5 +61,5 @@ fun SocialAuction.toUi(): AuctionUiModel {
             isBid -> "Importe de la puja"
             status == AuctionStatus.FINISHED && winner == null -> "Precio inicial"
             else -> null
-        })
+        }, bidOutcome = bidOutcome)
 }
