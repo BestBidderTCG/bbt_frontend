@@ -31,6 +31,7 @@ import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
+import com.gps_g6.bestbiddertcg.feature.realtime.RealtimeModule
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
@@ -49,6 +50,33 @@ fun AppNavigation(
     val navController = rememberNavController()
 
     val context = LocalContext.current
+
+    val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
+
+    LaunchedEffect(sessionTokens?.accessToken) {
+        Log.d(
+            "BestBidderSSE",
+            "SSE observation effect started. Authenticated: ${sessionTokens != null}"
+        )
+
+        if (sessionTokens == null) {
+            return@LaunchedEffect
+        }
+
+        try {
+            RealtimeModule.repository.observeEvents().collect { event ->
+                Log.d(
+                    "BestBidderSSE",
+                    "Received ${event.type}: ${event.data}"
+                )
+            }
+        } finally {
+            Log.d(
+                "BestBidderSSE",
+                "SSE observation effect finished"
+            )
+        }
+    }
 
     val registerFactory = remember {
         object : ViewModelProvider.Factory {
