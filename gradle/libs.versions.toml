@@ -1,5 +1,5 @@
 [versions]
-agp = "9.4.1"
+agp = "9.5.3"
 coreKtx = "1.10.1"
 composeBom = "2026.06.00"
 junit = "4.13.2"
@@ -22,6 +22,7 @@ mockk = "1.14.9"
 coil = "3.3.0"
 firebaseBom = "35.2.0"
 googleServices = "4.6.0"
+material3 = "1.5.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -51,6 +52,7 @@ kotlinx-coroutines-test = {  group = "org.jetbrains.kotlinx", name = "kotlinx-co
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 
 [plugins]
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

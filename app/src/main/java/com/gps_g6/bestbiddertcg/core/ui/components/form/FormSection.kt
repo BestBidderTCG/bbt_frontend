@@ -1,4 +1,4 @@
-package com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components
+package com.gps_g6.bestbiddertcg.core.ui.components.form
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
@@ -13,12 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.tooling.preview.Preview
-import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
 import com.gps_g6.bestbiddertcg.core.ui.theme.Border
-import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
+import com.gps_g6.bestbiddertcg.core.ui.theme.Surface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 
 @Composable
@@ -28,7 +26,7 @@ fun FormCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(AppCornerRadius.large),
-        color = AppSurface,
+        color = Surface,
         border = BorderStroke(1.dp, Border)
     ) {
         Column(

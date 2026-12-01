@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="social_following_count">%1$d seguidos</string>
+    <string name="social_followers_count">%1$d seguidores</string>
+    <string name="social_auctions">Subastas</string>
+    <string name="social_empty_following_title">Todavía no sigues a nadie</string>
+    <string name="social_empty_following_description">Sigue a otros usuarios para descubrir sus subastas aquí.</string>
+    <string name="social_empty_auctions_title">No hay subastas disponibles</string>
+    <string name="social_empty_auctions_description">Las personas a las que sigues no tienen subastas disponibles en este momento.</string>
+    <string name="social_explore_auctions">Explorar subastas</string>
+    <string name="social_community">Mi comunidad</string>
+    <string name="social_following_tab">Seguidos (%1$d)</string>
+    <string name="social_followers_tab">Seguidores (%1$d)</string>
+    <string name="social_no_followers">Todavía no tienes seguidores</string>
+    <string name="social_community_empty_following">Sigue a otros coleccionistas para ampliar tu comunidad.</string>
+    <string name="social_community_empty_followers">Aquí aparecerán las personas que te sigan.</string>
+    <string name="social_follow">Seguir</string>
+    <string name="social_unfollow">Dejar de seguir</string>
+    <string name="social_unfollow_title">¿Dejar de seguir?</string>
+    <string name="social_unfollow_message">Dejarás de seguir a %1$s.</string>
+    <string name="social_cancel">Cancelar</string>
+    <string name="social_public_empty_collection">Este coleccionista todavía no tiene cartas.</string>
+    <string name="social_public_empty_auctions">Este coleccionista todavía no tiene subastas.</string>
+    <string name="social_public_empty_bids">Este coleccionista todavía no tiene pujas.</string>
+    <string name="social_view_profile">Ver perfil de %1$s</string>
+    <string name="social_unfollow_user">Dejar de seguir a %1$s</string>
+    <string name="social_public_auctions_unavailable">No se han podido consultar las subastas de este coleccionista.</string>
+</resources>

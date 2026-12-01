@@ -1,4 +1,4 @@
-package com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components
+package com.gps_g6.bestbiddertcg.core.ui.components.form
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
 import com.gps_g6.bestbiddertcg.core.ui.theme.Border
+import com.gps_g6.bestbiddertcg.core.ui.theme.Error
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
@@ -28,7 +30,10 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 fun DropdownField(
     label: String,
     placeholder: String,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    isError: Boolean = false,
+    errorMessage: String? = null,
+    isSelected: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -51,7 +56,7 @@ fun DropdownField(
                 .background(Surface)
                 .border(
                     width = 1.dp,
-                    color = Border,
+                    color = if (isError) Error else Border,
                     shape = RoundedCornerShape(AppCornerRadius.large)
                 )
                 .clickable(onClick = onClick)
@@ -61,11 +66,21 @@ fun DropdownField(
             Text(
                 text = placeholder,
                 style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondary,
+                color = if (isSelected) TextPrimary else TextSecondary,
                 modifier = Modifier.weight(1f)
             )
 
             ChevronDown()
+        }
+
+        if (isError && errorMessage != null) {
+            Spacer(modifier = Modifier.height(AppSpacing.xs))
+
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = Error
+            )
         }
     }
 }
@@ -74,7 +89,9 @@ fun DropdownField(
 fun SearchDropdownField(
     label: String,
     placeholder: String,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    enabled: Boolean = true,
+    isSelected: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -93,6 +110,7 @@ fun SearchDropdownField(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(60.dp)
+                .alpha(if (enabled) 1f else 0.5f)
                 .clip(RoundedCornerShape(AppCornerRadius.large))
                 .background(Surface)
                 .border(
@@ -100,7 +118,7 @@ fun SearchDropdownField(
                     color = Border,
                     shape = RoundedCornerShape(AppCornerRadius.large)
                 )
-                .clickable(onClick = onClick)
+                .clickable(enabled = enabled, onClick = onClick)
                 .padding(horizontal = AppSpacing.l),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -111,7 +129,7 @@ fun SearchDropdownField(
             Text(
                 text = placeholder,
                 style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondary,
+                color = if (isSelected) TextPrimary else TextSecondary,
                 modifier = Modifier.weight(1f)
             )
 

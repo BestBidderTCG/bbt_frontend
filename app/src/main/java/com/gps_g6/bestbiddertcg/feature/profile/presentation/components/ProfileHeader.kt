@@ -20,12 +20,16 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileUiState
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileSampleData
 import com.gps_g6.bestbiddertcg.R
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun ProfileHeader(
     profile: ProfileUiState,
     onEditClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showEmail: Boolean = true,
+    auctionsCountAvailable: Boolean = true,
+    actionContent: (@Composable () -> Unit)? = null
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -81,7 +85,7 @@ fun ProfileHeader(
                         )
 
                         ProfileStat(
-                            value = profile.auctionsCount,
+                            value = profile.auctionsCount.takeIf { auctionsCountAvailable },
                             label = stringResource(R.string.profile_auctions),
                             modifier = Modifier.weight(1f)
                         )
@@ -95,15 +99,18 @@ fun ProfileHeader(
                 }
             }
 
-            Spacer(modifier = Modifier.height(AppSpacing.s))
+            if (showEmail) {
+                Spacer(modifier = Modifier.height(AppSpacing.s))
 
-            Text(
-                text = profile.email,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+                Text(
+                    text = profile.email,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+            }
 
             if (!profile.description.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(AppSpacing.s))
@@ -113,29 +120,35 @@ fun ProfileHeader(
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Justify,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.m))
 
-            OutlinedButton(
-                onClick = onEditClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(
-                    AppCornerRadius.medium
-                ),
-                border = BorderStroke(1.dp, Primary),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Primary
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.profile_edit),
-                    style = MaterialTheme.typography.labelMedium
-                )
+            if (actionContent != null) {
+                actionContent()
+            } else {
+                OutlinedButton(
+                    onClick = onEditClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(
+                        AppCornerRadius.medium
+                    ),
+                    border = BorderStroke(1.dp, Primary),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = Primary
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_edit),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
         }
     }
@@ -143,7 +156,7 @@ fun ProfileHeader(
 
 @Composable
 private fun ProfileStat(
-    value: Int,
+    value: Int?,
     label: String,
     modifier: Modifier = Modifier
 ) {
@@ -162,7 +175,7 @@ private fun ProfileStat(
         )
 
         Text(
-            text = value.toString(),
+            text = value?.toString() ?: "—",
             style = MaterialTheme.typography.labelMedium,
             color = TextPrimary
         )
