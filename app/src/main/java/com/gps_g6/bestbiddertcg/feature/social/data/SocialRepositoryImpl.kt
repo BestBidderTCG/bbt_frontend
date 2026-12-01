@@ -2,6 +2,7 @@ package com.gps_g6.bestbiddertcg.feature.social.data
 
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule.resolveImageUrl
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.social.data.remote.SocialApi
 import com.gps_g6.bestbiddertcg.feature.social.data.remote.dto.*
 import com.gps_g6.bestbiddertcg.feature.social.domain.model.*
@@ -25,7 +26,16 @@ class SocialRepositoryImpl(private val api: SocialApi) : SocialRepository {
     override suspend fun getCollector(id: String): PublicCollector = coroutineScope {
         val user = async { api.collector(id) }
         val stats = async { api.stats(id).toDomain() }
-        val cards = async { api.cards(id).map { SocialCard(it.id, it.name, resolveImageUrl(it.image)) } }
+        val cards = async {
+            api.cards(id).map { dto ->
+                // Si no categoria rara, se ve en todas
+                val category = CardCategory.entries.firstOrNull {
+                    it.apiValue.equals(dto.category, ignoreCase = true) ||
+                            it.name.equals(dto.category, ignoreCase = true)
+                }
+                SocialCard(dto.id, dto.name, resolveImageUrl(dto.image), category)
+            }
+        }
         val auctions = async {
             try {
                 api.auctions(id).filterNot { it.status == "CANCELLED" }.map { dto ->

@@ -2,6 +2,9 @@ package com.gps_g6.bestbiddertcg.feature.social.data
 
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.AuctionSummaryDto
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.card.data.remote.dto.CardSummaryDto
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
+import com.gps_g6.bestbiddertcg.feature.social.presentation.toProfileUi
 import com.gps_g6.bestbiddertcg.feature.social.data.remote.SocialApi
 import com.gps_g6.bestbiddertcg.feature.social.data.remote.dto.*
 import io.mockk.coEvery
@@ -104,5 +107,23 @@ class SocialRepositoryImplTest {
         val routes = SocialApi::class.java.methods.associate { it.name to it.getAnnotation(GET::class.java)?.value }
         assertEquals("api/auction/user/{id}", routes["auctions"])
         assertEquals("api/bid/user/{id}", routes["bids"])
+    }
+    @Test
+    fun `public collection keeps categories for local filtering`() = runBlocking {
+        coEvery { api.collector("u") } returns PublicCollectorDto("u", "User")
+        coEvery { api.stats("u") } returns FollowStatsDto(0, 0, false)
+        coEvery { api.auctions("u") } returns emptyList()
+        coEvery { api.bids("u") } returns emptyList()
+        coEvery { api.cards("u") } returns listOf(
+            CardSummaryDto("p", "Pikachu", "", "Pokémon"),
+            CardSummaryDto("m", "Black Lotus", "", "Magic"),
+            CardSummaryDto("r", "Jinx", "", "Riftbound"),
+            CardSummaryDto("x", "Otra", "", "Desconocida")
+        )
+        val profile = repository.getCollector("u").toProfileUi()
+        assertEquals(4, profile.cardsCount)
+        assertEquals(listOf(CardCategory.POKEMON, CardCategory.MAGIC, CardCategory.RIFTBOUND, null),
+            profile.collection.map { it.category })
+        coVerify(exactly = 1) { api.cards("u") }
     }
 }

@@ -76,7 +76,11 @@ fun CollectorProfileScreen(
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (tab) {
-                CollectorTab.COLLECTION -> if (shownProfile.collection.isNotEmpty()) ProfileCollection(shownProfile.collection, onCardClick = onCardClick) else PublicEmpty(R.string.social_public_empty_collection)
+                CollectorTab.COLLECTION -> ProfileCollection(
+                    cards = shownProfile.collection,
+                    onCardClick = onCardClick,
+                    emptyMessageRes = R.string.social_public_empty_collection
+                )
                 CollectorTab.AUCTIONS -> when {
                     auctionsUnavailable -> SocialLoadState(false, stringResource(R.string.social_public_auctions_unavailable), onRetryAuctions)
                     shownProfile.auctions.isNotEmpty() -> ProfileAuctions(shownProfile.auctions, onAuctionClick = onAuctionClick)

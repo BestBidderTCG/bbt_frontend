@@ -1,12 +1,16 @@
 package com.gps_g6.bestbiddertcg.feature.social.domain.model
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 
 data class SocialCollector(val id: String, val username: String, val avatarNum: Int?, val followedByMe: Boolean)
 
 data class SocialStats(val followersCount: Long = 0, val followingCount: Long = 0, val following: Boolean = false)
 
-data class SocialCard(val id: String, val name: String, val imageUrl: String?)
+data class SocialCard(
+    val id: String, val name: String, val imageUrl: String?,
+    val category: CardCategory? = null
+)
 
 typealias SocialAuction = com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionActivity
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_collection_all">Todas</string>
+    <string name="profile_collection_filter_empty">No hay cartas de esta categoría.</string>
+</resources>

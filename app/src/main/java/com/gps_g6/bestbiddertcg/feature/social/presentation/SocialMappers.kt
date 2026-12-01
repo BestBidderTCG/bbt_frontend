@@ -11,7 +11,7 @@ fun SocialCollector.toUi() = CollectorUiModel(id, username, avatarNum)
 fun PublicCollector.toProfileUi() = ProfileUiState(
     username = username, avatarNum = avatarNum, description = description,
     cardsCount = cards.size, auctionsCount = auctions.size, bidsCount = bids.size,
-    collection = cards.map { CollectionCardUiModel(it.id, it.name, it.imageUrl) },
+    collection = cards.map { CollectionCardUiModel(it.id, it.name, it.imageUrl, it.category) },
     auctions = auctions.map { it.toUi() }
 )
 
