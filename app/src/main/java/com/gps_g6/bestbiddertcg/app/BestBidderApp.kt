@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -175,27 +176,6 @@ fun BestBidderApp(
         )
     )
 
-    LaunchedEffect(realtimeEvents) {
-        realtimeEvents.collect { event ->
-            when (event.type) {
-                RealtimeEventType.AUCTION_CREATED -> {
-                    exploreViewModel.loadAuctions()
-                }
-
-                RealtimeEventType.AUCTION_UPDATED,
-                RealtimeEventType.AUCTION_STARTED,
-                RealtimeEventType.AUCTION_ENDED,
-                RealtimeEventType.BID_PLACED -> {
-                    exploreViewModel.loadAuctions()
-                    favouriteViewModel.loadAuctions()
-                }
-
-                RealtimeEventType.FOLLOWERS_CHANGED,
-                RealtimeEventType.BALANCE_CHANGED -> Unit
-            }
-        }
-    }
-
     // ViewModel de Social.
     val socialViewModel: SocialViewModel = viewModel(
         factory = SocialViewModelFactory(
@@ -224,6 +204,48 @@ fun BestBidderApp(
 
     // Solo carga una vez, los datos se reutilizan para disminuir la carga
     val socialSelected = currentPage == AppPage.SOCIAL
+
+    val currentOverlay by rememberUpdatedState(overlay)
+    val currentSocialSelected by rememberUpdatedState(socialSelected)
+
+    LaunchedEffect(realtimeEvents) {
+        realtimeEvents.collect { event ->
+            when (event.type) {
+                RealtimeEventType.AUCTION_CREATED -> {
+                    exploreViewModel.loadAuctions()
+                }
+
+                RealtimeEventType.AUCTION_UPDATED,
+                RealtimeEventType.AUCTION_STARTED,
+                RealtimeEventType.AUCTION_ENDED,
+                RealtimeEventType.BID_PLACED -> {
+                    exploreViewModel.loadAuctions()
+                    favoriteViewModel.loadAuctions()
+                }
+
+                RealtimeEventType.FOLLOWERS_CHANGED -> {
+                    if (currentSocialSelected) {
+                        socialViewModel.loadFeed()
+                    }
+
+                    val openedCollector =
+                        currentOverlay as? MainOverlay.Collector
+
+                    val affectedUserId = event.data["userId"]
+
+                    if (
+                        openedCollector != null &&
+                        openedCollector.user.id == affectedUserId
+                    ) {
+                        socialViewModel.loadCollector(affectedUserId)
+                    }
+                }
+
+                RealtimeEventType.BALANCE_CHANGED -> Unit
+            }
+        }
+    }
+
     LaunchedEffect(socialSelected) {
         if (socialSelected) {
             socialViewModel.loadFeedIfIdle()
