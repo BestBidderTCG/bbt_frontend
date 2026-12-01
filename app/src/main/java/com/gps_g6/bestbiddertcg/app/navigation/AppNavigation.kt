@@ -27,6 +27,7 @@ import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.card.presentation.edit.EditCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.feature.notification.data.fcm.FcmTokenManager
+import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
@@ -40,7 +41,10 @@ import kotlinx.coroutines.CancellationException
  * profile creation and the main application.
  */
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    notificationDestination: NotificationDestination? = null,
+    onNotificationHandled: () -> Unit = {}
+) {
     val navController = rememberNavController()
 
     val registerFactory = remember {
@@ -186,6 +190,21 @@ fun AppNavigation() {
     val initialDestination = when (startupState) {
         StartupUiState.Authenticated -> AppDestination.MAIN.route
         else -> AppDestination.WELCOME.route
+    }
+
+    LaunchedEffect(notificationDestination, startupState) {
+        if (
+            notificationDestination != null &&
+            NetworkModule.sessionManager.isAuthenticated() &&
+            navController.currentDestination?.route != AppDestination.MAIN.route
+        ) {
+            navController.navigate(AppDestination.MAIN.route) {
+                popUpTo(AppDestination.MAIN.route) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
+        }
     }
 
     NavHost(
@@ -382,6 +401,8 @@ fun AppNavigation() {
             }
 
             BestBidderApp(
+                notificationDestination = notificationDestination,
+                onNotificationHandled = onNotificationHandled,
                 onCardClick = { cardId ->
                     navController.navigate("card_details/$cardId") {
                         launchSingleTop = true

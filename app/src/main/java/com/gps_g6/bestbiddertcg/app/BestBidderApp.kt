@@ -44,6 +44,7 @@ import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModel
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
+import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
@@ -64,7 +65,9 @@ private sealed interface MainOverlay {
 fun BestBidderApp(
     onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onCardClick: (String) -> Unit = {}
+    onCardClick: (String) -> Unit = {},
+    notificationDestination: NotificationDestination? = null,
+    onNotificationHandled: () -> Unit = {}
 ) {
     val pagerState = rememberPagerState(
         initialPage = AppPage.EXPLORE.ordinal,
@@ -108,6 +111,40 @@ fun BestBidderApp(
     fun back() {
         saveableHolder.removeState("overlay-${overlays.size}")
         overlays = overlays.dropLast(1)
+    }
+
+    LaunchedEffect(notificationDestination) {
+        val destination = notificationDestination
+            ?: return@LaunchedEffect
+
+        val newOverlay = when (destination) {
+            is NotificationDestination.Auction -> {
+                MainOverlay.Auction(destination.auctionId)
+            }
+
+            is NotificationDestination.UserProfile -> {
+                MainOverlay.Collector(
+                    CollectorUiModel(
+                        id = destination.userId,
+                        username = "",
+                        avatarNum = null
+                    )
+                )
+            }
+        }
+
+        // Cerramos posibles formularios o flujos anteriores
+        isCreatingAuction = false
+        isAddingCard = false
+        isPlacingBid = false
+        showCreateActions = false
+
+        // Abrimos el destino de la notificación
+        // Sustituimos el overlay anterior para evitar acumular
+        // pantallas independientes al pulsar varias notificaciones
+        overlays = listOf(newOverlay)
+
+        onNotificationHandled()
     }
 
     val currentPage = AppPage.entries[pagerState.currentPage]

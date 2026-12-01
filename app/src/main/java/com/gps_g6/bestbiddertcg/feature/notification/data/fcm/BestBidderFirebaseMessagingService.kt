@@ -57,7 +57,8 @@ class BestBidderFirebaseMessagingService : FirebaseMessagingService() {
             NotificationDisplayer.show(
                 context = this,
                 title = title,
-                body = body
+                body = body,
+                data = message.data
             )
         }
     }
