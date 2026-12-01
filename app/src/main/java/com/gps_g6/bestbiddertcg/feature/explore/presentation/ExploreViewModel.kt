@@ -11,6 +11,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionReposit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -35,6 +36,7 @@ class ExploreViewModel(
 
     private var allAuctions: List<AuctionSummary> = emptyList()
     private var filters = ExploreFilters()
+    private var loadJob: Job? = null
     private val _auctions = MutableStateFlow<List<AuctionSummary>>(emptyList())
     val auctions: StateFlow<List<AuctionSummary>> = _auctions.asStateFlow()
 
@@ -52,7 +54,9 @@ class ExploreViewModel(
     }
 
     fun loadAuctions() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+
+        loadJob = viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
 

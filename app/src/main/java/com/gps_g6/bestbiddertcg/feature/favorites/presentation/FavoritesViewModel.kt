@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -21,6 +22,8 @@ class FavoritesViewModel(
     private val getFavoritesUseCase: GetFavoritesUseCase,
     private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase
 ) : ViewModel() {
+
+    private var loadJob: Job? = null
 
     // Categoría seleccionada (null = todas).
     private val _selectedCategory = MutableStateFlow<CardCategory?>(null)
@@ -52,7 +55,9 @@ class FavoritesViewModel(
     }
 
     fun loadAuctions() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+
+        loadJob = viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
 

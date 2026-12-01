@@ -65,6 +65,8 @@ fun AppNavigation(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
+    val connectionGeneration by
+        RealtimeModule.repository.connectionGeneration.collectAsState()
 
     LaunchedEffect(
         sessionTokens?.accessToken,
@@ -466,6 +468,7 @@ fun AppNavigation(
             }
 
             BestBidderApp(
+                connectionGeneration = connectionGeneration,
                 realtimeEvents = realtimeEvents,
                 notificationDestination = notificationDestination,
                 onNotificationHandled = onNotificationHandled,

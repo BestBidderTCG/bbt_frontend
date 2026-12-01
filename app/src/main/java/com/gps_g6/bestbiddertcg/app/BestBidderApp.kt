@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.app
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,7 @@ private sealed interface MainOverlay {
 @Composable
 fun BestBidderApp(
     realtimeEvents: Flow<RealtimeEvent>,
+    connectionGeneration: Long,
     onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onCardClick: (String) -> Unit = {},
@@ -219,6 +221,21 @@ fun BestBidderApp(
                 RealtimeEventType.BALANCE_CHANGED -> Unit
             }
         }
+    }
+
+    LaunchedEffect(connectionGeneration) {
+        if (connectionGeneration == 0L) {
+            return@LaunchedEffect
+        }
+
+        Log.d(
+            "BestBidderSSE",
+            "Synchronizing after SSE connection $connectionGeneration"
+        )
+
+        exploreViewModel.loadAuctions()
+        favoriteViewModel.loadAuctions()
+        socialViewModel.loadFeed()
     }
 
     val social by socialViewModel.uiState.collectAsState()
@@ -453,7 +470,7 @@ fun BestBidderApp(
 
                             val detailUiState by detailViewModel.uiState.collectAsState()
 
-                            LaunchedEffect(auctionId) {
+                            LaunchedEffect(auctionId, connectionGeneration) {
                                 detailViewModel.loadAuction(auctionId)
                             }
 

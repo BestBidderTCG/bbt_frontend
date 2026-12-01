@@ -7,8 +7,12 @@ import com.gps_g6.bestbiddertcg.feature.realtime.domain.repository.RealtimeRepos
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,6 +35,11 @@ class RealtimeRepositoryImpl(
         ignoreUnknownKeys = true
     }
 
+    private val _connectionGeneration = MutableStateFlow(0L)
+
+    override val connectionGeneration: StateFlow<Long> =
+        _connectionGeneration.asStateFlow()
+
     override fun observeEvents(): Flow<RealtimeEvent> =
         callbackFlow {
             val request = Request.Builder()
@@ -46,7 +55,14 @@ class RealtimeRepositoryImpl(
                     eventSource: EventSource,
                     response: Response
                 ) {
-                    Log.d(TAG, "SSE connected")
+                    if (cancelled.get()) return
+
+                    _connectionGeneration.update { it + 1 }
+
+                    Log.d(
+                        TAG,
+                        "SSE connected. Generation: ${_connectionGeneration.value}"
+                    )
                 }
 
                 override fun onEvent(
