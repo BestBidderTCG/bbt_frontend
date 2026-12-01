@@ -28,6 +28,14 @@ class BestBidderFirebaseMessagingService : FirebaseMessagingService() {
             return
         }
 
+        val preferences =
+            NotificationModule.notificationPreferences(applicationContext)
+
+        if (!preferences.isEnabled()) {
+            Log.d(TAG, "FCM notifications disabled by user")
+            return
+        }
+
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 NotificationModule.registerDeviceUseCase(token)

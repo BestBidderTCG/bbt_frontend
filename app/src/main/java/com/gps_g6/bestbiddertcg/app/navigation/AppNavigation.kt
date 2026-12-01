@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -46,6 +47,8 @@ fun AppNavigation(
     onRequestNotificationPermission: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+
+    val context = LocalContext.current
 
     val registerFactory = remember {
         object : ViewModelProvider.Factory {
@@ -382,23 +385,28 @@ fun AppNavigation(
             LaunchedEffect(Unit) {
                 if (NetworkModule.sessionManager.isAuthenticated()) {
 
-                    onRequestNotificationPermission()
+                    val preferences =
+                        NotificationModule.notificationPreferences(context)
 
-                    try {
-                        NotificationModule.registerDeviceUseCase()
+                    if (preferences.isEnabled()) {
+                        onRequestNotificationPermission()
 
-                        Log.d(
-                            "BestBidderFCM",
-                            "FCM device registered successfully"
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.e(
-                            "BestBidderFCM",
-                            "Unable to register FCM device",
-                            e
-                        )
+                        try {
+                            NotificationModule.registerDeviceUseCase()
+
+                            Log.d(
+                                "BestBidderFCM",
+                                "FCM device registered successfully"
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(
+                                "BestBidderFCM",
+                                "Unable to register FCM device",
+                                e
+                            )
+                        }
                     }
                 }
             }
