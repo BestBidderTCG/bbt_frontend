@@ -3,7 +3,7 @@ package com.gps_g6.bestbiddertcg.feature.notification
 import android.content.Context
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.feature.notification.data.fcm.FirebaseTokenProvider
-import com.gps_g6.bestbiddertcg.feature.notification.data.local.NotificationPreferencesRepositoryImpl
+import com.gps_g6.bestbiddertcg.feature.notification.data.repository.NotificationPreferencesRepositoryImpl
 import com.gps_g6.bestbiddertcg.feature.notification.data.remote.DeviceApi
 import com.gps_g6.bestbiddertcg.feature.notification.data.repository.DeviceRepositoryImpl
 import com.gps_g6.bestbiddertcg.feature.notification.domain.port.FcmTokenProvider

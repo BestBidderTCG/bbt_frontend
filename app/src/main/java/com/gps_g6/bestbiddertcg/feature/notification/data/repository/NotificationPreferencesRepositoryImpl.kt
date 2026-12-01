@@ -1,4 +1,4 @@
-package com.gps_g6.bestbiddertcg.feature.notification.data.local
+package com.gps_g6.bestbiddertcg.feature.notification.data.repository
 
 import android.content.Context
 import com.gps_g6.bestbiddertcg.feature.notification.domain.repository.NotificationPreferencesRepository
