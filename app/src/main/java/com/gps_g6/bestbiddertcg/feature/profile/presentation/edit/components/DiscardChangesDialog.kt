@@ -58,9 +58,10 @@ fun DiscardChangesDialog(
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_info),
+                    painter = painterResource(R.drawable.ic_warning_red),
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(22.dp),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Primary)
                 )
             }
 

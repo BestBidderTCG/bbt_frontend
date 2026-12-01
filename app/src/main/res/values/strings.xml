@@ -238,6 +238,58 @@
     <string name="common_understood">Entendido</string>
     <string name="common_retry">Reintentar</string>
 
+    <!-- Change Password -->
+    <string name="settings_change_password_heading">Actualiza tu contraseña</string>
+    <string name="settings_change_password_description">Introduce tu contraseña actual y establece una nueva.</string>
+    <string name="settings_current_password">Contraseña actual *</string>
+    <string name="settings_new_password">Nueva contraseña *</string>
+    <string name="settings_confirm_password">Confirmar nueva contraseña *</string>
+    <string name="settings_password_placeholder">Introduce tu contraseña</string>
+    <string name="settings_save_password">Guardar contraseña</string>
+
+    <!-- Wallet -->
+    <string name="wallet_title">Mi cartera</string>
+    <string name="wallet_available_balance">Saldo disponible</string>
+    <string name="wallet_held_balance">Saldo retenido</string>
+    <string name="wallet_add_balance">Añadir saldo</string>
+    <string name="wallet_my_card">Mi tarjeta</string>
+    <string name="wallet_card_expiry">Caduca 12/28</string>
+    <string name="wallet_edit_card">Editar tarjeta</string>
+    <string name="wallet_delete_card">Eliminar tarjeta</string>
+    <string name="wallet_history">Historial de movimientos</string>
+
+    <!-- Wallet empty states -->
+    <string name="wallet_no_saved_card">No tienes ninguna tarjeta guardada</string>
+    <string name="wallet_add_card_description">Añade una tarjeta para recargar tu saldo virtual.</string>
+    <string name="wallet_add_card">Añadir tarjeta</string>
+    <string name="wallet_no_movements">Todavía no tienes movimientos</string>
+    <string name="wallet_no_movements_description">Las recargas y los movimientos de tus subastas aparecerán aquí.</string>
+
+    <string name="wallet_delete_card_dialog_title">¿Eliminar tarjeta?</string>
+    <string name="wallet_delete_card_dialog_message">Se eliminará la tarjeta guardada. Tu saldo virtual y tus pujas no se verán afectados.</string>
+    <string name="wallet_delete_card_cancel">Cancelar</string>
+    <string name="wallet_delete_card_confirm">Eliminar</string>
+
+    <string name="wallet_add_balance_title">Añadir saldo</string>
+    <string name="wallet_add_balance_amount">Importe (€)</string>
+    <string name="wallet_add_balance_payment_method">Método de pago</string>
+    <string name="wallet_add_balance_expiration">Caduca %1$s</string>
+    <string name="wallet_add_balance_result">Saldo tras la recarga</string>
+    <string name="wallet_add_balance_confirm">Confirmar recarga</string>
+
+    <string name="add_card_title">Añadir tarjeta</string>
+    <string name="add_card_form_title">Datos de la tarjeta</string>
+    <string name="add_card_number">Número de tarjeta</string>
+    <string name="add_card_holder">Titular de la tarjeta</string>
+    <string name="add_card_holder_hint">Nombre y apellidos</string>
+    <string name="add_card_expiration">Caducidad</string>
+    <string name="add_card_cvv">CVV</string>
+    <string name="add_card_virtual_notice">La tarjeta es virtual. No introduzcas datos bancarios reales. No se realizarán cargos reales.</string>
+    <string name="add_card_save">Guardar tarjeta</string>
+
+    <string name="edit_card_title">Editar tarjeta</string>
+    <string name="edit_card_save">Guardar cambios</string>
+
     <!-- Accessibility -->
     <string name="profile_avatar_description">Avatar del usuario</string>
     <string name="notifications_description">Notificaciones</string>
