@@ -32,10 +32,12 @@ import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDe
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
 import com.gps_g6.bestbiddertcg.feature.realtime.RealtimeModule
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * Coordinates navigation between authentication,
@@ -48,6 +50,12 @@ fun AppNavigation(
     onRequestNotificationPermission: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+
+    val realtimeEvents = remember {
+        MutableSharedFlow<RealtimeEvent>(
+            extraBufferCapacity = 64
+        )
+    }
 
     val context = LocalContext.current
 
@@ -69,6 +77,8 @@ fun AppNavigation(
                     "BestBidderSSE",
                     "Received ${event.type}: ${event.data}"
                 )
+
+                realtimeEvents.emit(event)
             }
         } finally {
             Log.d(
@@ -440,6 +450,7 @@ fun AppNavigation(
             }
 
             BestBidderApp(
+                realtimeEvents = realtimeEvents,
                 notificationDestination = notificationDestination,
                 onNotificationHandled = onNotificationHandled,
                 onCardClick = { cardId ->

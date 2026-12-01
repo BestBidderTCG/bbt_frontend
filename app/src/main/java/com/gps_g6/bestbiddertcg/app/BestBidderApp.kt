@@ -55,6 +55,9 @@ import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -70,6 +73,7 @@ private sealed interface MainOverlay {
  */
 @Composable
 fun BestBidderApp(
+    realtimeEvents: Flow<RealtimeEvent>,
     onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onCardClick: (String) -> Unit = {},
@@ -170,6 +174,27 @@ fun BestBidderApp(
             manageFavouriteAuctionsUseCase = ManageFavoriteAuctionUseCase(AuctionModule.auctionRepository)
         )
     )
+
+    LaunchedEffect(realtimeEvents) {
+        realtimeEvents.collect { event ->
+            when (event.type) {
+                RealtimeEventType.AUCTION_CREATED -> {
+                    exploreViewModel.loadAuctions()
+                }
+
+                RealtimeEventType.AUCTION_UPDATED,
+                RealtimeEventType.AUCTION_STARTED,
+                RealtimeEventType.AUCTION_ENDED,
+                RealtimeEventType.BID_PLACED -> {
+                    exploreViewModel.loadAuctions()
+                    favouriteViewModel.loadAuctions()
+                }
+
+                RealtimeEventType.FOLLOWERS_CHANGED,
+                RealtimeEventType.BALANCE_CHANGED -> Unit
+            }
+        }
+    }
 
     // ViewModel de Social.
     val socialViewModel: SocialViewModel = viewModel(
@@ -411,6 +436,25 @@ fun BestBidderApp(
 
                             LaunchedEffect(auctionId) {
                                 detailViewModel.loadAuction(auctionId)
+                            }
+
+                            LaunchedEffect(realtimeEvents, auctionId, detailViewModel) {
+                                realtimeEvents.collect { event ->
+                                    val affectsAuction = when (event.type) {
+                                        RealtimeEventType.AUCTION_UPDATED,
+                                        RealtimeEventType.AUCTION_STARTED,
+                                        RealtimeEventType.AUCTION_ENDED,
+                                        RealtimeEventType.BID_PLACED -> {
+                                            event.data["auctionId"] == auctionId
+                                        }
+
+                                        else -> false
+                                    }
+
+                                    if (affectsAuction) {
+                                        detailViewModel.loadAuction(auctionId)
+                                    }
+                                }
                             }
 
                             // Permite acceder al perfil público del vendedor.
