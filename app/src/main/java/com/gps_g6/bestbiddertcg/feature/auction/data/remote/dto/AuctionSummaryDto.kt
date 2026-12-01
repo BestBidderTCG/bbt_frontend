@@ -13,5 +13,6 @@ data class AuctionSummaryDto(
     val cardCategory: String,
     val cardCollection: String? = null,
     val cardNumber: Int? = null,
-    val status: String
+    val status: String,
+    val notificationMode: String? = null
 )

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -95,20 +96,20 @@ fun AuctionNotificationDialog(
 
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.s)) {
                     NotificationOption(
-                        title = "Desactivadas",
-                        description = "No recibirás avisos de esta subasta.",
+                        title = stringResource(R.string.auction_notification_none),
+                        description = stringResource(R.string.auction_notification_none_description),
                         selected = current == NotificationMode.NONE,
                         onSelect = { current = NotificationMode.NONE }
                     )
                     NotificationOption(
-                        title = "Inicio y finalización",
-                        description = "Recibe un aviso cuando la subasta comience o termine.",
+                        title = stringResource(R.string.auction_notification_basic),
+                        description = stringResource(R.string.auction_notification_basic_description),
                         selected = current == NotificationMode.BASIC,
                         onSelect = { current = NotificationMode.BASIC }
                     )
                     NotificationOption(
-                        title = "Toda la actividad",
-                        description = "Recibe avisos de inicio, finalización y nuevas pujas.",
+                        title = stringResource(R.string.auction_notification_all),
+                        description = stringResource(R.string.auction_notification_all_description),
                         selected = current == NotificationMode.ALL,
                         onSelect = { current = NotificationMode.ALL }
                     )
@@ -124,7 +125,7 @@ fun AuctionNotificationDialog(
                         border = BorderStroke(1.dp, Primary),
                         shape = RoundedCornerShape(AppCornerRadius.medium),
                     ) {
-                        Text("Cancelar", color = Primary)
+                        Text(stringResource(R.string.common_cancel), color = Primary)
                     }
 
                     Button(
@@ -133,7 +134,7 @@ fun AuctionNotificationDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = Primary),
                         shape = RoundedCornerShape(AppCornerRadius.medium),
                     ) {
-                        Text("Guardar", color = Color.White)
+                        Text(stringResource(R.string.common_save), color = Color.White)
                     }
                 }
             }

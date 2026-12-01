@@ -40,8 +40,8 @@ class FavouritesViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    private val _notificationModes = MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
-    val notificationModes: StateFlow<Map<String, NotificationMode>> = _notificationModes
+    val notificationModes: StateFlow<Map<String, NotificationMode>> =
+        manageFavoriteAuctionUseCase.notificationModes
 
     init {
         loadAuctions()
@@ -80,18 +80,13 @@ class FavouritesViewModel(
 
     fun updateNotificationMode(auctionId: String, mode: NotificationMode) {
         viewModelScope.launch {
-            // 1. Guardamos el valor anterior por si falla
-            val previous = _notificationModes.value
-
-            // 2. Actualizamos la UI al momento
-            _notificationModes.value = previous + (auctionId to mode)
-
-            // 3. Llamamos al PATCH; si falla, volvemos atrás
-            runCatching { manageFavoriteAuctionUseCase.update(auctionId, mode) }
-                .onFailure {
-                    _notificationModes.value = previous
-                    _error.value = "No se pudo cambiar las notificaciones"
-                }
+            try {
+                manageFavoriteAuctionUseCase.update(auctionId, mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = "No se pudo cambiar las notificaciones"
+            }
         }
     }
 }

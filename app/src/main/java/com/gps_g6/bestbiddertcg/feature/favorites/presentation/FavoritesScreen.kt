@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,13 +69,10 @@ fun FavoritesScreen(
     var filterOptions by remember { mutableStateOf(AuctionFilterOptions()) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val selectedCategory by viewModel.selectedCategory.collectAsState()
+    val notificationModes by viewModel.notificationModes.collectAsState()
 
     // Subasta cuyo cuadro de notificaciones está abierto (null = cerrado).
     var notificationTarget by remember { mutableStateOf<AuctionSummary?>(null) }
-
-    // Modo de notificación por subasta (en memoria, por ahora).
-    // La clave es el id de la subasta convertido a texto, así vale para cualquier tipo de id.
-    val notificationModes = remember { mutableStateMapOf<String, NotificationMode>() }
 
     FavouriteContent(
         auctions = auctions,
@@ -117,7 +113,6 @@ fun FavoritesScreen(
             selected = notificationModes[auction.id.toString()] ?: NotificationMode.DEFAULT,
             onDismiss = { notificationTarget = null },
             onSave = { mode ->
-                notificationModes[auction.id.toString()] = mode
                 viewModel.updateNotificationMode(auction.id, mode)
                 notificationTarget = null
             }

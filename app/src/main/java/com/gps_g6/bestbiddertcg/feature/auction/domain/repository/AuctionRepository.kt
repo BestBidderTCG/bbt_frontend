@@ -15,6 +15,7 @@ interface AuctionRepository {
 
     // Lista de favoritos en memoria (se actualiza al cargar, añadir o quitar).
     val favourites: StateFlow<List<AuctionSummary>>
+    val favouriteNotificationModes: StateFlow<Map<String, NotificationMode>>
 
     // Obtener todas las subastas sin filtros.
     suspend fun getAllAuctions(sort: AuctionSort = AuctionSort.ENDING_SOON): List<AuctionSummary>

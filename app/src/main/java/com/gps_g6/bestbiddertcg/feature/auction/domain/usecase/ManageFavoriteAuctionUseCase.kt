@@ -11,6 +11,9 @@ class ManageFavoriteAuctionUseCase(
     // Lista de favoritos en memoria; cambia sola al añadir o quitar.
     val favourites: StateFlow<List<AuctionSummary>> = repository.favourites
 
+    val notificationModes: StateFlow<Map<String, NotificationMode>> =
+        repository.favouriteNotificationModes
+
     // Quitar de favoritos.
     suspend operator fun invoke(auctionId: String) {
         repository.removeFavorite(auctionId)

@@ -33,6 +33,12 @@ class AuctionRepositoryImpl(
     private val _favourites = MutableStateFlow<List<AuctionSummary>>(emptyList())
     override val favourites: StateFlow<List<AuctionSummary>> = _favourites.asStateFlow()
 
+    private val _favouriteNotificationModes =
+        MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
+    override val favouriteNotificationModes:
+            StateFlow<Map<String, NotificationMode>> =
+        _favouriteNotificationModes.asStateFlow()
+
     override suspend fun getAllAuctions(sort: AuctionSort): List<AuctionSummary> =
         api.getAllAuctions(sort.name).map { dto ->
             AuctionSummary(
@@ -148,8 +154,9 @@ class AuctionRepositoryImpl(
     }
 
     override suspend fun getFavourites(): List<AuctionSummary> {
-        val list = api.getFavourites().map { dto ->
-            AuctionSummary(
+        val favouritesWithModes = api.getFavourites().map { dto ->
+
+            val auction = AuctionSummary(
                 id = dto.id,
                 cardName = dto.cardName,
                 cardImage = resolveImageUrl(dto.cardImage),
@@ -165,19 +172,41 @@ class AuctionRepositoryImpl(
                 cardNumber = dto.cardNumber,
                 status = AuctionStatus.fromBackend(dto.status)
             )
+
+            val mode = NotificationMode.valueOf(
+                requireNotNull(dto.notificationMode) {
+                    "Missing notificationMode for favorite ${dto.id}"
+                }
+            )
+
+            auction to mode
         }
-        // Orden: las primeras añadidas arriba y las nuevas al final.
-        // Se asume que el backend devuelve primero la más reciente, por eso se invierte.
-        // Las nuevas que se añaden en local van al final, así el orden es el mismo antes y después de recargar.
-        val ordered = list.reversed()
-        _favourites.value = ordered
-        return ordered
+
+        // Backend devuelve primero los favoritos más recientes.
+        val ordered = favouritesWithModes.reversed()
+
+        _favouriteNotificationModes.value = ordered.associate { (auction, mode) ->
+            auction.id to mode
+        }
+
+        val auctions = ordered.map { (auction, _) -> auction }
+
+        _favourites.value = auctions
+
+        return auctions
     }
 
     override suspend fun removeFavorite(auctionId: String) {
         api.removeFavorite(auctionId)
         // Solo llega aquí si el backend respondió OK.
-        _favourites.update { list -> list.filterNot { it.id == auctionId } }
+
+        _favourites.update { list ->
+            list.filterNot { it.id == auctionId }
+        }
+
+        _favouriteNotificationModes.update { modes ->
+            modes - auctionId
+        }
     }
 
     override suspend fun addFavoriteNotificationMode(
@@ -191,6 +220,10 @@ class AuctionRepositoryImpl(
         // Solo llega aquí si el backend respondió OK. Evita duplicados.
         _favourites.update { list ->
             if (list.any { it.id == auction.id }) list else list + auction
+        }
+
+        _favouriteNotificationModes.update { modes ->
+            modes + (auction.id to mode)
         }
     }
 
@@ -220,6 +253,10 @@ class AuctionRepositoryImpl(
             auctionId = auctionId,
             notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
         )
+
+        _favouriteNotificationModes.update { modes ->
+            modes + (auctionId to mode)
+        }
     }
 }
 
