@@ -8,12 +8,7 @@ data class SocialStats(val followersCount: Long = 0, val followingCount: Long = 
 
 data class SocialCard(val id: String, val name: String, val imageUrl: String?)
 
-data class SocialAuction(
-    val id: String, val auctionId: String, val cardName: String, val imageUrl: String?,
-    val amount: Double, val status: AuctionStatus, val remainingDays: Int? = null,
-    val startsAt: Long? = null, val endsAt: Long? = null, val winner: String? = null,
-    val isBid: Boolean = false, val winning: Boolean? = null
-)
+typealias SocialAuction = com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionActivity
 
 data class SocialFeed(
     val stats: SocialStats = SocialStats(),

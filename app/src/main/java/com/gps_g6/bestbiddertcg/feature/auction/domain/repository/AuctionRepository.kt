@@ -1,6 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.auction.domain.repository
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.Auction
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionActivity
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
@@ -29,6 +30,9 @@ interface AuctionRepository {
 
     // Obtener el historial de pujas de una subasta, de mayor a menor importe.
     suspend fun getBidHistory(auctionId: String): List<BidHistoryItem>
+
+    suspend fun getMyAuctions(): List<AuctionActivity>
+    suspend fun getMyBids(): List<AuctionActivity>
 
     // Obtener subastas favoritas (también actualiza `favourites`).
     suspend fun getFavourites(): List<AuctionSummary>

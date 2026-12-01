@@ -1,6 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.profile.presentation
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.BidOutcome
 
 object ProfileSampleData {
 
@@ -9,13 +10,19 @@ object ProfileSampleData {
         email = "coleccionista@example.com",
         cardsCount = 24,
         auctionsCount = 5,
-        bidsCount = 12,
+        bidsCount = 4,
         collection = (1..24).map { index ->
             CollectionCardUiModel(
                 id = index.toString(),
                 name = "Piplup"
             )
         },
+        bids = listOf(
+            AuctionUiModel("bid-1", "Piplup", "45,00 €", AuctionStatus.ACTIVE, "", bidOutcome = BidOutcome.LEADING),
+            AuctionUiModel("bid-2", "Piplup", "32,00 €", AuctionStatus.ACTIVE, "", bidOutcome = BidOutcome.OUTBID),
+            AuctionUiModel("bid-3", "Piplup", "45,00 €", AuctionStatus.FINISHED, "", bidOutcome = BidOutcome.WON),
+            AuctionUiModel("bid-4", "Piplup", "15,00 €", AuctionStatus.FINISHED, "", bidOutcome = BidOutcome.LOST)
+        ),
         auctions = listOf(
             AuctionUiModel(
                 id = "1",
@@ -36,7 +43,7 @@ object ProfileSampleData {
                 cardName = "Piplup",
                 price = "28,00 €",
                 status = AuctionStatus.FINISHED,
-                detail = "Best Bidder: @ArianaGrande"
+                detail = "Ganador: @ArianaGrande"
             )
         )
     )

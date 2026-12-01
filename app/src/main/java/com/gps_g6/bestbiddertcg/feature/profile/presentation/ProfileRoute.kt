@@ -11,6 +11,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gps_g6.bestbiddertcg.feature.auction.data.AuctionModule
 import com.gps_g6.bestbiddertcg.feature.card.data.CardModule
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 
@@ -35,7 +36,9 @@ fun ProfileRoute(
 
                 return ProfileViewModel(
                     profileManager = ProfileModule.profileManager,
-                    getMyCardsUseCase = CardModule.getMyCardsUseCase
+                    getMyCardsUseCase = CardModule.getMyCardsUseCase,
+                    getMyAuctionsUseCase = AuctionModule.getMyAuctionsUseCase,
+                    getMyBidsUseCase = AuctionModule.getMyBidsUseCase
                 ) as T
             }
         }
@@ -51,6 +54,8 @@ fun ProfileRoute(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.loadMyCards()
+                viewModel.loadMyAuctions()
+                viewModel.loadMyBids()
             }
         }
 
@@ -72,10 +77,12 @@ fun ProfileRoute(
             onCardClick(card.id)
         },
         onAuctionClick = { auction ->
-            onAuctionClick(auction.id)
+            onAuctionClick(auction.auctionId)
         },
         onRetryCardsClick = {
             viewModel.loadMyCards()
-        }
+        },
+        onRetryAuctionsClick = viewModel::loadMyAuctions,
+        onRetryBidsClick = viewModel::loadMyBids
     )
 }

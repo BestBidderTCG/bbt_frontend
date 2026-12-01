@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import androidx.compose.ui.tooling.preview.Preview
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
@@ -47,7 +49,9 @@ fun AuctionDetailScreen(
     onBidClick: () -> Unit,
     onHistoryClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onSellerClick: (() -> Unit)? = null
+    onSellerClick: (() -> Unit)? = null,
+    onBidderClick: (BidHistoryItem) -> Unit = {},
+    onRetryHistory: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -74,7 +78,7 @@ fun AuctionDetailScreen(
                 }
 
                 Text(
-                    text = "Detalle de subasta",
+                    text = if (uiState.isOwner) stringResource(R.string.auction_history_own_detail) else "Detalle de subasta",
                     style = AppTypography.headlineMedium,
                     color = TextPrimary
                 )
@@ -121,13 +125,16 @@ fun AuctionDetailScreen(
                     AuctionCardHeader(
                         uiState = uiState,
                         onFavoriteClick = onFavoriteClick,
-                        onEditClick = onEditClick
+                        onEditClick = onEditClick,
+                        onHistoryClick = onHistoryClick
                     )
 
                     AuctionBidSection(
                         uiState = uiState,
                         onBidClick = onBidClick,
                         onHistoryClick = onHistoryClick,
+                        onBidderClick = onBidderClick,
+                        onRetryHistory = onRetryHistory,
                         modifier = Modifier.padding(horizontal = AppSpacing.l)
                     )
 

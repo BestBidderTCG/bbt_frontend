@@ -8,6 +8,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.PlaceBidRequestD
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.BidResponseDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.AuctionBidHistoryDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.UserBidHistoryDto
+import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.UserAuctionDto
 import retrofit2.http.GET
 import retrofit2.http.DELETE
 import retrofit2.http.PATCH
@@ -73,6 +74,10 @@ interface AuctionApi {
     suspend fun getBidHistory(
         @Path("auctionId") auctionId: String
     ): List<AuctionBidHistoryDto>
+
+    // Obtener las subastas del usuario autenticado (incluidas finalizadas).
+    @GET("api/auction/user/my-auctions")
+    suspend fun getMyAuctions(): List<UserAuctionDto>
 
     // Obtener las pujas del usuario autenticado.
     @GET("api/bid/user/my-bids")

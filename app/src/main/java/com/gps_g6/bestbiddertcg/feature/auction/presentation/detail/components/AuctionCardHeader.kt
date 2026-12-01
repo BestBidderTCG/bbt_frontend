@@ -58,7 +58,8 @@ fun AuctionCardHeader(
     uiState: AuctionDetailUiState,
     onFavoriteClick: () -> Unit,
     onEditClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onHistoryClick: () -> Unit = {}
 ) {
     Row(
         modifier = modifier
@@ -96,8 +97,6 @@ fun AuctionCardHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                val isActive = uiState.status == AuctionStatus.ACTIVE
-
                 Text(
                     text = when (uiState.status) {
                         AuctionStatus.ACTIVE -> stringResource(R.string.auction_status_active)
@@ -106,10 +105,10 @@ fun AuctionCardHeader(
                     },
                     modifier = Modifier
                         .background(
-                            color = if (isActive) {
-                                Success.copy(alpha = 0.12f)
-                            } else {
-                                PrimaryLight
+                            color = when (uiState.status) {
+                                AuctionStatus.ACTIVE -> Success.copy(alpha = 0.12f)
+                                AuctionStatus.UPCOMING -> PrimaryLight
+                                AuctionStatus.FINISHED -> TextSecondary.copy(alpha = 0.10f)
                             },
                             shape = RoundedCornerShape(AppCornerRadius.large)
                         )
@@ -117,7 +116,11 @@ fun AuctionCardHeader(
                             horizontal = AppSpacing.m,
                             vertical = AppSpacing.xs
                         ),
-                    color = if (isActive) Success else Primary,
+                    color = when (uiState.status) {
+                        AuctionStatus.ACTIVE -> Success
+                        AuctionStatus.UPCOMING -> Primary
+                        AuctionStatus.FINISHED -> TextSecondary
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -170,12 +173,28 @@ fun AuctionCardHeader(
                 }
             }
 
-            Text(
-                text = uiState.cardName,
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextPrimary,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = uiState.cardName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!uiState.isOwner && uiState.canViewHistory) {
+                    IconButton(onClick = onHistoryClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_history),
+                            contentDescription = stringResource(R.string.auction_history_title),
+                            tint = Primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
 
             Text(
                 text = stringResource(R.string.category_string),

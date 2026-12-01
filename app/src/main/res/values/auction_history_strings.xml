@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auction_history_title">Historial de pujas</string>
+    <string name="auction_history_view">Ver historial de pujas</string>
+    <string name="auction_history_own_detail">Detalle de mi subasta</string>
+    <string name="auction_history_section">Historial</string>
+    <string name="auction_history_starting_price">Precio de salida</string>
+    <string name="auction_history_initial_price">Precio inicial</string>
+    <string name="auction_history_current_bid">Puja actual</string>
+    <string name="auction_history_sale_price">Precio de venta</string>
+    <string name="auction_history_winning_bid">Puja ganadora</string>
+    <string name="auction_history_highest_bid">Puja más alta</string>
+    <string name="auction_history_you_lead">Vas ganando</string>
+    <string name="auction_history_you_won">¡Has ganado!</string>
+    <string name="auction_history_you_won_auction">¡Has ganado la subasta!</string>
+    <string name="auction_history_sold">Carta vendida</string>
+    <string name="auction_history_card_won">La carta ya forma parte de tu colección.</string>
+    <string name="auction_history_card_remains">La carta sigue formando parte de tu colección.</string>
+    <string name="auction_history_auction_finished">Subasta finalizada</string>
+    <string name="auction_history_finished">Finalizada</string>
+    <string name="auction_history_finished_empty">Subasta finalizada sin pujas</string>
+    <string name="auction_history_finished_empty_message">La subasta ha terminado sin recibir ninguna puja.</string>
+    <string name="auction_history_empty">Todavía no hay pujas</string>
+    <string name="auction_history_owner_empty">Tu subasta aún no ha recibido ninguna puja.</string>
+    <string name="auction_history_other_empty">Sé la primera persona en pujar por esta carta.</string>
+    <string name="auction_history_bid">Pujar</string>
+    <string name="auction_history_you">Tú</string>
+    <string name="auction_history_view_profile">Ver perfil del pujador</string>
+    <string name="auction_history_my_profile">Mi perfil</string>
+    <string name="auction_history_load_error">No se ha podido cargar el historial de pujas.</string>
+    <string name="auction_history_result_error">No se ha podido comprobar el resultado de la subasta.</string>
+    <string name="auction_history_unavailable">El historial no está disponible para esta subasta.</string>
+    <plurals name="auction_history_bid_count">
+        <item quantity="one">%d puja</item>
+        <item quantity="other">%d pujas</item>
+    </plurals>
+</resources>
