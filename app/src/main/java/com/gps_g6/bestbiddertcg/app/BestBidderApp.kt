@@ -197,16 +197,11 @@ fun BestBidderApp(
         SnackbarHostState()
     }
 
-    // Recarga el feed cuando se entra en Social o Community.
-    val community = overlay is MainOverlay.Community
-
-    val socialRoot = overlay == null &&
-            currentPage == AppPage.SOCIAL &&
-            !isCreatingAuction
-
-    LaunchedEffect(community, socialRoot) {
-        if (community || socialRoot) {
-            socialViewModel.loadFeed()
+    // Solo carga una vez, los datos se reutilizan para disminuir la carga
+    val socialSelected = currentPage == AppPage.SOCIAL
+    LaunchedEffect(socialSelected) {
+        if (socialSelected) {
+            socialViewModel.loadFeedIfIdle()
         }
     }
 
@@ -493,6 +488,7 @@ fun BestBidderApp(
                                     onBidSuccessful = {
                                         isPlacingBid = false
                                         detailViewModel.loadAuction(auctionId)
+                                        if (socialSelected) socialViewModel.loadFeed()
                                     }
                                 )
 
@@ -572,7 +568,7 @@ fun BestBidderApp(
                     onAuctionCreated = {
                         isCreatingAuction = false
                         exploreViewModel.loadAuctions()
-                        socialViewModel.loadFeed()
+                        if (socialSelected) socialViewModel.loadFeed()
                     }
                 )
             }

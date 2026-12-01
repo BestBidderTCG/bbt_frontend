@@ -16,6 +16,11 @@ class SocialViewModel(private val repository: SocialRepository) : ViewModel() {
     private var feedJob: Job? = null
     private var collectorJob: Job? = null
 
+    fun loadFeedIfIdle() {
+        if (feedJob?.isActive == true) return
+        loadFeed()
+    }
+
     fun loadFeed() {
         feedJob?.cancel()
         _uiState.update { it.copy(loading = true, error = null) }
