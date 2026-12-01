@@ -138,7 +138,8 @@ fun AuctionCardHeader(
                                 } else {
                                     "Añadir a favoritos"
                                 },
-                                tint = if (uiState.isFavorite) Color(0xFFC2410C) else Color.Gray
+                                tint = Color.Unspecified,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
