@@ -13,12 +13,7 @@ data class FollowStatsDto(val followersCount: Long, val followingCount: Long, va
 @Serializable
 data class PublicCollectorDto(val id: String, val username: String, val avatarNum: Int? = null, val description: String? = null)
 
-@Serializable
-data class CollectorAuctionDto(
-    val id: String, val cardName: String, val cardImage: String, val status: String,
-    val minPrize: Double, val currentBid: Double, val startedAt: Long, val endsAt: Long,
-    val winnerUsername: String? = null
-)
+typealias CollectorAuctionDto = com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.UserAuctionDto
 
 @Serializable
 data class CollectorBidDto(

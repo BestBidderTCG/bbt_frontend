@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.history
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -36,7 +37,6 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.history.components.BidderRow
-import java.util.Locale
 
 @Composable
 fun BidHistoryScreen(
@@ -129,7 +129,7 @@ private fun HistoryAuctionSummary(uiState: AuctionDetailUiState) {
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Text(uiState.cardName, color = TextPrimary, style = AppTypography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(uiState.priceLabelRes), color = TextSecondary, style = AppTypography.bodySmall)
-                Text(String.format(Locale.forLanguageTag("es-ES"), "%.2f €", uiState.displayedPrice), color = Primary, style = AppTypography.headlineMedium)
+                Text(formatEuro(uiState.displayedPrice), color = Primary, style = AppTypography.headlineMedium)
             }
         }
     }

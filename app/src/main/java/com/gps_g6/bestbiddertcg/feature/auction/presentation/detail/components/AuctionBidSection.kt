@@ -1,6 +1,7 @@
 
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,6 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components.BidLeadingSection
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
-import java.util.Locale
 
 @Composable
 fun AuctionBidSection(
@@ -86,11 +86,7 @@ fun AuctionBidSection(
                 )
 
                 Text(
-                    text = String.format(
-                        Locale.forLanguageTag("es-ES"),
-                        "%.2f €",
-                        uiState.displayedPrice
-                    ),
+                    text = formatEuro(uiState.displayedPrice),
                     color = Primary,
                     style = AppTypography.headlineLarge
                 )

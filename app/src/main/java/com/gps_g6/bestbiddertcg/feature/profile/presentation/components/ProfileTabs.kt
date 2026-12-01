@@ -25,7 +25,7 @@ fun ProfileTabs(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.s)
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
     ) {
         AppTabItem(
             title = stringResource(R.string.collection_string),
@@ -36,7 +36,8 @@ fun ProfileTabs(
             },
             selected = selectedTab == ProfileTab.COLLECTION,
             onClick = { onTabSelected(ProfileTab.COLLECTION) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            height = 48.dp
         )
 
         AppTabItem(
@@ -48,7 +49,17 @@ fun ProfileTabs(
             },
             selected = selectedTab == ProfileTab.AUCTIONS,
             onClick = { onTabSelected(ProfileTab.AUCTIONS) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            height = 48.dp
+        )
+
+        AppTabItem(
+            title = stringResource(R.string.profile_bids),
+            iconRes = R.drawable.ic_bid,
+            selected = selectedTab == ProfileTab.BIDS,
+            onClick = { onTabSelected(ProfileTab.BIDS) },
+            modifier = Modifier.weight(1f),
+            height = 48.dp
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.history.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
@@ -16,7 +17,6 @@ import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.ProfileAvatarImage
-import java.util.Locale
 
 @Composable
 fun BidderRow(
@@ -57,7 +57,7 @@ fun BidderRow(
             }
             if (showAmount) {
                 Text(
-                    String.format(Locale.forLanguageTag("es-ES"), "%.2f €", bidder.amount),
+                    formatEuro(bidder.amount),
                     color = Primary,
                     style = AppTypography.labelMedium
                 )

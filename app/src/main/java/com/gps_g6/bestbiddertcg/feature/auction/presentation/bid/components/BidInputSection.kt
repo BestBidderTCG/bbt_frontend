@@ -1,5 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
+import java.util.Locale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,7 +60,7 @@ fun BidInputSection(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "%.2f".format(minimumAllowedBid)
+                        text = String.format(Locale.forLanguageTag("es-ES"), "%.2f", minimumAllowedBid)
                     )
                 },
                 singleLine = true,
@@ -75,8 +77,7 @@ fun BidInputSection(
             )
 
             Text(
-                text = "Introduce un importe igual o superior a %.2f €."
-                    .format(minimumAllowedBid),
+                text = "Introduce un importe igual o superior a ${formatEuro(minimumAllowedBid)}.",
                 color = TextSecondary,
                 style = AppTypography.bodyMedium
             )

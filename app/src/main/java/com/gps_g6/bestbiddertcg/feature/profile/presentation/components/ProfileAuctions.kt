@@ -20,7 +20,9 @@ import com.gps_g6.bestbiddertcg.R
 fun ProfileAuctions(
     auctions: List<AuctionUiModel>,
     modifier: Modifier = Modifier,
-    onAuctionClick: (AuctionUiModel) -> Unit = {}
+    onAuctionClick: (AuctionUiModel) -> Unit = {},
+    isOwnProfile: Boolean = false,
+    emptyMessageRes: Int = R.string.profile_empty_auctions
 ) {
     val latestBidIds = remember(auctions) {
         auctions.filter { it.bidOutcome != null }
@@ -35,7 +37,7 @@ fun ProfileAuctions(
         ) {
             Text(
                 text = stringResource(
-                    R.string.profile_empty_auctions
+                    emptyMessageRes
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
@@ -61,7 +63,8 @@ fun ProfileAuctions(
                 } else auction
                 AuctionCard(
                     auction = displayedAuction,
-                    onClick = { onAuctionClick(auction) }
+                    onClick = { onAuctionClick(auction) },
+                    isOwnProfile = isOwnProfile
                 )
             }
         }

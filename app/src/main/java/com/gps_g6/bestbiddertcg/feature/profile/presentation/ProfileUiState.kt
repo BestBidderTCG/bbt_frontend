@@ -17,7 +17,12 @@ data class ProfileUiState(
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
-    val isSaved: Boolean = false
+    val isSaved: Boolean = false,
+    val bids: List<AuctionUiModel> = emptyList(),
+    val isLoadingAuctions: Boolean = false,
+    val isLoadingBids: Boolean = false,
+    val auctionsLoadError: Boolean = false,
+    val bidsLoadError: Boolean = false
 )
 
 data class CollectionCardUiModel(
@@ -30,5 +35,6 @@ typealias AuctionUiModel = com.gps_g6.bestbiddertcg.feature.auction.presentation
 
 enum class ProfileTab {
     COLLECTION,
-    AUCTIONS
+    AUCTIONS,
+    BIDS
 }

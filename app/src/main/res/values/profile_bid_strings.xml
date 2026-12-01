@@ -8,4 +8,9 @@
     <string name="profile_bid_won">Ha ganado</string>
     <string name="profile_bid_lost">No ganada</string>
     <string name="profile_bid_unknown">Puja realizada</string>
+    <string name="profile_bid_you_lead">Vas ganando</string>
+    <string name="profile_bid_you_won">Has ganado</string>
+    <string name="profile_my_bids_empty">Todavía no has realizado ninguna puja</string>
+    <string name="profile_my_auctions_error">No se han podido cargar tus subastas</string>
+    <string name="profile_my_bids_error">No se han podido cargar tus pujas</string>
 </resources>

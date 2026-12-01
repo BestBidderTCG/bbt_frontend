@@ -37,7 +37,8 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionD
 fun AuctionCard(
     auction: AuctionUiModel,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    isOwnProfile: Boolean = false
 ) {
     val bidOutcome = auction.bidOutcome
     Card(
@@ -95,7 +96,7 @@ fun AuctionCard(
                             color = Primary
                         )
                     }
-                    ProfileBidOutcome(bidOutcome)
+                    ProfileBidOutcome(bidOutcome, isOwnProfile)
                 } else {
                     Text(
                         text = auction.priceLabel ?: when (auction.status) {
@@ -123,13 +124,13 @@ fun AuctionCard(
     }
 }
 
-/** Las pujas tienen su propio resultado */
+/** Pujas su propio resultado */
 @Composable
-private fun ProfileBidOutcome(outcome: BidOutcome) {
+private fun ProfileBidOutcome(outcome: BidOutcome, isOwnProfile: Boolean) {
     val (icon, label, color) = when (outcome) {
-        BidOutcome.LEADING -> Triple(R.drawable.ic_check, R.string.profile_bid_leading, Success)
+        BidOutcome.LEADING -> Triple(R.drawable.ic_check, if (isOwnProfile) R.string.profile_bid_you_lead else R.string.profile_bid_leading, Success)
         BidOutcome.OUTBID -> Triple(R.drawable.ic_bid_outbid, R.string.profile_bid_outbid, Error)
-        BidOutcome.WON -> Triple(R.drawable.ic_check, R.string.profile_bid_won, Success)
+        BidOutcome.WON -> Triple(R.drawable.ic_check, if (isOwnProfile) R.string.profile_bid_you_won else R.string.profile_bid_won, Success)
         BidOutcome.LOST -> Triple(R.drawable.ic_bid_lost, R.string.profile_bid_lost, TextSecondary)
         BidOutcome.UNKNOWN -> Triple(R.drawable.ic_info, R.string.profile_bid_unknown, TextSecondary)
     }

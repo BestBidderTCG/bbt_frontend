@@ -671,10 +671,12 @@ fun BestBidderApp(
                     )
 
                     AppPage.PROFILE -> {
-                        ProfileRoute(
-                            onCardClick = onCardClick,
-                            onAuctionClick = { open(MainOverlay.Auction(it)) }
-                        )
+                        saveableHolder.SaveableStateProvider("main-profile") {
+                            ProfileRoute(
+                                onCardClick = onCardClick,
+                                onAuctionClick = { open(MainOverlay.Auction(it)) }
+                            )
+                        }
                     }
                 }
             }

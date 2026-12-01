@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,7 @@ fun BidAmountSection(
                     style = AppTypography.bodyLarge
                 )
                 Text(
-                    text = "%.2f €".format(currentBid),
+                    text = formatEuro(currentBid),
                     color = TextPrimary,
                     style = AppTypography.bodyLarge
                 )
@@ -73,7 +74,7 @@ fun BidAmountSection(
                     style = AppTypography.bodyLarge
                 )
                 Text(
-                    text = "%.2f €".format(minimumIncrement),
+                    text = formatEuro(minimumIncrement),
                     color = TextPrimary,
                     style = AppTypography.bodyLarge
                 )
@@ -93,7 +94,7 @@ fun BidAmountSection(
                 )
 
                 Text(
-                    text = "%.2f €".format(minimumAllowedBid),
+                    text = formatEuro(minimumAllowedBid),
                     color = Primary,
                     style = AppTypography.headlineLarge
                 )

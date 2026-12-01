@@ -1,6 +1,9 @@
 package com.gps_g6.bestbiddertcg.feature.profile.presentation
 
 import androidx.lifecycle.ViewModel
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetMyAuctionsUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetMyBidsUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.toActivityUi
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.GetMyCardsUseCase
@@ -16,7 +19,9 @@ import java.io.IOException
 
 class ProfileViewModel(
     private val profileManager: ProfileManager,
-    private val getMyCardsUseCase: GetMyCardsUseCase
+    private val getMyCardsUseCase: GetMyCardsUseCase,
+    private val getMyAuctionsUseCase: GetMyAuctionsUseCase,
+    private val getMyBidsUseCase: GetMyBidsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -32,6 +37,8 @@ class ProfileViewModel(
         observeProfile()
         loadProfile()
         loadMyCards()
+        loadMyAuctions()
+        loadMyBids()
     }
 
     private fun observeProfile() {
@@ -175,6 +182,36 @@ class ProfileViewModel(
                 }
             } finally {
                 cardsLoadInProgress = false
+            }
+        }
+    }
+
+    fun loadMyAuctions() {
+        if (_uiState.value.isLoadingAuctions) return
+        _uiState.update { it.copy(isLoadingAuctions = true, auctionsLoadError = false) }
+        viewModelScope.launch {
+            try {
+                val auctions = getMyAuctionsUseCase().map { it.toActivityUi() }
+                _uiState.update { it.copy(auctions = auctions, auctionsCount = auctions.size, isLoadingAuctions = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoadingAuctions = false, auctionsLoadError = true) }
+            }
+        }
+    }
+
+    fun loadMyBids() {
+        if (_uiState.value.isLoadingBids) return
+        _uiState.update { it.copy(isLoadingBids = true, bidsLoadError = false) }
+        viewModelScope.launch {
+            try {
+                val bids = getMyBidsUseCase().map { it.toActivityUi() }
+                _uiState.update { it.copy(bids = bids, bidsCount = bids.size, isLoadingBids = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoadingBids = false, bidsLoadError = true) }
             }
         }
     }

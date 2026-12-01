@@ -5,6 +5,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.data.remote.AuctionApi
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.AuctionResponseDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.CreateAuctionRequestDto
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.Auction
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionActivity
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
@@ -106,6 +107,28 @@ class AuctionRepositoryImpl(
                 bidderName = dto.bidderName,
                 bidderAvatar = dto.bidderAvatar,
                 amount = dto.amount
+            )
+        }
+
+    override suspend fun getMyAuctions(): List<AuctionActivity> =
+        api.getMyAuctions().filterNot { it.status == "CANCELLED" }.map { dto ->
+            val status = AuctionStatus.fromBackend(dto.status)
+            AuctionActivity(
+                id = dto.id, auctionId = dto.id, cardName = dto.cardName,
+                imageUrl = resolveImageUrl(dto.cardImage),
+                amount = if (status == AuctionStatus.UPCOMING) dto.minPrize else dto.currentBid,
+                status = status, startsAt = dto.startedAt, endsAt = dto.endsAt,
+                winner = dto.winnerUsername
+            )
+        }
+
+    override suspend fun getMyBids(): List<AuctionActivity> =
+        api.getMyBids().filterNot { it.status == "CANCELLED" }.mapIndexed { index, dto ->
+            AuctionActivity(
+                id = "${dto.auctionId}-$index", auctionId = dto.auctionId,
+                cardName = dto.cardName, imageUrl = resolveImageUrl(dto.cardImage),
+                amount = dto.amount, status = AuctionStatus.fromBackend(dto.status),
+                isBid = true, winning = dto.iAmWinning
             )
         }
 

@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -65,7 +66,7 @@ fun AuctionItem(
     AuctionItemContent(
         cardName = cardName,
         cardImage = cardImage,
-        price = String.format("%.2f €", currentBid),
+        price = formatEuro(currentBid),
         detail = remainingTime,
         status = null,
         modifier = modifier,

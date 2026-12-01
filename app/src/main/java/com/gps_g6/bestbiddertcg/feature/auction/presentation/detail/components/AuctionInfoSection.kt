@@ -1,6 +1,7 @@
 
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,6 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
-import java.util.Locale
 
 @Composable
 fun AuctionInfoSection(
@@ -43,16 +43,8 @@ fun AuctionInfoSection(
     val infoItems = if (!isUpcoming) {
         listOf(
             "Estado de conservación" to stringResource(uiState.cardCondition.labelRes),
-            "Precio de salida" to String.format(
-                Locale.forLanguageTag("es-ES"),
-                "%.2f €",
-                uiState.startingPrice
-            ),
-            "Incremento mínimo" to String.format(
-                Locale.forLanguageTag("es-ES"),
-                "%.2f €",
-                uiState.minimumIncrement
-            ),
+            "Precio de salida" to formatEuro(uiState.startingPrice),
+            "Incremento mínimo" to formatEuro(uiState.minimumIncrement),
             if (uiState.status == AuctionStatus.FINISHED) {
                 stringResource(R.string.auction_history_finished) to uiState.finishedAt
             } else "Publicada" to uiState.publishedAt
@@ -60,11 +52,7 @@ fun AuctionInfoSection(
     } else {
         listOf(
             "Estado de conservación" to stringResource(uiState.cardCondition.labelRes),
-            "Incremento mínimo" to String.format(
-                Locale.forLanguageTag("es-ES"),
-                "%.2f €",
-                uiState.minimumIncrement
-            ),
+            "Incremento mínimo" to formatEuro(uiState.minimumIncrement),
             "Inicio programado" to uiState.scheduledStart,
             "Duración" to uiState.duration
         )
