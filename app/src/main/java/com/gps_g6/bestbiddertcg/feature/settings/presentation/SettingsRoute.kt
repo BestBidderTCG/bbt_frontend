@@ -1,16 +1,17 @@
 package com.gps_g6.bestbiddertcg.feature.settings.presentation
 
+import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,8 +20,10 @@ import com.gps_g6.bestbiddertcg.feature.auth.data.AuthRepositoryImpl
 import com.gps_g6.bestbiddertcg.feature.auth.data.remote.AuthApi
 import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.LogoutUseCase
 import com.gps_g6.bestbiddertcg.feature.auth.presentation.LogoutViewModel
-import com.gps_g6.bestbiddertcg.feature.notification.data.fcm.FcmTokenManager
+import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsRoute(
@@ -29,6 +32,84 @@ fun SettingsRoute(
     onLogoutSuccess: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+
+    val notificationPreferences = remember(context) {
+        NotificationModule.notificationPreferences(context)
+    }
+
+    fun systemNotificationsEnabled(): Boolean =
+        NotificationManagerCompat.from(context)
+            .areNotificationsEnabled()
+
+    var notificationsEnabled by remember {
+        mutableStateOf(
+            notificationPreferences.isEnabled() &&
+                    systemNotificationsEnabled()
+        )
+    }
+
+    var isUpdatingNotifications by remember {
+        mutableStateOf(false)
+    }
+
+    fun showMessage(message: String) {
+        Toast.makeText(
+            context,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    fun enableNotifications() {
+        if (isUpdatingNotifications) return
+
+        isUpdatingNotifications = true
+
+        scope.launch {
+            try {
+                NotificationModule.registerDeviceUseCase()
+                notificationPreferences.setEnabled(true)
+                notificationsEnabled = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showMessage(
+                    "No se han podido activar las notificaciones"
+                )
+            } finally {
+                isUpdatingNotifications = false
+            }
+        }
+    }
+
+    val notificationSettingsLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) {
+            if (systemNotificationsEnabled()) {
+                enableNotifications()
+            } else {
+                notificationsEnabled = false
+            }
+        }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsEnabled =
+                    notificationPreferences.isEnabled() &&
+                            systemNotificationsEnabled()
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val factory = remember {
         object : ViewModelProvider.Factory {
@@ -48,13 +129,18 @@ fun SettingsRoute(
 
                 val repository = AuthRepositoryImpl(api)
 
-                val fcmTokenManager = FcmTokenManager()
-
                 val logoutUseCase = LogoutUseCase(
                     repository = repository,
                     sessionManager = NetworkModule.sessionManager,
                     unregisterDevice = {
-                        fcmTokenManager.unregisterCurrentDevice()
+                        if (
+                            NotificationModule
+                                .notificationPreferences(context)
+                                .isEnabled()
+                        ) {
+                            NotificationModule
+                                .unregisterDeviceUseCase()
+                        }
                     }
                 )
 
@@ -73,12 +159,6 @@ fun SettingsRoute(
         // Prevent leaving Settings while logout is running
     }
 
-    var notificationsEnabled by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    // Logout finished: discard cached profile and leave
-    // the authenticated navigation graph.
     LaunchedEffect(logoutState.isLoggedOut) {
         if (logoutState.isLoggedOut) {
             ProfileModule.profileManager.clearProfile()
@@ -86,29 +166,57 @@ fun SettingsRoute(
         }
     }
 
-    // Display any local logout error.
     LaunchedEffect(logoutState.errorMessage) {
         logoutState.errorMessage?.let { message ->
-            Toast.makeText(
-                context,
-                message,
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage(message)
         }
     }
 
     fun showNotAvailable() {
-        Toast.makeText(
-            context,
-            "Funcionalidad todavía no disponible",
-            Toast.LENGTH_SHORT
-        ).show()
+        showMessage("Funcionalidad todavía no disponible")
     }
 
     SettingsScreen(
         notificationsEnabled = notificationsEnabled,
         onNotificationsChange = { enabled ->
-            notificationsEnabled = enabled
+            if (!isUpdatingNotifications) {
+                if (enabled) {
+                    if (systemNotificationsEnabled()) {
+                        enableNotifications()
+                    } else {
+                        val intent = Intent(
+                            Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                        ).apply {
+                            putExtra(
+                                Settings.EXTRA_APP_PACKAGE,
+                                context.packageName
+                            )
+                        }
+
+                        notificationSettingsLauncher.launch(intent)
+                    }
+                } else {
+                    isUpdatingNotifications = true
+
+                    scope.launch {
+                        try {
+                            NotificationModule
+                                .unregisterDeviceUseCase()
+
+                            notificationPreferences.setEnabled(false)
+                            notificationsEnabled = false
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            showMessage(
+                                "No se han podido desactivar las notificaciones"
+                            )
+                        } finally {
+                            isUpdatingNotifications = false
+                        }
+                    }
+                }
+            }
         },
         onChangePasswordClick = {
             showNotAvailable()
@@ -120,18 +228,20 @@ fun SettingsRoute(
             showNotAvailable()
         },
         onLogoutClick = {
-            logoutViewModel.logout()
+            if (!isUpdatingNotifications) {
+                logoutViewModel.logout()
+            }
         },
         onDeleteAccountClick = {
-            if (!logoutState.isLoading) {
+            if (!logoutState.isLoading && !isUpdatingNotifications) {
                 onDeleteAccountClick()
             }
         },
         onBackClick = {
-            if (!logoutState.isLoading) {
+            if (!logoutState.isLoading && !isUpdatingNotifications) {
                 onBackClick()
             }
         },
-        isLoggingOut = logoutState.isLoading,
+        isLoggingOut = logoutState.isLoading
     )
 }

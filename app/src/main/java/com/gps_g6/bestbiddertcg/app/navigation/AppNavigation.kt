@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -26,14 +27,13 @@ import com.gps_g6.bestbiddertcg.feature.auth.presentation.*
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.card.presentation.edit.EditCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
-import com.gps_g6.bestbiddertcg.feature.notification.data.fcm.FcmTokenManager
+import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsScreen
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -43,9 +43,12 @@ import kotlinx.coroutines.CancellationException
 @Composable
 fun AppNavigation(
     notificationDestination: NotificationDestination? = null,
-    onNotificationHandled: () -> Unit = {}
+    onNotificationHandled: () -> Unit = {},
+    onRequestNotificationPermission: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+
+    val context = LocalContext.current
 
     val registerFactory = remember {
         object : ViewModelProvider.Factory {
@@ -381,21 +384,29 @@ fun AppNavigation(
 
             LaunchedEffect(Unit) {
                 if (NetworkModule.sessionManager.isAuthenticated()) {
-                    try {
-                        FcmTokenManager().registerCurrentDevice()
 
-                        Log.d(
-                            "BestBidderFCM",
-                            "FCM device registered successfully"
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.e(
-                            "BestBidderFCM",
-                            "Unable to register FCM device",
-                            e
-                        )
+                    val preferences =
+                        NotificationModule.notificationPreferences(context)
+
+                    if (preferences.isEnabled()) {
+                        onRequestNotificationPermission()
+
+                        try {
+                            NotificationModule.registerDeviceUseCase()
+
+                            Log.d(
+                                "BestBidderFCM",
+                                "FCM device registered successfully"
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(
+                                "BestBidderFCM",
+                                "Unable to register FCM device",
+                                e
+                            )
+                        }
                     }
                 }
             }
