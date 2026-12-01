@@ -1,9 +1,11 @@
 package com.gps_g6.bestbiddertcg.feature.favorites.presentation
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -29,8 +31,12 @@ class FavouritesViewModelTest {
     private val categoryB = CardCategory.entries.first { it != CardCategory.POKEMON }
 
     private val favouritesFlow = MutableStateFlow<List<AuctionSummary>>(emptyList())
+
+    private val notificationModesFlow =
+        MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
     private val manage = mockk<ManageFavoriteAuctionUseCase>(relaxed = true) {
         every { favourites } returns favouritesFlow
+        every { notificationModes } returns notificationModesFlow
     }
     private val getFavourites = mockk<GetFavouritesUseCase>(relaxed = true)
 
@@ -122,5 +128,53 @@ class FavouritesViewModelTest {
         advanceUntilIdle()
 
         coVerify { manage.invoke("42") }
+    }
+
+    @Test
+    fun notificationModes_exposesRepositoryModes() = runTest {
+        notificationModesFlow.value = mapOf(
+            "1" to NotificationMode.NONE,
+            "2" to NotificationMode.ALL
+        )
+
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(
+            notificationModesFlow.value,
+            vm.notificationModes.value
+        )
+    }
+
+    @Test
+    fun updateNotificationMode_callsUseCase() = runTest {
+        val vm = viewModel()
+
+        vm.updateNotificationMode("42", NotificationMode.ALL)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            manage.update("42", NotificationMode.ALL)
+        }
+    }
+
+    @Test
+    fun updateNotificationMode_doesNotChangeStateWhenUpdateFails() = runTest {
+        notificationModesFlow.value =
+            mapOf("42" to NotificationMode.BASIC)
+
+        coEvery {
+            manage.update("42", NotificationMode.ALL)
+        } throws RuntimeException("backend error")
+
+        val vm = viewModel()
+
+        vm.updateNotificationMode("42", NotificationMode.ALL)
+        advanceUntilIdle()
+
+        assertEquals(
+            NotificationMode.BASIC,
+            vm.notificationModes.value["42"]
+        )
     }
 }
