@@ -64,4 +64,16 @@ class SocialViewModelTest {
         assertNull(viewModel.uiState.value.error)
         assertFalse(viewModel.uiState.value.loading)
     }
+    @Test
+    fun `automatic feed requests do not duplicate an active load`() = runTest(dispatcher) {
+        coEvery { repository.getFeed() } returns SocialFeed()
+        val viewModel = SocialViewModel(repository)
+        viewModel.loadFeedIfIdle()
+        viewModel.loadFeedIfIdle()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { repository.getFeed() }
+        viewModel.loadFeedIfIdle()
+        advanceUntilIdle()
+        coVerify(exactly = 2) { repository.getFeed() }
+    }
 }
