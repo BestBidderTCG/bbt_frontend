@@ -7,6 +7,8 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import kotlinx.coroutines.flow.StateFlow
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.Bid
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 
 interface AuctionRepository {
 
@@ -21,6 +23,12 @@ interface AuctionRepository {
 
     // Obtener el detalle de una subasta.
     suspend fun getAuctionById(auctionId: String): AuctionDetail
+
+    // Realizar una puja en una subasta.
+    suspend fun placeBid(auctionId: String, amount: Double): Bid
+
+    // Obtener el historial de pujas de una subasta, de mayor a menor importe.
+    suspend fun getBidHistory(auctionId: String): List<BidHistoryItem>
 
     // Obtener subastas favoritas (también actualiza `favourites`).
     suspend fun getFavourites(): List<AuctionSummary>

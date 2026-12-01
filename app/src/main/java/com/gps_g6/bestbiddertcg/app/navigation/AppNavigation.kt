@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.app.navigation
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -23,22 +24,27 @@ import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.RefreshSessionUseCas
 import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.RestoreSessionUseCase
 import com.gps_g6.bestbiddertcg.feature.auth.presentation.*
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
+import com.gps_g6.bestbiddertcg.feature.card.presentation.edit.EditCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
+import com.gps_g6.bestbiddertcg.feature.notification.data.fcm.FcmTokenManager
+import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountScreen
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountUiState
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsScreen
+import kotlinx.coroutines.CancellationException
 
 /**
  * Coordinates navigation between authentication,
  * profile creation and the main application.
  */
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    notificationDestination: NotificationDestination? = null,
+    onNotificationHandled: () -> Unit = {}
+) {
     val navController = rememberNavController()
 
     val registerFactory = remember {
@@ -184,6 +190,21 @@ fun AppNavigation() {
     val initialDestination = when (startupState) {
         StartupUiState.Authenticated -> AppDestination.MAIN.route
         else -> AppDestination.WELCOME.route
+    }
+
+    LaunchedEffect(notificationDestination, startupState) {
+        if (
+            notificationDestination != null &&
+            NetworkModule.sessionManager.isAuthenticated() &&
+            navController.currentDestination?.route != AppDestination.MAIN.route
+        ) {
+            navController.navigate(AppDestination.MAIN.route) {
+                popUpTo(AppDestination.MAIN.route) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
+        }
     }
 
     NavHost(
@@ -357,7 +378,31 @@ fun AppNavigation() {
 
         // Main application
         composable(AppDestination.MAIN.route) {
+
+            LaunchedEffect(Unit) {
+                if (NetworkModule.sessionManager.isAuthenticated()) {
+                    try {
+                        FcmTokenManager().registerCurrentDevice()
+
+                        Log.d(
+                            "BestBidderFCM",
+                            "FCM device registered successfully"
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(
+                            "BestBidderFCM",
+                            "Unable to register FCM device",
+                            e
+                        )
+                    }
+                }
+            }
+
             BestBidderApp(
+                notificationDestination = notificationDestination,
+                onNotificationHandled = onNotificationHandled,
                 onCardClick = { cardId ->
                     navController.navigate("card_details/$cardId") {
                         launchSingleTop = true
@@ -371,7 +416,6 @@ fun AppNavigation() {
             )
         }
 
-
         // Own card details
         composable(
             route = "card_details/{cardId}",
@@ -383,15 +427,29 @@ fun AppNavigation() {
                 backStackEntry.arguments?.getString("cardId")
             )
 
+            val cardUpdated by backStackEntry.savedStateHandle
+                .getStateFlow("card_updated", false)
+                .collectAsState()
+
             MyCardDetailsRoute(
                 cardId = cardId,
-                onBackClick = { navController.popBackStack() },
-                // Auction, edit, create and delete destinations will be wired
-                // when those flows have real navigation/actions.
+                cardUpdated = cardUpdated,
+                onCardUpdateHandled = {
+                    backStackEntry.savedStateHandle["card_updated"] = false
+                },
+                onBackClick = {
+                    navController.popBackStack()
+                },
                 onAuctionClick = {},
-                onEditCardClick = {},
+                onEditCardClick = { id ->
+                    navController.navigate("edit_card/$id") {
+                        launchSingleTop = true
+                    }
+                },
                 onCreateAuctionClick = {},
-                onDeleteCardClick = {}
+                onDeleteCardClick = {
+                    navController.popBackStack()
+                },
             )
         }
 
@@ -419,6 +477,34 @@ fun AppNavigation() {
                         }
                         launchSingleTop = true
                     }
+                }
+            )
+        }
+
+        // Edit own card
+        composable(
+            route = "edit_card/{cardId}",
+            arguments = listOf(
+                navArgument("cardId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val cardId = requireNotNull(
+                backStackEntry.arguments?.getString("cardId")
+            )
+
+            EditCardRoute(
+                cardId = cardId,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onCardUpdated = {
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("card_updated", true)
+
+                    navController.popBackStack()
                 }
             )
         }

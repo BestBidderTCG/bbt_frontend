@@ -9,6 +9,7 @@ import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.Profile
 import com.gps_g6.bestbiddertcg.feature.profile.session.ProfileManager
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionBidHistoryUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -40,6 +41,7 @@ class AuctionDetailViewModelTest {
     private lateinit var manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase
     private lateinit var profileManager: ProfileManager
     private lateinit var viewModel: AuctionDetailViewModel
+    private lateinit var getAuctionBidHistoryUseCase: GetAuctionBidHistoryUseCase
 
     private val testProfile = Profile(
         id = "user-1",
@@ -90,10 +92,15 @@ class AuctionDetailViewModelTest {
         manageFavoriteAuctionUseCase = mockk()
         profileManager = mockk()
 
+        getAuctionBidHistoryUseCase = mockk()
+
         viewModel = AuctionDetailViewModel(
             getAuctionDetailUseCase = getAuctionDetailUseCase,
             manageFavoriteAuctionUseCase = manageFavoriteAuctionUseCase,
-            profileManager = profileManager
+            profileManager = profileManager,
+            getAuctionDetailUseCase,
+            profileManager,
+            getAuctionBidHistoryUseCase
         )
     }
 

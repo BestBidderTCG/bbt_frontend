@@ -8,7 +8,7 @@ data class CardDto(
     val ownerId: String = "",
     val name: String,
     val image: String,
-    val category: String,
+    val category: String? = null,
     val collection: String? = null,
     val num: Int? = null,
     val state: String = "NEW",
