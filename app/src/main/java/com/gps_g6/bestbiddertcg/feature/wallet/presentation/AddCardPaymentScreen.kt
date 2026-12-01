@@ -1,9 +1,7 @@
-
 package com.gps_g6.bestbiddertcg.feature.wallet.presentation
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,8 +28,11 @@ fun AddCardPaymentScreen(
     onSaveCard: (
         cardNumber: String,
         cardholder: String,
-        expirationDate: String
+        expirationDate: String,
+        cvv: String
     ) -> Unit,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     var cardNumber by remember { mutableStateOf("") }
@@ -61,7 +62,10 @@ fun AddCardPaymentScreen(
                 .padding(horizontal = AppSpacing.s, vertical = AppSpacing.m),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBackClick) {
+            IconButton(
+                onClick = onBackClick,
+                enabled = !isLoading
+            ) {
                 Image(
                     painter = painterResource(R.drawable.ic_arrow_back),
                     contentDescription = stringResource(R.string.common_back),
@@ -182,6 +186,17 @@ fun AddCardPaymentScreen(
 
             CardPaymentInfoMessage()
 
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.m))
+
+                Text(
+                    text = errorMessage,
+                    style = AppTypography.bodySmall,
+                    color = Error,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             Spacer(modifier = Modifier.height(AppSpacing.l))
         }
 
@@ -190,9 +205,11 @@ fun AddCardPaymentScreen(
                 onSaveCard(
                     cardNumber,
                     cardholder,
-                    formattedExpirationDate
+                    formattedExpirationDate,
+                    cvv
                 )
             },
+            enabled = !isLoading,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
@@ -206,10 +223,18 @@ fun AddCardPaymentScreen(
                 contentColor = Surface
             )
         ) {
-            Text(
-                text = stringResource(R.string.add_card_save),
-                style = AppTypography.labelMedium
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = Surface,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.add_card_save),
+                    style = AppTypography.labelMedium
+                )
+            }
         }
     }
 }
@@ -295,7 +320,7 @@ private fun AddCardPaymentScreenPreview() {
     BestBidderTCGTheme {
         AddCardPaymentScreen(
             onBackClick = {},
-            onSaveCard = { _, _, _ -> }
+            onSaveCard = { _, _, _, _ -> }
         )
     }
 }

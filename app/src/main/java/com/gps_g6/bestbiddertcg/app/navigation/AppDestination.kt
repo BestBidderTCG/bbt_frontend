@@ -9,7 +9,9 @@ enum class AppDestination(val route: String) {
             "ar_selection"),
     PREFERENCES("preferences"),
     MAIN("main"),
+    EDIT_PROFILE("edit_profile"),
     SETTINGS("settings"),
     DELETE_ACCOUNT("delete_account"),
-    DELETE_ACCOUNT_REQUESTED("delete_account_requested")
+    DELETE_ACCOUNT_REQUESTED("delete_account_requested"),
+    WALLET("wallet")
 }

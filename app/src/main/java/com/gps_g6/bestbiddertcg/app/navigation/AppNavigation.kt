@@ -32,6 +32,8 @@ import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountScree
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountUiState
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsScreen
+import com.gps_g6.bestbiddertcg.feature.profile.presentation.edit.EditProfileRoute
+import com.gps_g6.bestbiddertcg.feature.wallet.presentation.WalletRoute
 
 /**
  * Coordinates navigation between authentication,
@@ -367,10 +369,43 @@ fun AppNavigation() {
                     navController.navigate(AppDestination.SETTINGS.route) {
                         launchSingleTop = true
                     }
+                },
+                onEditProfileClick = {
+                    navController.navigate(AppDestination.EDIT_PROFILE.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onWalletClick = {
+                    navController.navigate(AppDestination.WALLET.route) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
 
+        // Edit profile
+        composable(AppDestination.EDIT_PROFILE.route) {
+            EditProfileRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onSaved = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // Wallet
+        composable(AppDestination.WALLET.route) {
+            WalletRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onAddBalanceClick = {},
+                onAddCardClick = {},
+                onEditCardClick = {}
+            )
+        }
 
         // Own card details
         composable(

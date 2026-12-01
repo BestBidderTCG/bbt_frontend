@@ -1,9 +1,13 @@
+
 package com.gps_g6.bestbiddertcg.feature.wallet.presentation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +31,8 @@ fun WalletScreen(
     onAddCardClick: () -> Unit,
     onEditCardClick: () -> Unit,
     onDeleteCardClick: () -> Unit,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -41,6 +47,14 @@ fun WalletScreen(
             onNavigationClick = onBackClick
         )
 
+        if (isLoading) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = Primary,
+                trackColor = PrimaryLight
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -49,6 +63,21 @@ fun WalletScreen(
                 .padding(top = AppSpacing.l),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.l)
         ) {
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = Error.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(AppCornerRadius.medium)
+                        )
+                        .padding(AppSpacing.m),
+                    style = AppTypography.bodyMedium,
+                    color = Error
+                )
+            }
+
             WalletBalanceCard(
                 availableBalance = availableBalance,
                 heldBalance = heldBalance,

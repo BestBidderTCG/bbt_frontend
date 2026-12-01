@@ -294,6 +294,12 @@
     <string name="edit_profile_username_error_invalid">El nombre de usuario no tiene un formato válido.</string>
     <string name="edit_profile_username_error_taken">Este nombre de usuario ya está en uso.</string>
 
+    <string name="edit_profile_saved">Perfil actualizado correctamente.</string>
+    <string name="edit_profile_error_no_connection">No se ha podido conectar. Comprueba tu conexión a Internet.</string>
+    <string name="edit_profile_error_load_failed">No se ha podido cargar el perfil.</string>
+    <string name="edit_profile_error_save_failed">No se han podido guardar los cambios del perfil.</string>
+    <string name="edit_profile_error_preferences_failed">No se han podido actualizar las preferencias.</string>
+
     <!-- Accessibility -->
     <string name="profile_avatar_description">Avatar del usuario</string>
     <string name="notifications_description">Notificaciones</string>

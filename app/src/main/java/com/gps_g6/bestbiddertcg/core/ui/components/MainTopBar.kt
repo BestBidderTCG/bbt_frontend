@@ -26,6 +26,7 @@ fun MainTopBar(
         modifier = modifier.windowInsetsPadding(
             WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
         ),
+        applyTopInset = false,
         actions = {
             IconButton(onClick = onNotificationsClick) {
                 Icon(

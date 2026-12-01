@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.graphics.StrokeCap
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,9 +31,15 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
 fun WalletDeleteCardDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = {
+            if (!isLoading) onDismiss()
+        }
+    ) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
@@ -74,6 +82,15 @@ fun WalletDeleteCardDialog(
                 textAlign = TextAlign.Center
             )
 
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    style = AppTypography.bodySmall,
+                    color = Error,
+                    textAlign = TextAlign.Center
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -82,6 +99,7 @@ fun WalletDeleteCardDialog(
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
+                    enabled = !isLoading,
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp),
@@ -99,6 +117,7 @@ fun WalletDeleteCardDialog(
 
                 Button(
                     onClick = onConfirm,
+                    enabled = !isLoading,
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp),
@@ -108,10 +127,19 @@ fun WalletDeleteCardDialog(
                         contentColor = Surface
                     )
                 ) {
-                    Text(
-                        text = stringResource(R.string.wallet_delete_card_confirm),
-                        style = AppTypography.labelMedium
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Surface,
+                            strokeWidth = 2.dp,
+                            strokeCap = StrokeCap.Round
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.wallet_delete_card_confirm),
+                            style = AppTypography.labelMedium
+                        )
+                    }
                 }
             }
         }

@@ -13,7 +13,9 @@ import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 @Composable
 fun ProfileRoute(
     onCardClick: (String) -> Unit = {},
-    onAuctionClick: (String) -> Unit = {}
+    onAuctionClick: (String) -> Unit = {},
+    onEditProfileClick: () -> Unit = {},
+    onWalletClick: () -> Unit = {}
 ) {
 
     val factory = remember {
@@ -45,6 +47,7 @@ fun ProfileRoute(
 
     ProfileScreen(
         profile = uiState,
+        onEditProfile = onEditProfileClick,
         onRetryClick = {
             viewModel.loadProfile(forceRefresh = true)
         },
@@ -56,6 +59,7 @@ fun ProfileRoute(
         },
         onRetryCardsClick = {
             viewModel.loadMyCards()
-        }
+        },
+        onWalletClick = onWalletClick
     )
 }

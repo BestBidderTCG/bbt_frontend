@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.feature.wallet.presentation
 
 import androidx.compose.foundation.Image
@@ -28,11 +27,19 @@ fun EditCardPaymentScreen(
     initialExpirationDate: String,
     onBackClick: () -> Unit,
     onSaveChanges: (
+        cardNumber: String,
         cardholder: String,
-        expirationDate: String
+        expirationDate: String,
+        cvv: String
     ) -> Unit,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
+    var cardNumber by remember {
+        mutableStateOf("")
+    }
+
     var cardholder by remember(initialCardholder) {
         mutableStateOf(initialCardholder)
     }
@@ -41,7 +48,13 @@ fun EditCardPaymentScreen(
         mutableStateOf(initialExpirationDate)
     }
 
-    val formattedCardNumber = "•••• •••• •••• $lastFourDigits"
+    var cvv by remember {
+        mutableStateOf("")
+    }
+
+    val formattedCardNumber = cardNumber
+        .chunked(4)
+        .joinToString(" ")
 
     Column(
         modifier = modifier
@@ -55,7 +68,10 @@ fun EditCardPaymentScreen(
                 .padding(horizontal = AppSpacing.s, vertical = AppSpacing.m),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBackClick) {
+            IconButton(
+                onClick = onBackClick,
+                enabled = !isLoading
+            ) {
                 Image(
                     painter = painterResource(R.drawable.ic_arrow_back),
                     contentDescription = stringResource(R.string.common_back),
@@ -124,10 +140,11 @@ fun EditCardPaymentScreen(
                     CardPaymentField(
                         label = stringResource(R.string.add_card_number),
                         value = formattedCardNumber,
-                        placeholder = "",
+                        placeholder = "0000 0000 0000 0000",
                         keyboardType = KeyboardType.Number,
-                        onValueChange = {},
-                        readOnly = true
+                        onValueChange = { value ->
+                            cardNumber = value.filter { it.isDigit() }.take(16)
+                        }
                     )
 
                     CardPaymentField(
@@ -162,11 +179,12 @@ fun EditCardPaymentScreen(
                         Box(modifier = Modifier.weight(1f)) {
                             CardPaymentField(
                                 label = stringResource(R.string.add_card_cvv),
-                                value = "•••",
-                                placeholder = "",
+                                value = cvv,
+                                placeholder = "123",
                                 keyboardType = KeyboardType.Number,
-                                onValueChange = {},
-                                readOnly = true
+                                onValueChange = { value ->
+                                    cvv = value.filter { it.isDigit() }.take(3)
+                                }
                             )
                         }
                     }
@@ -177,16 +195,30 @@ fun EditCardPaymentScreen(
 
             CardPaymentInfoMessage()
 
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.m))
+
+                Text(
+                    text = errorMessage,
+                    style = AppTypography.bodySmall,
+                    color = Error,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             Spacer(modifier = Modifier.height(AppSpacing.l))
         }
 
         Button(
             onClick = {
                 onSaveChanges(
+                    cardNumber,
                     cardholder,
-                    expirationDate
+                    expirationDate,
+                    cvv
                 )
             },
+            enabled = !isLoading,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
@@ -200,10 +232,18 @@ fun EditCardPaymentScreen(
                 contentColor = Surface
             )
         ) {
-            Text(
-                text = stringResource(R.string.edit_card_save),
-                style = AppTypography.labelMedium
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = Surface,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.edit_card_save),
+                    style = AppTypography.labelMedium
+                )
+            }
         }
     }
 }
@@ -217,7 +257,7 @@ private fun EditCardPaymentScreenPreview() {
             initialCardholder = "Ariana Grande",
             initialExpirationDate = "12/32",
             onBackClick = {},
-            onSaveChanges = { _, _ -> }
+            onSaveChanges = { _, _, _, _ -> }
         )
     }
 }

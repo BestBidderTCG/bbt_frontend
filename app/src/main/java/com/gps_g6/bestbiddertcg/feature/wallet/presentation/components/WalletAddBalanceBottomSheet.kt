@@ -29,6 +29,8 @@ fun WalletAddBalanceBottomSheet(
     expirationDate: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     var amount by remember {
@@ -201,6 +203,14 @@ fun WalletAddBalanceBottomSheet(
                 )
             }
 
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    style = AppTypography.bodySmall,
+                    color = Error
+                )
+            }
+
             Button(
                 onClick = {
                     if (isAmountValid) {
@@ -210,17 +220,25 @@ fun WalletAddBalanceBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                enabled = isAmountValid,
+                enabled = isAmountValid && !isLoading,
                 shape = RoundedCornerShape(AppCornerRadius.medium),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Primary,
                     contentColor = Surface
                 )
             ) {
-                Text(
-                    text = stringResource(R.string.wallet_add_balance_confirm),
-                    style = AppTypography.labelMedium
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Surface,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.wallet_add_balance_confirm),
+                        style = AppTypography.labelMedium
+                    )
+                }
             }
         }
     }

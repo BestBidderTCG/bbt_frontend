@@ -67,7 +67,9 @@ private sealed interface MainOverlay {
 fun BestBidderApp(
     onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onCardClick: (String) -> Unit = {}
+    onCardClick: (String) -> Unit = {},
+    onEditProfileClick: () -> Unit = {},
+    onWalletClick: () -> Unit = {}
 ) {
     val pagerState = rememberPagerState(
         initialPage = AppPage.EXPLORE.ordinal,
@@ -585,7 +587,9 @@ fun BestBidderApp(
 
                     AppPage.PROFILE -> {
                         ProfileRoute(
-                            onCardClick = onCardClick
+                            onCardClick = onCardClick,
+                            onEditProfileClick = onEditProfileClick,
+                            onWalletClick = onWalletClick
                         )
                     }
                 }

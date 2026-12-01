@@ -8,8 +8,7 @@ data class WalletMovementUiModel(
     val title: String,
     val description: String,
     val amount: String,
-    @DrawableRes val icon: Int,
+    @param:DrawableRes val icon: Int,
     val iconTint: Color,
     val isPositive: Boolean
 )
-

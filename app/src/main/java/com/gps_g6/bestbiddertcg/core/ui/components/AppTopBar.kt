@@ -14,6 +14,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.*
 fun AppTopBar(
     title: String,
     modifier: Modifier = Modifier,
+    applyTopInset: Boolean = true,
     @DrawableRes navigationIcon: Int? = null,
     navigationDescription: String? = null,
     onNavigationClick: (() -> Unit)? = null,
@@ -23,7 +24,15 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = (
+                if (applyTopInset) {
+                    modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+                    )
+                } else {
+                    modifier
+                }
+                ).fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface
     ) {
         Row(
