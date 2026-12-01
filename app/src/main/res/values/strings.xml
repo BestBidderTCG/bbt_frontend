@@ -220,6 +220,9 @@
     <!-- Notificaciones push -->
     <string name="notification_channel_name">Actividad de BestBidder TCG</string>
     <string name="notification_channel_description">Nuevos seguidores, pujas superadas y actividad en tus subastas</string>
+    <string name="notification_enable_error">No se han podido activar las notificaciones</string>
+    <string name="notification_disable_error">No se han podido desactivar las notificaciones</string>
+    <string name="settings_feature_unavailable">Funcionalidad todavía no disponible</string>
 
     <!-- Accessibility -->
     <string name="profile_avatar_description">Avatar del usuario</string>

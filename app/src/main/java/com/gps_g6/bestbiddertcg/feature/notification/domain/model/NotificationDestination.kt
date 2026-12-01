@@ -7,33 +7,34 @@ sealed interface NotificationDestination {
 
 object NotificationDestinationParser {
 
-    private val auctionEvents = setOf(
-        "FOLLOWEE_CREATED_AUCTION",
-        "FAVORITE_STARTED",
-        "FAVORITE_ENDED",
-        "FAVORITE_NEW_BID",
-        "OUTBID",
-        "AUCTION_WON",
-        "OWN_AUCTION_STARTED",
-        "OWN_AUCTION_ENDED",
-        "OWN_AUCTION_NEW_BID"
-    )
-
     fun parse(data: Map<String, String>): NotificationDestination? {
-        return when (data["type"]) {
-            "NEW_FOLLOWER" -> {
-                data["userId"]
+        return when (
+            NotificationEventType.fromValue(
+                data[NotificationPayloadKeys.TYPE]
+            )
+        ) {
+            NotificationEventType.NEW_FOLLOWER -> {
+                data[NotificationPayloadKeys.USER_ID]
                     ?.takeIf { it.isNotBlank() }
                     ?.let(NotificationDestination::UserProfile)
             }
 
-            in auctionEvents -> {
-                data["auctionId"]
+            NotificationEventType.FOLLOWEE_CREATED_AUCTION,
+            NotificationEventType.FAVORITE_STARTED,
+            NotificationEventType.FAVORITE_ENDED,
+            NotificationEventType.FAVORITE_NEW_BID,
+            NotificationEventType.OUTBID,
+            NotificationEventType.AUCTION_WON,
+            NotificationEventType.OWN_AUCTION_STARTED,
+            NotificationEventType.OWN_AUCTION_ENDED,
+            NotificationEventType.OWN_AUCTION_NEW_BID -> {
+                data[NotificationPayloadKeys.AUCTION_ID]
                     ?.takeIf { it.isNotBlank() }
                     ?.let(NotificationDestination::Auction)
             }
 
-            else -> null
+            NotificationEventType.TEST,
+            null -> null
         }
     }
 }

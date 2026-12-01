@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -15,6 +16,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.feature.auth.data.AuthRepositoryImpl
 import com.gps_g6.bestbiddertcg.feature.auth.data.remote.AuthApi
@@ -32,6 +34,14 @@ fun SettingsRoute(
     onLogoutSuccess: () -> Unit
 ) {
     val context = LocalContext.current
+
+    val enableNotificationsError =
+        stringResource(R.string.notification_enable_error)
+    val disableNotificationsError =
+        stringResource(R.string.notification_disable_error)
+    val featureUnavailable =
+        stringResource(R.string.settings_feature_unavailable)
+
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
@@ -74,10 +84,8 @@ fun SettingsRoute(
                 notificationsEnabled = true
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                showMessage(
-                    "No se han podido activar las notificaciones"
-                )
+            } catch (_: Exception) {
+                showMessage(enableNotificationsError)
             } finally {
                 isUpdatingNotifications = false
             }
@@ -173,7 +181,7 @@ fun SettingsRoute(
     }
 
     fun showNotAvailable() {
-        showMessage("Funcionalidad todavía no disponible")
+        showMessage(featureUnavailable)
     }
 
     SettingsScreen(
@@ -207,10 +215,8 @@ fun SettingsRoute(
                             notificationsEnabled = false
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (e: Exception) {
-                            showMessage(
-                                "No se han podido desactivar las notificaciones"
-                            )
+                        } catch (_: Exception) {
+                            showMessage(disableNotificationsError)
                         } finally {
                             isUpdatingNotifications = false
                         }

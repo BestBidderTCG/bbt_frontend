@@ -5,6 +5,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
+import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationPayloadKeys
 import com.gps_g6.bestbiddertcg.feature.notification.presentation.NotificationChannelManager
 import com.gps_g6.bestbiddertcg.feature.notification.presentation.NotificationDisplayer
 import kotlinx.coroutines.CancellationException
@@ -57,10 +58,10 @@ class BestBidderFirebaseMessagingService : FirebaseMessagingService() {
         NotificationChannelManager.createChannel(this)
 
         val title = message.notification?.title
-            ?: message.data["title"]
+            ?: message.data[NotificationPayloadKeys.TITLE]
 
         val body = message.notification?.body
-            ?: message.data["body"]
+            ?: message.data[NotificationPayloadKeys.BODY]
 
         if (!title.isNullOrBlank() && !body.isNullOrBlank()) {
             NotificationDisplayer.show(
