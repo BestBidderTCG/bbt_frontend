@@ -1,4 +1,4 @@
-package com.gps_g6.bestbiddertcg.feature.favorites.presentation
+package com.gps_g6.bestbiddertcg.feature.favorites.presentation.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
