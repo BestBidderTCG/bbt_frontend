@@ -57,7 +57,7 @@ import com.gps_g6.bestbiddertcg.feature.favorites.presentation.components.Auctio
  */
 @Composable
 fun FavoritesScreen(
-    viewModel: FavouritesViewModel,
+    viewModel: FavoritesViewModel,
     onAuctionClick: (AuctionSummary) -> Unit = {},
     onExploreClick: () -> Unit = {}
 ) {
@@ -74,7 +74,7 @@ fun FavoritesScreen(
     // Subasta cuyo cuadro de notificaciones está abierto (null = cerrado).
     var notificationTarget by remember { mutableStateOf<AuctionSummary?>(null) }
 
-    FavouriteContent(
+    FavoriteContent(
         auctions = auctions,
         isLoading = isLoading,
         error = error,
@@ -176,7 +176,7 @@ private fun EmptyState(onExploreClick: () -> Unit) {
         onAction = onExploreClick,
         icon = {
             Image(
-                painter = painterResource(R.drawable.ic_favourites_x),
+                painter = painterResource(R.drawable.ic_favorites_x),
                 contentDescription = null,
                 modifier = Modifier.size(75.dp)
             )
@@ -188,7 +188,7 @@ private fun EmptyState(onExploreClick: () -> Unit) {
  * Contenido de la pantalla de favoritos.
  */
 @Composable
-private fun FavouriteContent(
+private fun FavoriteContent(
     auctions: List<AuctionSummary>,
     isLoading: Boolean,
     error: String?,
@@ -309,9 +309,9 @@ private fun formatRemainingDays(days: Int): String = when {
  */
 @Preview(showBackground = true)
 @Composable
-private fun FavouritesScreenPreview() {
+private fun FavoritesScreenPreview() {
     BestBidderTCGTheme {
-        FavouriteContent(
+        FavoriteContent(
             auctions = emptyList(),
             isLoading = false,
             error = null,

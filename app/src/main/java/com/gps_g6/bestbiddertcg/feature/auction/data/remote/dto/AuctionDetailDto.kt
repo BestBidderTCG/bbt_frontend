@@ -20,7 +20,8 @@ data class AuctionDetailDto(
     val endsAt: Long,
     val description: String? = null,
     val creator: AuctionCreatorDto? = null,
-    val isFavorite: Boolean? = null
+    val isFavorite: Boolean? = null,
+    val notificationMode: String? = null
 )
 
 @Serializable

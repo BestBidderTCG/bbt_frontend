@@ -95,9 +95,16 @@ class AuctionDetailViewModel(
         android.util.Log.d("FAV", "click auctionId='$auctionId' isFavorite=${currentState.isFavorite}")
         if (auctionId.isBlank()) return
 
-        val nextFavorite = !currentState.isFavorite
-        _uiState.update { it.copy(isFavorite = nextFavorite) }
+        val previousFavorite = currentState.isFavorite
+        val previousMode = currentState.notificationMode
+        val nextFavorite = !previousFavorite
 
+        _uiState.update {
+            it.copy(
+                isFavorite = nextFavorite,
+                notificationMode = if (nextFavorite) NotificationMode.DEFAULT else it.notificationMode
+            )
+        }
         viewModelScope.launch {
             try {
                 if (nextFavorite) {
@@ -110,7 +117,37 @@ class AuctionDetailViewModel(
                 throw e
             } catch (e: Exception) {
                 android.util.Log.e("FAV", "FALLO backend", e)
-                _uiState.update { it.copy(isFavorite = currentState.isFavorite) }
+                // Revertimos al estado anterior al click.
+                _uiState.update {
+                    it.copy(
+                        isFavorite = previousFavorite,
+                        notificationMode = previousMode
+                    )
+                }
+            }
+        }
+    }
+
+    fun onNotificationModeChange(mode: NotificationMode) {
+        val current = _uiState.value
+        android.util.Log.d(
+            "NOTIF",
+            "change mode=$mode auctionId='${current.auctionId}' isFavorite=${current.isFavorite}"
+        )
+        if (current.auctionId.isBlank() || !current.isFavorite) return
+
+        val previous = current.notificationMode
+        _uiState.update { it.copy(notificationMode = mode) }
+
+        viewModelScope.launch {
+            try {
+                manageFavoriteAuctionUseCase.update(current.auctionId, mode)
+                android.util.Log.d("NOTIF", "OK backend")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("NOTIF", "FALLO backend", e)
+                _uiState.update { it.copy(notificationMode = previous) }
             }
         }
     }
@@ -173,7 +210,8 @@ class AuctionDetailViewModel(
             finishedAt = formatDate(endInstant),
             currentUserId = currentUserId,
             bidHistory = history.orEmpty(),
-            bidHistoryError = historyError
+            bidHistoryError = historyError,
+            notificationMode = notificationMode ?: NotificationMode.DEFAULT,
         )
     }
 

@@ -68,7 +68,15 @@ class BidHistoryPreviewProvider : PreviewParameterProvider<AuctionDetailUiState>
 @Composable
 private fun DetailStatesPreview(@PreviewParameter(AuctionDetailPreviewProvider::class) state: AuctionDetailUiState) {
     BestBidderTCGTheme {
-        AuctionDetailScreen(state, {}, {}, {}, {}, {})
+        AuctionDetailScreen(
+            uiState = state,
+            onBackClick = {},
+            onFavoriteClick = {},
+            onEditClick = {},
+            onBidClick = {},
+            onHistoryClick = {},
+            onNotificationModeChange = {}
+        )
     }
 }
 

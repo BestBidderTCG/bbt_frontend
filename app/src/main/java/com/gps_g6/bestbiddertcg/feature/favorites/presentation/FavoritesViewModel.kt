@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
-import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,9 +16,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-// Gestiona los datos y estados de la pantalla Favourite.
-class FavouritesViewModel(
-    private val getFavouritesUseCase: GetFavouritesUseCase,
+// Gestiona los datos y estados de la pantalla Favorite.
+class FavoritesViewModel(
+    private val getFavoritesUseCase: GetFavoritesUseCase,
     private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase
 ) : ViewModel() {
 
@@ -29,7 +29,7 @@ class FavouritesViewModel(
     // Favoritos del repositorio filtrados por categoría.
     // Se recalcula solo al añadir/quitar un favorito o al cambiar la categoría.
     val auctions: StateFlow<List<AuctionSummary>> =
-        combine(manageFavoriteAuctionUseCase.favourites, _selectedCategory) { list, category ->
+        combine(manageFavoriteAuctionUseCase.favorites, _selectedCategory) { list, category ->
             if (category == null) list
             else list.filter { it.cardCategory == category }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -57,8 +57,8 @@ class FavouritesViewModel(
             _error.value = null
 
             try {
-                // getFavourites() guarda la lista en el repositorio; `auctions` la recoge y la filtra.
-                getFavouritesUseCase.invoke()
+                // getFavorites() guarda la lista en el repositorio; `auctions` la recoge y la filtra.
+                getFavoritesUseCase.invoke()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -6,11 +6,11 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
 
 // Caso de uso para crear una nueva subasta.
-class GetFavouritesUseCase(
+class GetFavoritesUseCase(
     private val repository: AuctionRepository
 ) {
 
     suspend operator fun invoke(): List<AuctionSummary> {
-        return repository.getFavourites()
+        return repository.getFavorites()
     }
 }

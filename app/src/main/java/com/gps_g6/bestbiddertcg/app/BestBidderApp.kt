@@ -47,13 +47,13 @@ import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModel
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
 import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
-import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavouritesViewModel
-import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavouritesViewModelFactory
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModel
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
-import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
@@ -168,10 +168,10 @@ fun BestBidderApp(
         )
     )
 
-    val favouriteViewModel: FavouritesViewModel = viewModel(
-        factory = FavouritesViewModelFactory(
-            getFavouritesUseCase = GetFavouritesUseCase(AuctionModule.auctionRepository),
-            manageFavouriteAuctionsUseCase = ManageFavoriteAuctionUseCase(AuctionModule.auctionRepository)
+    val favoriteViewModel: FavoritesViewModel = viewModel(
+        factory = FavoritesViewModelFactory(
+            getFavoritesUseCase = GetFavoritesUseCase(AuctionModule.auctionRepository),
+            manageFavoriteAuctionsUseCase = ManageFavoriteAuctionUseCase(AuctionModule.auctionRepository)
         )
     )
 
@@ -558,6 +558,8 @@ fun BestBidderApp(
                                         isPlacingBid = true
                                     },
                                     onHistoryClick = { showingHistory = true },
+                                    // Conecta el popup de notificaciones con el ViewModel.
+                                    onNotificationModeChange = detailViewModel::onNotificationModeChange,
                                     onSellerClick = sellerClick,
                                     onBidderClick = bidderClick,
                                     onRetryHistory = { detailViewModel.loadAuction(auctionId) }
@@ -699,7 +701,7 @@ fun BestBidderApp(
                         }
                     }
                     AppPage.FAVORITES -> FavoritesScreen(
-                        viewModel = favouriteViewModel,
+                        viewModel = favoriteViewModel,
                         onAuctionClick = { auction ->
                             open(MainOverlay.Auction(auction.id))
                         },
