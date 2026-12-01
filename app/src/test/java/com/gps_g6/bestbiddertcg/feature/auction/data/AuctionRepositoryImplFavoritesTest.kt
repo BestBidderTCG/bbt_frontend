@@ -18,7 +18,7 @@ import org.junit.Test
  * Tests de la lista de favoritos en memoria del repositorio.
  * La API es un mock "relaxed": responde OK a todo salvo que el test diga lo contrario.
  */
-class AuctionRepositoryImplFavouritesTest {
+class AuctionRepositoryImplFavoritesTest {
 
     private val api = mockk<AuctionApi>(relaxed = true)
     private val repository = AuctionRepositoryImpl(api)
@@ -27,7 +27,7 @@ class AuctionRepositoryImplFavouritesTest {
     private fun auction(auctionId: String): AuctionSummary =
         mockk { every { id } returns auctionId }
 
-    private fun ids() = repository.favourites.value.map { it.id }
+    private fun ids() = repository.favorites.value.map { it.id }
 
     private fun favouriteDto(
         id: String,

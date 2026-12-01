@@ -40,7 +40,7 @@ interface AuctionApi {
 
     // Obtener el listado de subastas favoritas.
     @GET("api/auction/favorites")
-    suspend fun getFavourites(
+    suspend fun getFavorites(
     ): List<AuctionSummaryDto>
 
     // Si usas Retrofit:

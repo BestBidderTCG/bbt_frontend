@@ -9,7 +9,7 @@ class ManageFavoriteAuctionUseCase(
     private val repository: AuctionRepository
 ) {
     // Lista de favoritos en memoria; cambia sola al añadir o quitar.
-    val favourites: StateFlow<List<AuctionSummary>> = repository.favourites
+    val favorites: StateFlow<List<AuctionSummary>> = repository.favorites
 
     val notificationModes: StateFlow<Map<String, NotificationMode>> =
         repository.favouriteNotificationModes

@@ -30,8 +30,8 @@ class AuctionRepositoryImpl(
     private val api: AuctionApi
 ) : AuctionRepository {
 
-    private val _favourites = MutableStateFlow<List<AuctionSummary>>(emptyList())
-    override val favourites: StateFlow<List<AuctionSummary>> = _favourites.asStateFlow()
+    private val _favorites = MutableStateFlow<List<AuctionSummary>>(emptyList())
+    override val favorites: StateFlow<List<AuctionSummary>> = _favorites.asStateFlow()
 
     private val _favouriteNotificationModes =
         MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
@@ -157,6 +157,9 @@ class AuctionRepositoryImpl(
         val favouritesWithModes = api.getFavourites().map { dto ->
 
             val auction = AuctionSummary(
+    override suspend fun getFavorites(): List<AuctionSummary> {
+        val list = api.getFavorites().map { dto ->
+            AuctionSummary(
                 id = dto.id,
                 cardName = dto.cardName,
                 cardImage = resolveImageUrl(dto.cardImage),
@@ -181,6 +184,12 @@ class AuctionRepositoryImpl(
 
             auction to mode
         }
+        // Orden: las primeras añadidas arriba y las nuevas al final.
+        // Se asume que el backend devuelve primero la más reciente, por eso se invierte.
+        // Las nuevas que se añaden en local van al final, así el orden es el mismo antes y después de recargar.
+        val ordered = list.reversed()
+        _favorites.value = ordered
+        return ordered
 
         // Backend devuelve primero los favoritos más recientes.
         val ordered = favouritesWithModes.reversed()
@@ -199,6 +208,7 @@ class AuctionRepositoryImpl(
     override suspend fun removeFavorite(auctionId: String) {
         api.removeFavorite(auctionId)
         // Solo llega aquí si el backend respondió OK.
+        _favorites.update { list -> list.filterNot { it.id == auctionId } }
 
         _favourites.update { list ->
             list.filterNot { it.id == auctionId }
@@ -218,7 +228,7 @@ class AuctionRepositoryImpl(
             notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
         )
         // Solo llega aquí si el backend respondió OK. Evita duplicados.
-        _favourites.update { list ->
+        _favorites.update { list ->
             if (list.any { it.id == auction.id }) list else list + auction
         }
 
@@ -237,7 +247,7 @@ class AuctionRepositoryImpl(
         )
         // Solo llega aquí si el backend respondió OK: recargamos para meter el nuevo elemento.
         try {
-            getFavourites()
+            getFavorites()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
