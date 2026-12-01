@@ -58,6 +58,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCa
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimePayloadKeys
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -183,6 +184,43 @@ fun BestBidderApp(
         )
     )
 
+    LaunchedEffect(realtimeEvents) {
+        realtimeEvents.collect { event ->
+            when (event.type) {
+                RealtimeEventType.AUCTION_CREATED -> {
+                    exploreViewModel.loadAuctions()
+                }
+
+                RealtimeEventType.AUCTION_UPDATED,
+                RealtimeEventType.AUCTION_STARTED,
+                RealtimeEventType.AUCTION_ENDED,
+                RealtimeEventType.BID_PLACED -> {
+                    exploreViewModel.loadAuctions()
+                    favoriteViewModel.loadAuctions()
+                }
+
+                RealtimeEventType.FOLLOWERS_CHANGED -> {
+                    socialViewModel.loadFeed()
+
+                    val affectedUserId =
+                        event.data[RealtimePayloadKeys.USER_ID]
+
+                    val currentCollectorId =
+                        socialViewModel.uiState.value.collectorId
+
+                    if (
+                        affectedUserId != null &&
+                        affectedUserId == currentCollectorId
+                    ) {
+                        socialViewModel.loadCollector(affectedUserId)
+                    }
+                }
+
+                RealtimeEventType.BALANCE_CHANGED -> Unit
+            }
+        }
+    }
+
     val social by socialViewModel.uiState.collectAsState()
 
     val feed = social.feed
@@ -204,47 +242,6 @@ fun BestBidderApp(
 
     // Solo carga una vez, los datos se reutilizan para disminuir la carga
     val socialSelected = currentPage == AppPage.SOCIAL
-
-    val currentOverlay by rememberUpdatedState(overlay)
-    val currentSocialSelected by rememberUpdatedState(socialSelected)
-
-    LaunchedEffect(realtimeEvents) {
-        realtimeEvents.collect { event ->
-            when (event.type) {
-                RealtimeEventType.AUCTION_CREATED -> {
-                    exploreViewModel.loadAuctions()
-                }
-
-                RealtimeEventType.AUCTION_UPDATED,
-                RealtimeEventType.AUCTION_STARTED,
-                RealtimeEventType.AUCTION_ENDED,
-                RealtimeEventType.BID_PLACED -> {
-                    exploreViewModel.loadAuctions()
-                    favoriteViewModel.loadAuctions()
-                }
-
-                RealtimeEventType.FOLLOWERS_CHANGED -> {
-                    if (currentSocialSelected) {
-                        socialViewModel.loadFeed()
-                    }
-
-                    val openedCollector =
-                        currentOverlay as? MainOverlay.Collector
-
-                    val affectedUserId = event.data["userId"]
-
-                    if (
-                        openedCollector != null &&
-                        openedCollector.user.id == affectedUserId
-                    ) {
-                        socialViewModel.loadCollector(affectedUserId)
-                    }
-                }
-
-                RealtimeEventType.BALANCE_CHANGED -> Unit
-            }
-        }
-    }
 
     LaunchedEffect(socialSelected) {
         if (socialSelected) {
@@ -467,7 +464,7 @@ fun BestBidderApp(
                                         RealtimeEventType.AUCTION_STARTED,
                                         RealtimeEventType.AUCTION_ENDED,
                                         RealtimeEventType.BID_PLACED -> {
-                                            event.data["auctionId"] == auctionId
+                                            event.data[RealtimePayloadKeys.AUCTION_ID] == auctionId
                                         }
 
                                         else -> false
