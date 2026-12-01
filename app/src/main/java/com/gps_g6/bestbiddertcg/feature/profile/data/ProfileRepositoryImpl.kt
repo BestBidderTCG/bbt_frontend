@@ -1,6 +1,8 @@
 package com.gps_g6.bestbiddertcg.feature.profile.data
 
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.ProfileApi
+import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.PreferencesDto
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.ProfileDto
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.UpdateProfileRequestDto
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.AccountDeletionCheck
@@ -47,6 +49,25 @@ class ProfileRepositoryImpl(
             deletionRequestedAt = response.deletionRequestedAt,
             scheduledPurgeAt = response.scheduledPurgeAt
         )
+    }
+
+    override suspend fun getPreferences(): Set<CardCategory> =
+        api.getPreferences().toDomain()
+
+    override suspend fun updatePreferences(
+        preferences: Set<CardCategory>
+    ): Set<CardCategory> = api.updatePreferences(
+        PreferencesDto(
+            pokemon = CardCategory.POKEMON in preferences,
+            riftbound = CardCategory.RIFTBOUND in preferences,
+            magic = CardCategory.MAGIC in preferences
+        )
+    ).toDomain()
+
+    private fun PreferencesDto.toDomain(): Set<CardCategory> = buildSet {
+        if (pokemon) add(CardCategory.POKEMON)
+        if (riftbound) add(CardCategory.RIFTBOUND)
+        if (magic) add(CardCategory.MAGIC)
     }
 
     private fun ProfileDto.toDomain(): Profile {

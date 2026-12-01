@@ -23,9 +23,11 @@ import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.ProfileAvatarImage
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.edit.components.DiscardChangesDialog
-
+import androidx.activity.compose.BackHandler
+import com.gps_g6.bestbiddertcg.feature.profile.presentation.edit.EditProfileUsernameError
 
 @Composable
 fun EditProfileScreen(
@@ -35,23 +37,25 @@ fun EditProfileScreen(
     onDescriptionChange: (String) -> Unit,
     avatarNum: Int?,
     onAvatarClick: () -> Unit,
-    selectedPreferences: Set<String>,
-    onPreferenceToggle: (String) -> Unit,
+    selectedPreferences: Set<CardCategory>,
+    onPreferenceToggle: (CardCategory) -> Unit,
     onSaveClick: () -> Unit,
     onBackClick: () -> Unit,
     hasUnsavedChanges: Boolean = false,
     isSaving: Boolean = false,
+    usernameError: EditProfileUsernameError? = null,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     var showDiscardDialog by rememberSaveable {
         mutableStateOf(false)
     }
 
-    val preferences = listOf(
-        stringResource(R.string.edit_profile_pokemon),
-        stringResource(R.string.edit_profile_magic),
-        stringResource(R.string.edit_profile_riftbound)
-    )
+    BackHandler(enabled = hasUnsavedChanges && !isSaving) {
+        showDiscardDialog = true
+    }
+
+    val preferences = CardCategory.entries
 
     Column(
         modifier = modifier
@@ -154,28 +158,27 @@ fun EditProfileScreen(
                             onValueChange = onUsernameChange,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
+                            isError = usernameError != null,
                             textStyle = AppTypography.bodyMedium,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Text
                             ),
                             placeholder = {
                                 Text(
-                                    text = stringResource(
-                                        R.string.edit_profile_username_hint
-                                    ),
+                                    text = stringResource(R.string.edit_profile_username_hint),
                                     style = AppTypography.bodyMedium,
                                     color = TextSecondary
                                 )
                             },
-                            shape = RoundedCornerShape(
-                                AppCornerRadius.medium
-                            ),
+                            shape = RoundedCornerShape(AppCornerRadius.medium),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = Primary,
                                 unfocusedBorderColor = Border,
                                 cursorColor = Primary,
                                 focusedContainerColor = Surface,
-                                unfocusedContainerColor = Surface
+                                unfocusedContainerColor = Surface,
+                                errorBorderColor = Error,
+                                errorCursorColor = Error
                             )
                         )
 
@@ -183,13 +186,24 @@ fun EditProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            val usernameErrorText = when (usernameError) {
+                                EditProfileUsernameError.EMPTY ->
+                                    stringResource(R.string.edit_profile_username_error_empty)
+
+                                EditProfileUsernameError.INVALID_FORMAT ->
+                                    stringResource(R.string.edit_profile_username_error_invalid)
+
+                                EditProfileUsernameError.TAKEN ->
+                                    stringResource(R.string.edit_profile_username_error_taken)
+
+                                null -> stringResource(R.string.edit_profile_username_help)
+                            }
+
                             Text(
-                                text = stringResource(
-                                    R.string.edit_profile_username_help
-                                ),
+                                text = usernameErrorText,
                                 modifier = Modifier.weight(1f),
                                 style = AppTypography.bodySmall,
-                                color = TextSecondary
+                                color = if (usernameError != null) Error else TextSecondary
                             )
 
                             Spacer(modifier = Modifier.width(AppSpacing.s))
@@ -286,7 +300,7 @@ fun EditProfileScreen(
                     ) {
                         preferences.forEach { preference ->
                             PreferenceChip(
-                                title = preference,
+                                title = stringResource(preference.labelRes),
                                 selected = preference in selectedPreferences,
                                 onClick = {
                                     onPreferenceToggle(preference)
@@ -298,6 +312,17 @@ fun EditProfileScreen(
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.xl))
+        }
+
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AppSpacing.l),
+                style = AppTypography.bodySmall,
+                color = Error
+            )
         }
 
         // Save button
@@ -411,7 +436,7 @@ private fun EditProfileScreenPreview() {
         }
 
         var selectedPreferences by remember {
-            mutableStateOf(setOf("Pokémon", "Riftbound"))
+            mutableStateOf(setOf(CardCategory.POKEMON, CardCategory.RIFTBOUND))
         }
 
         EditProfileScreen(
