@@ -2,6 +2,7 @@ package com.gps_g6.bestbiddertcg.feature.profile.presentation
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.BidOutcome
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 
 object ProfileSampleData {
 
@@ -14,7 +15,8 @@ object ProfileSampleData {
         collection = (1..24).map { index ->
             CollectionCardUiModel(
                 id = index.toString(),
-                name = "Piplup"
+                name = "Piplup",
+                category = CardCategory.POKEMON
             )
         },
         bids = listOf(

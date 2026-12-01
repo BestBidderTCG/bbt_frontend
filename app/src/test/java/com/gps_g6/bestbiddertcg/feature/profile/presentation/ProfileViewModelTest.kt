@@ -122,6 +122,7 @@ class ProfileViewModelTest {
             assertEquals(2, state.cardsCount)
             assertEquals("card-1", state.collection[0].id)
             assertEquals("Carta card-1", state.collection[0].name)
+            assertEquals(CardCategory.POKEMON, state.collection[0].category)
             assertEquals(
                 "https://res.cloudinary.com/ee6azugw/image/upload/bestbidder/card-1.jpg",
                 state.collection[0].imageUrl

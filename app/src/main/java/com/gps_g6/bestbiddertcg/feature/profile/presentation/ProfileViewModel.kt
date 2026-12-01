@@ -157,7 +157,8 @@ class ProfileViewModel(
                     CollectionCardUiModel(
                         id = card.id,
                         name = card.name,
-                        imageUrl = NetworkModule.resolveImageUrl(card.image)
+                        imageUrl = NetworkModule.resolveImageUrl(card.image),
+                        category = card.category
                     )
                 }
 

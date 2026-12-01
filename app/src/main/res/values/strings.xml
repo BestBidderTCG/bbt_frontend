@@ -84,7 +84,7 @@
 
     <!-- Profile tabs -->
     <string name="collection_string">Colección</string>
-    <string name="profile_tab_auctions">Mis subastas</string>
+    <string name="profile_tab_auctions">Subastas</string>
 
     <!-- Empty states -->
     <string name="profile_empty_collection">Todavía no tienes cartas en tu colección</string>
