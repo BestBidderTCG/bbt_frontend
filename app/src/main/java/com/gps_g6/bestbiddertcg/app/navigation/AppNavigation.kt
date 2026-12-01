@@ -8,8 +8,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -59,32 +62,45 @@ fun AppNavigation(
 
     val context = LocalContext.current
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
 
-    LaunchedEffect(sessionTokens?.accessToken) {
-        Log.d(
-            "BestBidderSSE",
-            "SSE observation effect started. Authenticated: ${sessionTokens != null}"
-        )
-
+    LaunchedEffect(
+        sessionTokens?.accessToken,
+        lifecycleOwner
+    ) {
         if (sessionTokens == null) {
+            Log.d(
+                "BestBidderSSE",
+                "No active session; SSE disabled"
+            )
             return@LaunchedEffect
         }
 
-        try {
-            RealtimeModule.repository.observeEvents().collect { event ->
-                Log.d(
-                    "BestBidderSSE",
-                    "Received ${event.type}: ${event.data}"
-                )
-
-                realtimeEvents.emit(event)
-            }
-        } finally {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(
+            Lifecycle.State.STARTED
+        ) {
             Log.d(
                 "BestBidderSSE",
-                "SSE observation effect finished"
+                "Starting SSE observation"
             )
+
+            try {
+                RealtimeModule.repository.observeEvents().collect { event ->
+                    Log.d(
+                        "BestBidderSSE",
+                        "Received ${event.type}: ${event.data}"
+                    )
+
+                    realtimeEvents.emit(event)
+                }
+            } finally {
+                Log.d(
+                    "BestBidderSSE",
+                    "SSE observation stopped"
+                )
+            }
         }
     }
 

@@ -110,9 +110,7 @@ class RealtimeRepositoryImpl(
                     )
 
                     if (status == 401 || status == 403) {
-                        // La autenticación no se ha podido recuperar.
-                        // Evitamos reintentos ilimitados.
-                        close()
+                        close(SseAuthenticationException(status))
                     } else {
                         close(t ?: IOException("SSE connection failed"))
                     }
@@ -128,6 +126,11 @@ class RealtimeRepositoryImpl(
                 source.cancel()
             }
         }.retryWhen { cause, attempt ->
+            if (cause is SseAuthenticationException) {
+                Log.w(TAG, "SSE stopped due to authentication failure")
+                return@retryWhen false
+            }
+
             Log.w(
                 TAG,
                 "SSE reconnecting after failure ${attempt + 1}",
@@ -142,3 +145,7 @@ class RealtimeRepositoryImpl(
         private const val TAG = "BestBidderSSE"
     }
 }
+
+private class SseAuthenticationException(
+    status: Int
+) : IOException("SSE authentication failed: HTTP $status")
