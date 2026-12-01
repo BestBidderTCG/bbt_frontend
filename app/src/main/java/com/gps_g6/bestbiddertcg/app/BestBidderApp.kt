@@ -51,10 +51,6 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
-import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
-import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
-import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
-import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import kotlinx.coroutines.launch
@@ -439,15 +435,6 @@ fun BestBidderApp(
                                     }
                                 }
 
-                            AuctionDetailScreen(
-                                uiState = detailUiState,
-                                onBackClick = { back() },
-                                onFavoriteClick = detailViewModel::onFavoriteClick,
-                                onEditClick = {},
-                                onBidClick = {},
-                                onHistoryClick = {},
-                                onSellerClick = sellerClick
-                            )
                             if (isPlacingBid) {
 
                                 // ViewModel de las pujas.
@@ -497,7 +484,7 @@ fun BestBidderApp(
                                     onBackClick = {
                                         back()
                                     },
-                                    onFavoriteClick = {},
+                                    onFavoriteClick = detailViewModel::onFavoriteClick,
                                     onEditClick = {},
                                     onBidClick = {
                                         isPlacingBid = true
@@ -637,13 +624,6 @@ fun BestBidderApp(
                             }
                         }
                     )
-                    AppPage.PROFILE -> ProfileRoute(
-                        onCardClick = onCardClick
-                    )
-
-                    AppPage.FAVORITES -> {
-                        FavoritesScreen()
-                    }
 
                     AppPage.PROFILE -> {
                         ProfileRoute(

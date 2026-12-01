@@ -10,7 +10,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionBidHist
 class AuctionDetailViewModelFactory(
     private val getAuctionDetailUseCase: GetAuctionDetailUseCase,
     private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase,
-    private val profileManager: ProfileManager
+    private val profileManager: ProfileManager,
     private val getAuctionBidHistoryUseCase: GetAuctionBidHistoryUseCase
 ) : ViewModelProvider.Factory {
 
@@ -20,7 +20,7 @@ class AuctionDetailViewModelFactory(
             return AuctionDetailViewModel(
                 getAuctionDetailUseCase = getAuctionDetailUseCase,
                 manageFavoriteAuctionUseCase = manageFavoriteAuctionUseCase,
-                profileManager = profileManager
+                profileManager = profileManager,
                 getAuctionBidHistoryUseCase = getAuctionBidHistoryUseCase
             ) as T
         }

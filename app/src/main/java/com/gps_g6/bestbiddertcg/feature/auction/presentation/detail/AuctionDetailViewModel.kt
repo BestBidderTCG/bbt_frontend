@@ -22,9 +22,8 @@ import java.time.format.DateTimeFormatter
 class AuctionDetailViewModel(
     private val getAuctionDetailUseCase: GetAuctionDetailUseCase,
     private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase,
-    private val profileManager: ProfileManager
     private val profileManager: ProfileManager,
-    private val getAuctionBidHistoryUseCase: GetAuctionBidHistoryUseCase
+    private val getAuctionBidHistoryUseCase: GetAuctionBidHistoryUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuctionDetailUiState(isLoading = true))
@@ -73,25 +72,24 @@ class AuctionDetailViewModel(
     fun onFavoriteClick() {
         val currentState = _uiState.value
         val auctionId = currentState.auctionId
+        android.util.Log.d("FAV", "click auctionId='$auctionId' isFavorite=${currentState.isFavorite}")
         if (auctionId.isBlank()) return
 
         val nextFavorite = !currentState.isFavorite
-
-        // 1. Cambia el estado en la UI al momento (corazón vacío <-> lleno)
         _uiState.update { it.copy(isFavorite = nextFavorite) }
 
-        // 2. Llama al endpoint en segundo plano
         viewModelScope.launch {
             try {
                 if (nextFavorite) {
-                    // Añadir a favoritos (ajusta al nombre de tu método/endpoint de añadir)
                     manageFavoriteAuctionUseCase(auctionId, NotificationMode.DEFAULT)
                 } else {
-                    // Quitar de favoritos (DELETE /{auctionId}/favorite)
                     manageFavoriteAuctionUseCase(auctionId)
                 }
+                android.util.Log.d("FAV", "OK backend")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // Si falla la petición, vuelve a dejar el corazón como estaba
+                android.util.Log.e("FAV", "FALLO backend", e)
                 _uiState.update { it.copy(isFavorite = currentState.isFavorite) }
             }
         }

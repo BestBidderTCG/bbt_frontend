@@ -125,7 +125,10 @@ fun AuctionCardHeader(
                 when {
                     !uiState.isOwner -> {
                         IconButton(
-                            onClick = onFavoriteClick,
+                            onClick = {
+                                android.util.Log.d("FAV", "1. click en el corazon")
+                                onFavoriteClick()
+                            },
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(

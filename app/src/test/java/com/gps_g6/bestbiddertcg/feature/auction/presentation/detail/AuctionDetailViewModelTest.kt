@@ -98,9 +98,7 @@ class AuctionDetailViewModelTest {
             getAuctionDetailUseCase = getAuctionDetailUseCase,
             manageFavoriteAuctionUseCase = manageFavoriteAuctionUseCase,
             profileManager = profileManager,
-            getAuctionDetailUseCase,
-            profileManager,
-            getAuctionBidHistoryUseCase
+            getAuctionBidHistoryUseCase = getAuctionBidHistoryUseCase
         )
     }
 
