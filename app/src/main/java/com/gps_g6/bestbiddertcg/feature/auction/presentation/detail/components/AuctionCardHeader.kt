@@ -1,9 +1,6 @@
-
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +17,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,7 +24,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -46,12 +41,16 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.Surface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 
 /**
  * Barra de encabezado de la pantalla de detalle de subasta.
+ *
+ * Estructura: imagen | columna de texto (weight 1f) | columna de acciones.
+ * Las acciones van en su propia columna para no afectar a la altura del texto.
  */
 @Composable
 fun AuctionCardHeader(
@@ -59,16 +58,17 @@ fun AuctionCardHeader(
     onFavoriteClick: () -> Unit,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onHistoryClick: () -> Unit = {}
+    onHistoryClick: () -> Unit = {},
+    onBellClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.l),
         verticalAlignment = Alignment.Top
     ) {
-        val context = LocalContext.current
-
         AsyncImage(
             model = uiState.cardImage,
             imageLoader = NetworkModule.imageLoader(context),
@@ -88,113 +88,45 @@ fun AuctionCardHeader(
 
         Spacer(modifier = Modifier.width(AppSpacing.l))
 
+        // Columna de texto: no depende de la altura de los iconos
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = when (uiState.status) {
-                        AuctionStatus.ACTIVE -> stringResource(R.string.auction_status_active)
-                        AuctionStatus.UPCOMING -> stringResource(R.string.auction_status_upcoming)
-                        AuctionStatus.FINISHED -> stringResource(R.string.auction_status_finished)
-                    },
-                    modifier = Modifier
-                        .background(
-                            color = when (uiState.status) {
-                                AuctionStatus.ACTIVE -> Success.copy(alpha = 0.12f)
-                                AuctionStatus.UPCOMING -> PrimaryLight
-                                AuctionStatus.FINISHED -> TextSecondary.copy(alpha = 0.10f)
-                            },
-                            shape = RoundedCornerShape(AppCornerRadius.large)
-                        )
-                        .padding(
-                            horizontal = AppSpacing.m,
-                            vertical = AppSpacing.xs
-                        ),
-                    color = when (uiState.status) {
-                        AuctionStatus.ACTIVE -> Success
-                        AuctionStatus.UPCOMING -> Primary
-                        AuctionStatus.FINISHED -> TextSecondary
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold
-                )
+            Text(
+                text = when (uiState.status) {
+                    AuctionStatus.ACTIVE -> stringResource(R.string.auction_status_active)
+                    AuctionStatus.UPCOMING -> stringResource(R.string.auction_status_upcoming)
+                    AuctionStatus.FINISHED -> stringResource(R.string.auction_status_finished)
+                },
+                modifier = Modifier
+                    .background(
+                        color = when (uiState.status) {
+                            AuctionStatus.ACTIVE -> Success.copy(alpha = 0.12f)
+                            AuctionStatus.UPCOMING -> PrimaryLight
+                            AuctionStatus.FINISHED -> TextSecondary.copy(alpha = 0.10f)
+                        },
+                        shape = RoundedCornerShape(AppCornerRadius.large)
+                    )
+                    .padding(
+                        horizontal = AppSpacing.m,
+                        vertical = AppSpacing.xs
+                    ),
+                color = when (uiState.status) {
+                    AuctionStatus.ACTIVE -> Success
+                    AuctionStatus.UPCOMING -> Primary
+                    AuctionStatus.FINISHED -> TextSecondary
+                },
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
 
-                when {
-                    !uiState.isOwner -> {
-                        IconButton(
-                            onClick = {
-                                android.util.Log.d("FAV", "1. click en el corazon")
-                                onFavoriteClick()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (uiState.isFavorite) R.drawable.ic_favorites_filled
-                                    else R.drawable.ic_favorites_active
-                                ),
-                                contentDescription = if (uiState.isFavorite) {
-                                    "Quitar de favoritos"
-                                } else {
-                                    "Añadir a favoritos"
-                                },
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-
-                    uiState.status == AuctionStatus.UPCOMING -> {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onEditClick
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_edit),
-                                contentDescription = stringResource(R.string.auction_edit),
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = uiState.cardName,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                if (!uiState.isOwner && uiState.canViewHistory) {
-                    IconButton(onClick = onHistoryClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_history),
-                            contentDescription = stringResource(R.string.auction_history_title),
-                            tint = Primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
+            Text(
+                text = uiState.cardName,
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
 
             Text(
                 text = stringResource(R.string.category_string),
@@ -230,9 +162,82 @@ fun AuctionCardHeader(
                 color = TextSecondary
             )
         }
+
+        // Columna de acciones a la derecha
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.m)
+        ) {
+            when {
+                !uiState.isOwner -> {
+                    IconButton(
+                        onClick = onFavoriteClick,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (uiState.isFavorite) R.drawable.ic_favorites_filled
+                                else R.drawable.ic_favorites_active
+                            ),
+                            contentDescription = if (uiState.isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    // La campana solo aparece si la subasta es favorita
+                    if (uiState.isFavorite) {
+                        IconButton(
+                            onClick = onBellClick,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    when (uiState.notificationMode) {
+                                        NotificationMode.NONE -> R.drawable.ic_bell_none
+                                        NotificationMode.BASIC -> R.drawable.ic_bell
+                                        NotificationMode.ALL -> R.drawable.ic_bell_all
+                                    }
+                                ),
+                                contentDescription = "Notificaciones",
+                                tint = Color.Unspecified,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    if (uiState.canViewHistory) {
+                        IconButton(
+                            onClick = onHistoryClick,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_history),
+                                contentDescription = stringResource(R.string.auction_history_title),
+                                tint = Primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+
+                uiState.status == AuctionStatus.UPCOMING -> {
+                    IconButton(
+                        onClick = onEditClick,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_edit),
+                            contentDescription = stringResource(R.string.auction_edit),
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
-
 
 @Composable
 private fun AuctionCardHeaderPreviewContent(
@@ -277,6 +282,23 @@ private fun ActiveOtherUserPreview() {
     AuctionCardHeaderPreviewContent(
         status = AuctionStatus.ACTIVE,
         isOwner = false
+    )
+}
+
+/**
+ * Vista previa de la barra de encabezado de una subasta activa de otro usuario marcada como favorita.
+ */
+@Preview(
+    name = "Activa - Otro usuario - Favorita",
+    showBackground = true,
+    backgroundColor = 0xFFFFF9F5
+)
+@Composable
+private fun ActiveOtherUserFavoritePreview() {
+    AuctionCardHeaderPreviewContent(
+        status = AuctionStatus.ACTIVE,
+        isOwner = false,
+        isFavorite = true
     )
 }
 

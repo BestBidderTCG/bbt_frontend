@@ -514,6 +514,8 @@ fun BestBidderApp(
                                         isPlacingBid = true
                                     },
                                     onHistoryClick = { showingHistory = true },
+                                    // Conecta el popup de notificaciones con el ViewModel.
+                                    onNotificationModeChange = detailViewModel::onNotificationModeChange,
                                     onSellerClick = sellerClick,
                                     onBidderClick = bidderClick,
                                     onRetryHistory = { detailViewModel.loadAuction(auctionId) }

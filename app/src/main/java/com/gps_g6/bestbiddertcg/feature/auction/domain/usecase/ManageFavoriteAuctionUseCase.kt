@@ -12,7 +12,7 @@ class ManageFavoriteAuctionUseCase(
     val favorites: StateFlow<List<AuctionSummary>> = repository.favorites
 
     val notificationModes: StateFlow<Map<String, NotificationMode>> =
-        repository.favouriteNotificationModes
+        repository.favoriteNotificationModes
 
     // Quitar de favoritos.
     suspend operator fun invoke(auctionId: String) {

@@ -33,11 +33,11 @@ class AuctionRepositoryImpl(
     private val _favorites = MutableStateFlow<List<AuctionSummary>>(emptyList())
     override val favorites: StateFlow<List<AuctionSummary>> = _favorites.asStateFlow()
 
-    private val _favouriteNotificationModes =
+    private val _favoriteNotificationModes =
         MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
-    override val favouriteNotificationModes:
+    override val favoriteNotificationModes:
             StateFlow<Map<String, NotificationMode>> =
-        _favouriteNotificationModes.asStateFlow()
+        _favoriteNotificationModes.asStateFlow()
 
     override suspend fun getAllAuctions(sort: AuctionSort): List<AuctionSummary> =
         api.getAllAuctions(sort.name).map { dto ->
@@ -85,7 +85,10 @@ class AuctionRepositoryImpl(
             creatorId = response.creator?.id,
             creatorUsername = response.creator?.username,
             creatorAvatarNum = response.creator?.avatarNum,
-            isFavorite = response.isFavorite ?: false
+            isFavorite = response.isFavorite ?: false,
+            notificationMode = response.notificationMode?.let {
+                runCatching { NotificationMode.valueOf(it) }.getOrNull()
+            }
         )
     }
 
@@ -153,13 +156,10 @@ class AuctionRepositoryImpl(
         return response.toDomain()
     }
 
-    override suspend fun getFavourites(): List<AuctionSummary> {
-        val favouritesWithModes = api.getFavourites().map { dto ->
+    override suspend fun getFavorites(): List<AuctionSummary> {
+        val favoritesWithModes = api.getFavorites().map { dto ->
 
             val auction = AuctionSummary(
-    override suspend fun getFavorites(): List<AuctionSummary> {
-        val list = api.getFavorites().map { dto ->
-            AuctionSummary(
                 id = dto.id,
                 cardName = dto.cardName,
                 cardImage = resolveImageUrl(dto.cardImage),
@@ -184,23 +184,17 @@ class AuctionRepositoryImpl(
 
             auction to mode
         }
-        // Orden: las primeras añadidas arriba y las nuevas al final.
-        // Se asume que el backend devuelve primero la más reciente, por eso se invierte.
-        // Las nuevas que se añaden en local van al final, así el orden es el mismo antes y después de recargar.
-        val ordered = list.reversed()
-        _favorites.value = ordered
-        return ordered
 
         // Backend devuelve primero los favoritos más recientes.
-        val ordered = favouritesWithModes.reversed()
+        val ordered = favoritesWithModes.reversed()
 
-        _favouriteNotificationModes.value = ordered.associate { (auction, mode) ->
+        _favoriteNotificationModes.value = ordered.associate { (auction, mode) ->
             auction.id to mode
         }
 
         val auctions = ordered.map { (auction, _) -> auction }
 
-        _favourites.value = auctions
+        _favorites.value = auctions
 
         return auctions
     }
@@ -208,13 +202,12 @@ class AuctionRepositoryImpl(
     override suspend fun removeFavorite(auctionId: String) {
         api.removeFavorite(auctionId)
         // Solo llega aquí si el backend respondió OK.
-        _favorites.update { list -> list.filterNot { it.id == auctionId } }
 
-        _favourites.update { list ->
+        _favorites.update { list ->
             list.filterNot { it.id == auctionId }
         }
 
-        _favouriteNotificationModes.update { modes ->
+        _favoriteNotificationModes.update { modes ->
             modes - auctionId
         }
     }
@@ -232,7 +225,7 @@ class AuctionRepositoryImpl(
             if (list.any { it.id == auction.id }) list else list + auction
         }
 
-        _favouriteNotificationModes.update { modes ->
+        _favoriteNotificationModes.update { modes ->
             modes + (auction.id to mode)
         }
     }
@@ -264,7 +257,7 @@ class AuctionRepositoryImpl(
             notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
         )
 
-        _favouriteNotificationModes.update { modes ->
+        _favoriteNotificationModes.update { modes ->
             modes + (auctionId to mode)
         }
     }

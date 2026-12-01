@@ -2,7 +2,6 @@ package com.gps_g6.bestbiddertcg.feature.favorites.presentation
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
-import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
@@ -31,15 +30,13 @@ class FavoritesViewModelTest {
     private val categoryA = CardCategory.POKEMON
     private val categoryB = CardCategory.entries.first { it != CardCategory.POKEMON }
 
-    private val favouritesFlow = MutableStateFlow<List<AuctionSummary>>(emptyList())
+    private val favoritesFlow = MutableStateFlow<List<AuctionSummary>>(emptyList())
 
     private val notificationModesFlow =
         MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
-    private val favoritesFlow = MutableStateFlow<List<AuctionSummary>>(emptyList())
     private val manage = mockk<ManageFavoriteAuctionUseCase>(relaxed = true) {
-        every { favourites } returns favouritesFlow
-        every { notificationModes } returns notificationModesFlow
         every { favorites } returns favoritesFlow
+        every { notificationModes } returns notificationModesFlow
     }
     private val getFavorites = mockk<GetFavoritesUseCase>(relaxed = true)
 

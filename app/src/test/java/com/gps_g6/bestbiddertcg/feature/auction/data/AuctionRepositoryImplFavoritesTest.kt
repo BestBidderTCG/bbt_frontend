@@ -111,13 +111,13 @@ class AuctionRepositoryImplFavoritesTest {
     @Test
     fun getFavourites_restoresModesAndPreservesOrder() = runTest {
         // Backend devuelve primero el favorito más reciente.
-        coEvery { api.getFavourites() } returns listOf(
+        coEvery { api.getFavorites() } returns listOf(
             favouriteDto("3", NotificationMode.ALL),
             favouriteDto("2", NotificationMode.NONE),
             favouriteDto("1", NotificationMode.BASIC)
         )
 
-        repository.getFavourites()
+        repository.getFavorites()
 
         // La app muestra primero el favorito más antiguo.
         assertEquals(listOf("1", "2", "3"), ids())
@@ -128,7 +128,7 @@ class AuctionRepositoryImplFavoritesTest {
                 "2" to NotificationMode.NONE,
                 "3" to NotificationMode.ALL
             ),
-            repository.favouriteNotificationModes.value
+            repository.favoriteNotificationModes.value
         )
     }
 
@@ -141,7 +141,7 @@ class AuctionRepositoryImplFavoritesTest {
 
         assertEquals(
             NotificationMode.ALL,
-            repository.favouriteNotificationModes.value["1"]
+            repository.favoriteNotificationModes.value["1"]
         )
 
         coVerify(exactly = 1) {
@@ -163,7 +163,7 @@ class AuctionRepositoryImplFavoritesTest {
 
         assertEquals(
             NotificationMode.NONE,
-            repository.favouriteNotificationModes.value["1"]
+            repository.favoriteNotificationModes.value["1"]
         )
 
         coVerify(exactly = 1) {
@@ -193,7 +193,7 @@ class AuctionRepositoryImplFavoritesTest {
 
         assertEquals(
             NotificationMode.BASIC,
-            repository.favouriteNotificationModes.value["1"]
+            repository.favoriteNotificationModes.value["1"]
         )
     }
 
@@ -206,8 +206,8 @@ class AuctionRepositoryImplFavoritesTest {
 
         repository.removeFavorite("1")
 
-        assertTrue(repository.favourites.value.isEmpty())
-        assertTrue(repository.favouriteNotificationModes.value.isEmpty())
+        assertTrue(repository.favorites.value.isEmpty())
+        assertTrue(repository.favoriteNotificationModes.value.isEmpty())
     }
 
     @Test
@@ -229,7 +229,7 @@ class AuctionRepositoryImplFavoritesTest {
 
         assertEquals(
             NotificationMode.ALL,
-            repository.favouriteNotificationModes.value["1"]
+            repository.favoriteNotificationModes.value["1"]
         )
     }
 

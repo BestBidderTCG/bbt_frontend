@@ -74,11 +74,6 @@ fun FavoritesScreen(
     // Subasta cuyo cuadro de notificaciones está abierto (null = cerrado).
     var notificationTarget by remember { mutableStateOf<AuctionSummary?>(null) }
 
-    FavouriteContent(
-    // Modo de notificación por subasta (en memoria, por ahora).
-    // La clave es el id de la subasta convertido a texto, así vale para cualquier tipo de id.
-    val notificationModes = remember { mutableStateMapOf<String, NotificationMode>() }
-
     FavoriteContent(
         auctions = auctions,
         isLoading = isLoading,

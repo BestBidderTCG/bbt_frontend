@@ -14,9 +14,10 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 interface AuctionRepository {
 
     // Lista de favoritos en memoria (se actualiza al cargar, añadir o quitar).
-    val favourites: StateFlow<List<AuctionSummary>>
-    val favouriteNotificationModes: StateFlow<Map<String, NotificationMode>>
     val favorites: StateFlow<List<AuctionSummary>>
+
+    // Modo de notificación de cada favorito (clave = id de la subasta).
+    val favoriteNotificationModes: StateFlow<Map<String, NotificationMode>>
 
     // Obtener todas las subastas sin filtros.
     suspend fun getAllAuctions(sort: AuctionSort = AuctionSort.ENDING_SOON): List<AuctionSummary>
@@ -33,13 +34,11 @@ interface AuctionRepository {
     // Obtener el historial de pujas de una subasta, de mayor a menor importe.
     suspend fun getBidHistory(auctionId: String): List<BidHistoryItem>
 
-    // Obtener subastas favoritas (también actualiza `favorites`).
-    suspend fun getFavorites(): List<AuctionSummary>
     suspend fun getMyAuctions(): List<AuctionActivity>
     suspend fun getMyBids(): List<AuctionActivity>
 
-    // Obtener subastas favoritas (también actualiza `favourites`).
-    suspend fun getFavourites(): List<AuctionSummary>
+    // Obtener subastas favoritas (también actualiza `favorites`).
+    suspend fun getFavorites(): List<AuctionSummary>
 
     suspend fun removeFavorite(auctionId: String)
     // Añadir con el elemento completo: lo mete en la lista sin otra llamada.
