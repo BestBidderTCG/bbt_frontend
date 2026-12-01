@@ -4,6 +4,7 @@ import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
+import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.notification.presentation.NotificationChannelManager
 import com.gps_g6.bestbiddertcg.feature.notification.presentation.NotificationDisplayer
 import kotlinx.coroutines.CancellationException
@@ -29,7 +30,7 @@ class BestBidderFirebaseMessagingService : FirebaseMessagingService() {
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                FcmTokenManager().registerToken(token)
+                NotificationModule.registerDeviceUseCase(token)
 
                 Log.d(TAG, "Renewed FCM token registered successfully")
             } catch (e: CancellationException) {

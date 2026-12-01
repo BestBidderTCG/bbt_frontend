@@ -26,14 +26,13 @@ import com.gps_g6.bestbiddertcg.feature.auth.presentation.*
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.card.presentation.edit.EditCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
-import com.gps_g6.bestbiddertcg.feature.notification.data.fcm.FcmTokenManager
+import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsScreen
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -43,7 +42,8 @@ import kotlinx.coroutines.CancellationException
 @Composable
 fun AppNavigation(
     notificationDestination: NotificationDestination? = null,
-    onNotificationHandled: () -> Unit = {}
+    onNotificationHandled: () -> Unit = {},
+    onRequestNotificationPermission: () -> Unit = {}
 ) {
     val navController = rememberNavController()
 
@@ -381,8 +381,11 @@ fun AppNavigation(
 
             LaunchedEffect(Unit) {
                 if (NetworkModule.sessionManager.isAuthenticated()) {
+
+                    onRequestNotificationPermission()
+
                     try {
-                        FcmTokenManager().registerCurrentDevice()
+                        NotificationModule.registerDeviceUseCase()
 
                         Log.d(
                             "BestBidderFCM",

@@ -35,24 +35,44 @@ class MainActivity : ComponentActivity() {
             // La aplicación seguirá funcionando en ambos casos.
         }
 
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return
+        }
+
+        if (
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        val preferences = getSharedPreferences(
+            "notification_preferences",
+            MODE_PRIVATE
+        )
+
+        if (preferences.getBoolean("permission_requested", false)) {
+            return
+        }
+
+        preferences.edit()
+            .putBoolean("permission_requested", true)
+            .apply()
+
+        notificationPermissionLauncher.launch(
+            Manifest.permission.POST_NOTIFICATIONS
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         handleNotificationIntent(intent)
 
         NotificationChannelManager.createChannel(this)
-
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermissionLauncher.launch(
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-        }
 
         NetworkModule.initialize(applicationContext)
 
@@ -69,6 +89,9 @@ class MainActivity : ComponentActivity() {
                     notificationDestination = pendingNotificationDestination,
                     onNotificationHandled = {
                         pendingNotificationDestination = null
+                    },
+                    onRequestNotificationPermission = {
+                        requestNotificationPermission()
                     }
                 )
             }
