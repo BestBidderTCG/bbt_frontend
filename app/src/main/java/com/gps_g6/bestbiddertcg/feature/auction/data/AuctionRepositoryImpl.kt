@@ -15,11 +15,19 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionReposit
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 // Implementa el repositorio y transforma los datos recibidos de la API.
 class AuctionRepositoryImpl(
     private val api: AuctionApi
 ) : AuctionRepository {
+
+    private val _favourites = MutableStateFlow<List<AuctionSummary>>(emptyList())
+    override val favourites: StateFlow<List<AuctionSummary>> = _favourites.asStateFlow()
 
     override suspend fun getAllAuctions(sort: AuctionSort): List<AuctionSummary> =
         api.getAllAuctions(sort.name).map { dto ->
@@ -86,8 +94,8 @@ class AuctionRepositoryImpl(
         return response.toDomain()
     }
 
-    override suspend fun getFavourites(): List<AuctionSummary> =
-        api.getFavourites().map { dto ->
+    override suspend fun getFavourites(): List<AuctionSummary> {
+        val list = api.getFavourites().map { dto ->
             AuctionSummary(
                 id = dto.id,
                 cardName = dto.cardName,
@@ -105,9 +113,32 @@ class AuctionRepositoryImpl(
                 status = AuctionStatus.fromBackend(dto.status)
             )
         }
+        // Orden: las primeras añadidas arriba y las nuevas al final.
+        // Se asume que el backend devuelve primero la más reciente, por eso se invierte.
+        // Las nuevas que se añaden en local van al final, así el orden es el mismo antes y después de recargar.
+        val ordered = list.reversed()
+        _favourites.value = ordered
+        return ordered
+    }
 
     override suspend fun removeFavorite(auctionId: String) {
         api.removeFavorite(auctionId)
+        // Solo llega aquí si el backend respondió OK.
+        _favourites.update { list -> list.filterNot { it.id == auctionId } }
+    }
+
+    override suspend fun addFavoriteNotificationMode(
+        auction: AuctionSummary,
+        mode: NotificationMode
+    ) {
+        api.addFavorite(
+            auctionId = auction.id,
+            notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
+        )
+        // Solo llega aquí si el backend respondió OK. Evita duplicados.
+        _favourites.update { list ->
+            if (list.any { it.id == auction.id }) list else list + auction
+        }
     }
 
     override suspend fun addFavoriteNotificationMode(
@@ -116,8 +147,16 @@ class AuctionRepositoryImpl(
     ) {
         api.addFavorite(
             auctionId = auctionId,
-            notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
+            notificationMode = mode.name
         )
+        // Solo llega aquí si el backend respondió OK: recargamos para meter el nuevo elemento.
+        try {
+            getFavourites()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // El favorito ya está guardado en el backend; si falla la recarga no es un error del añadir.
+        }
     }
 
     override suspend fun changeFavoriteNotificationMode(

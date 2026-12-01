@@ -1,0 +1,126 @@
+package com.gps_g6.bestbiddertcg.feature.favorites.presentation
+
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class FavouritesViewModelTest {
+
+    private val categoryA = CardCategory.POKEMON
+    private val categoryB = CardCategory.entries.first { it != CardCategory.POKEMON }
+
+    private val favouritesFlow = MutableStateFlow<List<AuctionSummary>>(emptyList())
+    private val manage = mockk<ManageFavoriteAuctionUseCase>(relaxed = true) {
+        every { favourites } returns favouritesFlow
+    }
+    private val getFavourites = mockk<GetFavouritesUseCase>(relaxed = true)
+
+    // Solo necesitamos id y categoría.
+    private fun auction(auctionId: String, category: CardCategory?): AuctionSummary =
+        mockk {
+            every { id } returns auctionId
+            every { cardCategory } returns category
+        }
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(StandardTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel() = FavouritesViewModel(getFavourites, manage)
+
+    private fun kotlinx.coroutines.test.TestScope.collectAuctions(vm: FavouritesViewModel) {
+        // `auctions` usa WhileSubscribed: hace falta un colector para que emita.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.auctions.collect {}
+        }
+    }
+
+    @Test
+    fun withoutCategory_showsAllFavourites() = runTest {
+        favouritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryB))
+        val vm = viewModel()
+        collectAuctions(vm)
+        advanceUntilIdle()
+
+        assertEquals(listOf("1", "2"), vm.auctions.value.map { it.id })
+    }
+
+    @Test
+    fun withCategory_showsOnlyThatCategory() = runTest {
+        favouritesFlow.value = listOf(
+            auction("1", categoryA),
+            auction("2", categoryB),
+            auction("3", categoryA)
+        )
+        val vm = viewModel()
+        collectAuctions(vm)
+
+        vm.onCategorySelected(categoryA)
+        advanceUntilIdle()
+
+        assertEquals(listOf("1", "3"), vm.auctions.value.map { it.id })
+    }
+
+    @Test
+    fun selectingAll_afterCategory_showsEverythingAgain() = runTest {
+        favouritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryB))
+        val vm = viewModel()
+        collectAuctions(vm)
+
+        vm.onCategorySelected(categoryA)
+        vm.onCategorySelected(null)
+        advanceUntilIdle()
+
+        assertEquals(listOf("1", "2"), vm.auctions.value.map { it.id })
+    }
+
+    @Test
+    fun removingFavourite_updatesFilteredList() = runTest {
+        favouritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryA))
+        val vm = viewModel()
+        collectAuctions(vm)
+        vm.onCategorySelected(categoryA)
+        advanceUntilIdle()
+
+        // El repositorio quita la subasta y emite la lista nueva.
+        favouritesFlow.value = favouritesFlow.value.filterNot { it.id == "1" }
+        advanceUntilIdle()
+
+        assertEquals(listOf("2"), vm.auctions.value.map { it.id })
+    }
+
+    @Test
+    fun onHeartClick_callsRemoveWithAuctionId() = runTest {
+        val vm = viewModel()
+
+        vm.onHeartClick("42")
+        advanceUntilIdle()
+
+        coVerify { manage.invoke("42") }
+    }
+}

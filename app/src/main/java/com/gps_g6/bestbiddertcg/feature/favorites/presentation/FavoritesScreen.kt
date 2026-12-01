@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,7 +64,8 @@ import com.gps_g6.bestbiddertcg.feature.explore.presentation.components.AuctionF
 @Composable
 fun FavoritesScreen(
     viewModel: FavouritesViewModel,
-    onAuctionClick: (AuctionSummary) -> Unit = {}
+    onAuctionClick: (AuctionSummary) -> Unit = {},
+    onExploreClick: () -> Unit = {}
 ) {
     val auctions by viewModel.auctions.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -72,7 +74,7 @@ fun FavoritesScreen(
     var searchQuery by remember { mutableStateOf("") }
     var filterOptions by remember { mutableStateOf(AuctionFilterOptions()) }
     var showFilterSheet by remember { mutableStateOf(false) }
-    var selectedCategory by remember { mutableStateOf<CardCategory?>(null) }
+    val selectedCategory by viewModel.selectedCategory.collectAsState()
 
     // Subasta cuyo cuadro de notificaciones está abierto (null = cerrado).
     var notificationTarget by remember { mutableStateOf<AuctionSummary?>(null) }
@@ -91,16 +93,16 @@ fun FavoritesScreen(
         onClearFilters = {
             searchQuery = ""
             filterOptions = AuctionFilterOptions(endingWithinDays = null)
-            selectedCategory = null
+            viewModel.onCategorySelected(null)   // antes: selectedCategory = null
         },
         selectedCategory = selectedCategory,
-        onCategorySelected = { category -> selectedCategory = category },
+        onCategorySelected = viewModel::onCategorySelected,
         onAuctionClick = onAuctionClick,
+        onExploreClick = onExploreClick,
         notificationModes = notificationModes,
         onBellClick = { auction -> notificationTarget = auction },
-        onHeartClick = { auction ->
-            // TODO: quitar de favoritos (necesita el FavouritesViewModel)
-        }
+        // En favoritos todas las subastas son favoritas: el corazón la quita.
+        onHeartClick = { auction -> viewModel.onHeartClick(auction.id) }
     )
 
     if (showFilterSheet) {
@@ -128,60 +130,6 @@ fun FavoritesScreen(
     }
 }
 
-/**
- * Barra de busqueda.
- */
-@Composable
-private fun SearchInput(
-    value: String,
-    onValueChange: (String) -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = AppSpacing.m)
-            .height(40.dp),
-        shape = RoundedCornerShape(AppCornerRadius.small),
-        color = AppSurface,
-        border = BorderStroke(1.dp, Border)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.s),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.s)
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_search),
-                contentDescription = "Buscar",
-                modifier = Modifier.size(20.dp)
-            )
-
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodySmall.copy(
-                    color = TextPrimary
-                ),
-                // Texto cuando la barra de busqueda está vacia.
-                decorationBox = { innerTextField ->
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "Buscar cartas o subastas...",
-                            color = TextSecondary,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    innerTextField()
-                }
-            )
-        }
-    }
-}
 
 /**
  * Filtros de categorias de cartas.
@@ -228,13 +176,14 @@ private fun CardCategoryFilters(
  * Estado vacio.
  */
 @Composable
-private fun EmptyState(onClearFilters: () -> Unit) {
+private fun EmptyState(onExploreClick: () -> Unit) {
     SharedEmptyState(
         title = "Todavia no tienes favoritos",
+        textAlign = TextAlign.Center,
         description = "Guarda las subastas que te interesan para seguir " +
                 "su actividad y recibir notificaciones.",
         actionLabel = "Explorar subastas",
-        onAction = onClearFilters,
+        onAction = onExploreClick,
         icon = {
             Image(
                 painter = painterResource(R.drawable.ic_favourites_x),
@@ -260,6 +209,7 @@ private fun FavouriteContent(
     selectedCategory: CardCategory?,
     onCategorySelected: (CardCategory?) -> Unit,
     onAuctionClick: (AuctionSummary) -> Unit,
+    onExploreClick: () -> Unit,
     notificationModes: Map<String, NotificationMode>,
     onBellClick: (AuctionSummary) -> Unit,
     onHeartClick: (AuctionSummary) -> Unit
@@ -274,10 +224,6 @@ private fun FavouriteContent(
                 .fillMaxWidth()
                 .padding(horizontal = AppSpacing.l)
         ) {
-            SearchInput(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange
-            )
 
             Spacer(modifier = Modifier.height(AppSpacing.m))
 
@@ -308,9 +254,18 @@ private fun FavouriteContent(
                     )
                 }
 
+                // Hay favoritos, pero ninguno en la categoría elegida
+                auctions.isEmpty() && selectedCategory != null -> {
+                    Text(
+                        text = "No tienes favoritos en esta categoría.",
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
                 // Muestra el estado vacio
                 auctions.isEmpty() -> {
-                    EmptyState(onClearFilters = onClearFilters)
+                    EmptyState(onExploreClick = onExploreClick)
                 }
 
                 // Muestra las subastas favoritas
@@ -377,6 +332,7 @@ private fun FavouritesScreenPreview() {
             selectedCategory = null,
             onCategorySelected = {},
             onAuctionClick = {},
+            onExploreClick = {},
             notificationModes = emptyMap(),
             onBellClick = {},
             onHeartClick = {}
@@ -396,8 +352,6 @@ private fun SectionHeader(
             style = MaterialTheme.typography.headlineMedium,
             color = TextPrimary
         )
-
-        Spacer(modifier = Modifier.height(AppSpacing.m))
 
 
     }

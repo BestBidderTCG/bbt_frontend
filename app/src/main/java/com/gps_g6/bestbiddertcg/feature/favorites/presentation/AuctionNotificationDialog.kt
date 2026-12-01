@@ -121,7 +121,8 @@ fun AuctionNotificationDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
-                        border = BorderStroke(1.dp, Primary)
+                        border = BorderStroke(1.dp, Primary),
+                        shape = RoundedCornerShape(AppCornerRadius.medium),
                     ) {
                         Text("Cancelar", color = Primary)
                     }
@@ -129,7 +130,8 @@ fun AuctionNotificationDialog(
                     Button(
                         onClick = { onSave(current) },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                        colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                        shape = RoundedCornerShape(AppCornerRadius.medium),
                     ) {
                         Text("Guardar", color = Color.White)
                     }

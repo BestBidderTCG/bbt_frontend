@@ -345,6 +345,11 @@ fun BestBidderApp(
                         viewModel = favouriteViewModel,
                         onAuctionClick = { auction ->
                             open(MainOverlay.Auction(auction.id))
+                        },
+                        onExploreClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(AppPage.EXPLORE.ordinal)
+                            }
                         }
                     )
                     AppPage.PROFILE -> ProfileRoute(

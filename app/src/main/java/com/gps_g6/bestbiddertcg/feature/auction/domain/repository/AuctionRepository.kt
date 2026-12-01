@@ -6,8 +6,12 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
+import kotlinx.coroutines.flow.StateFlow
 
 interface AuctionRepository {
+
+    // Lista de favoritos en memoria (se actualiza al cargar, añadir o quitar).
+    val favourites: StateFlow<List<AuctionSummary>>
 
     // Obtener todas las subastas sin filtros.
     suspend fun getAllAuctions(sort: AuctionSort = AuctionSort.ENDING_SOON): List<AuctionSummary>
@@ -18,10 +22,13 @@ interface AuctionRepository {
     // Obtener el detalle de una subasta.
     suspend fun getAuctionById(auctionId: String): AuctionDetail
 
-    // Obtener subastas favoritas
+    // Obtener subastas favoritas (también actualiza `favourites`).
     suspend fun getFavourites(): List<AuctionSummary>
 
     suspend fun removeFavorite(auctionId: String)
+    // Añadir con el elemento completo: lo mete en la lista sin otra llamada.
+    suspend fun addFavoriteNotificationMode(auction: AuctionSummary, mode: NotificationMode)
+    // Añadir solo con el ID: recarga la lista de favoritos tras el OK.
     suspend fun addFavoriteNotificationMode(auctionId: String, mode: NotificationMode)
     suspend fun changeFavoriteNotificationMode(auctionId: String, mode: NotificationMode)
 }
