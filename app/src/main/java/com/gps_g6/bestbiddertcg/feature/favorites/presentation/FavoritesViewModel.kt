@@ -1,28 +1,31 @@
 package com.gps_g6.bestbiddertcg.feature.favorites.presentation
 
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
-import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-// Gestiona los datos y estados de la pantalla Favourite.
-class FavouritesViewModel(
-    private val getFavouritesUseCase: GetFavouritesUseCase,
+// Gestiona los datos y estados de la pantalla Favorite.
+class FavoritesViewModel(
+    private val getFavoritesUseCase: GetFavoritesUseCase,
     private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase
 ) : ViewModel() {
+
+    private var loadJob: Deferred<Boolean>? = null
+    private var loadRequestId = 0L
 
     // Categoría seleccionada (null = todas).
     private val _selectedCategory = MutableStateFlow<CardCategory?>(null)
@@ -31,7 +34,7 @@ class FavouritesViewModel(
     // Favoritos del repositorio filtrados por categoría.
     // Se recalcula solo al añadir/quitar un favorito o al cambiar la categoría.
     val auctions: StateFlow<List<AuctionSummary>> =
-        combine(manageFavoriteAuctionUseCase.favourites, _selectedCategory) { list, category ->
+        combine(manageFavoriteAuctionUseCase.favorites, _selectedCategory) { list, category ->
             if (category == null) list
             else list.filter { it.cardCategory == category }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -45,8 +48,6 @@ class FavouritesViewModel(
     val notificationModes: StateFlow<Map<String, NotificationMode>> =
         manageFavoriteAuctionUseCase.notificationModes
 
-    private var loadJob: Job? = null
-
     init {
         loadAuctions()
     }
@@ -59,24 +60,32 @@ class FavouritesViewModel(
         if (loadJob?.isActive != true) loadAuctions()
     }
 
-    fun loadAuctions() {
+    fun loadAuctions(): Deferred<Boolean> {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        val requestId = ++loadRequestId
+
+        val job = viewModelScope.async {
             _isLoading.value = true
             _error.value = null
 
             try {
-                // getFavourites() guarda la lista en el repositorio; `auctions` la recoge y la filtra.
-                getFavouritesUseCase.invoke()
+                getFavoritesUseCase.invoke()
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 _error.value = "No se han podido cargar las subastas."
+                false
             } finally {
-                if (isActive) _isLoading.value = false
+                if (requestId == loadRequestId) {
+                    _isLoading.value = false
+                }
             }
         }
+
+        loadJob = job
+        return job
     }
 
     // En la pantalla de favoritos todas son favoritas: el corazón quita.

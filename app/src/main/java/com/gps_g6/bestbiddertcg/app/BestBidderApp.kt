@@ -48,14 +48,19 @@ import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModel
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
 import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
-import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavouritesViewModel
-import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavouritesViewModelFactory
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModel
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
-import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimePayloadKeys
+import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -71,6 +76,9 @@ private sealed interface MainOverlay {
  */
 @Composable
 fun BestBidderApp(
+    invalidations: RealtimeInvalidationTracker,
+    realtimeEvents: Flow<RealtimeEvent>,
+    connectionGeneration: Long,
     onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onCardClick: (String) -> Unit = {},
@@ -155,8 +163,8 @@ fun BestBidderApp(
         onNotificationHandled()
     }
 
-    val currentPage = AppPage.entries[pagerState.currentPage]
-    val topBarTitle = stringResource(currentPage.titleRes)
+    val settledPage = AppPage.entries[pagerState.settledPage]
+    val topBarTitle = stringResource(settledPage.titleRes)
 
     // ViewModel de Explore.
     val exploreViewModel: ExploreViewModel = viewModel(
@@ -165,10 +173,10 @@ fun BestBidderApp(
         )
     )
 
-    val favouriteViewModel: FavouritesViewModel = viewModel(
-        factory = FavouritesViewModelFactory(
-            getFavouritesUseCase = GetFavouritesUseCase(AuctionModule.auctionRepository),
-            manageFavouriteAuctionsUseCase = ManageFavoriteAuctionUseCase(AuctionModule.auctionRepository)
+    val favoriteViewModel: FavoritesViewModel = viewModel(
+        factory = FavoritesViewModelFactory(
+            getFavoritesUseCase = GetFavoritesUseCase(AuctionModule.auctionRepository),
+            manageFavoriteAuctionsUseCase = ManageFavoriteAuctionUseCase(AuctionModule.auctionRepository)
         )
     )
 
@@ -178,6 +186,62 @@ fun BestBidderApp(
             SocialModule.repository
         )
     )
+
+    val exploreRevision = invalidations.exploreRevision
+    var previousExplorePage by remember { mutableStateOf(settledPage) }
+
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        exploreRevision,
+        invalidations
+    ) {
+        val entering = previousExplorePage != settledPage
+        previousExplorePage = settledPage
+        if (
+            settledPage == AppPage.EXPLORE &&
+            overlay == null
+        ) {
+            val revision = invalidations.pendingExplore()
+            if (revision != null) {
+                val success = exploreViewModel.loadAuctions().await()
+                if (success) {
+                    invalidations.confirmExplore(revision)
+                }
+            } else if (entering) {
+                // Potenciar no siempre genera un evento SSE; refrescar al volver a la pestaña.
+                exploreViewModel.loadAuctionsIfIdle()
+            }
+        }
+    }
+
+    val favoritesRevision = invalidations.favoritesRevision
+    var previousFavoritesPage by remember { mutableStateOf(settledPage) }
+
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        favoritesRevision,
+        invalidations
+    ) {
+        val entering = previousFavoritesPage != settledPage
+        previousFavoritesPage = settledPage
+        if (
+            settledPage == AppPage.FAVORITES &&
+            overlay == null
+        ) {
+            val revision = invalidations.pendingFavorites()
+            if (revision != null) {
+                val success = favoriteViewModel.loadAuctions().await()
+                if (success) {
+                    invalidations.confirmFavorites(revision)
+                }
+            } else if (entering) {
+                // Potenciar no siempre genera un evento SSE; refrescar al volver a la pestaña.
+                favoriteViewModel.loadAuctionsIfIdle()
+            }
+        }
+    }
 
     val social by socialViewModel.uiState.collectAsState()
 
@@ -198,24 +262,33 @@ fun BestBidderApp(
         SnackbarHostState()
     }
 
-    // Solo carga una vez, los datos se reutilizan para disminuir la carga
-    val socialSelected = currentPage == AppPage.SOCIAL
-    LaunchedEffect(socialSelected) {
-        if (socialSelected) {
-            socialViewModel.loadFeedIfIdle()
-        }
-    }
+    val socialSelected = settledPage == AppPage.SOCIAL
 
-    // Al llegar al listado recupera los cambios de otros coleccionistas.
-    var previousListPage by remember { mutableStateOf(pagerState.settledPage) }
-    LaunchedEffect(pagerState.settledPage) {
-        val page = pagerState.settledPage
-        if (page != previousListPage) {
-            previousListPage = page
-            when (AppPage.entries[page]) {
-                AppPage.EXPLORE -> exploreViewModel.loadAuctionsIfIdle()
-                AppPage.FAVORITES -> favouriteViewModel.loadAuctionsIfIdle()
-                else -> Unit
+    val socialRevision = invalidations.socialRevision
+    var previousSocialPage by remember { mutableStateOf(settledPage) }
+
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        socialRevision,
+        invalidations
+    ) {
+        val entering = previousSocialPage != settledPage
+        previousSocialPage = settledPage
+        if (
+            settledPage == AppPage.SOCIAL &&
+            overlay == null
+        ) {
+            val revision = invalidations.pendingSocial()
+
+            if (revision != null) {
+                val success = socialViewModel.loadFeed().await()
+
+                if (success) {
+                    invalidations.confirmSocial(revision)
+                }
+            } else {
+                socialViewModel.loadFeedIfIdle(refresh = entering)
             }
         }
     }
@@ -320,6 +393,17 @@ fun BestBidderApp(
 
                             LaunchedEffect(collectorId) {
                                 socialViewModel.loadCollector(collectorId)
+                            }
+
+                            LaunchedEffect(realtimeEvents, collectorId) {
+                                realtimeEvents.collect { event ->
+                                    if (
+                                        event.type == RealtimeEventType.FOLLOWERS_CHANGED &&
+                                        event.data[RealtimePayloadKeys.USER_ID] == collectorId
+                                    ) {
+                                        socialViewModel.loadCollector(collectorId)
+                                    }
+                                }
                             }
 
                             val publicProfile = social.collector
@@ -443,8 +527,27 @@ fun BestBidderApp(
                                 }
                             }
 
-                            LaunchedEffect(auctionId) {
+                            LaunchedEffect(auctionId, connectionGeneration) {
                                 detailViewModel.loadAuction(auctionId)
+                            }
+
+                            LaunchedEffect(realtimeEvents, auctionId, detailViewModel) {
+                                realtimeEvents.collect { event ->
+                                    val affectsAuction = when (event.type) {
+                                        RealtimeEventType.AUCTION_UPDATED,
+                                        RealtimeEventType.AUCTION_STARTED,
+                                        RealtimeEventType.AUCTION_ENDED,
+                                        RealtimeEventType.BID_PLACED -> {
+                                            event.data[RealtimePayloadKeys.AUCTION_ID] == auctionId
+                                        }
+
+                                        else -> false
+                                    }
+
+                                    if (affectsAuction) {
+                                        detailViewModel.loadAuction(auctionId)
+                                    }
+                                }
                             }
 
                             // Permite acceder al perfil público del vendedor.
@@ -548,6 +651,8 @@ fun BestBidderApp(
                                         isPlacingBid = true
                                     },
                                     onHistoryClick = { showingHistory = true },
+                                    // Conecta el popup de notificaciones con el ViewModel.
+                                    onNotificationModeChange = detailViewModel::onNotificationModeChange,
                                     onSellerClick = sellerClick,
                                     onBidderClick = bidderClick,
                                     onRetryHistory = { detailViewModel.loadAuction(auctionId) },
@@ -700,7 +805,7 @@ fun BestBidderApp(
                         }
                     }
                     AppPage.FAVORITES -> FavoritesScreen(
-                        viewModel = favouriteViewModel,
+                        viewModel = favoriteViewModel,
                         onAuctionClick = { auction ->
                             open(MainOverlay.Auction(auction.id))
                         },

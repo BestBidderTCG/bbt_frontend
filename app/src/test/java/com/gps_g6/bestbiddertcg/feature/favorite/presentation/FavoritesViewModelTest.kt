@@ -2,7 +2,7 @@ package com.gps_g6.bestbiddertcg.feature.favorites.presentation
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
-import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavouritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import io.mockk.coEvery
@@ -25,20 +25,20 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class FavouritesViewModelTest {
+class FavoritesViewModelTest {
 
     private val categoryA = CardCategory.POKEMON
     private val categoryB = CardCategory.entries.first { it != CardCategory.POKEMON }
 
-    private val favouritesFlow = MutableStateFlow<List<AuctionSummary>>(emptyList())
+    private val favoritesFlow = MutableStateFlow<List<AuctionSummary>>(emptyList())
 
     private val notificationModesFlow =
         MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
     private val manage = mockk<ManageFavoriteAuctionUseCase>(relaxed = true) {
-        every { favourites } returns favouritesFlow
+        every { favorites } returns favoritesFlow
         every { notificationModes } returns notificationModesFlow
     }
-    private val getFavourites = mockk<GetFavouritesUseCase>(relaxed = true)
+    private val getFavorites = mockk<GetFavoritesUseCase>(relaxed = true)
 
     // Solo necesitamos id y categoría.
     private fun auction(auctionId: String, category: CardCategory?): AuctionSummary =
@@ -57,9 +57,9 @@ class FavouritesViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = FavouritesViewModel(getFavourites, manage)
+    private fun viewModel() = FavoritesViewModel(getFavorites, manage)
 
-    private fun kotlinx.coroutines.test.TestScope.collectAuctions(vm: FavouritesViewModel) {
+    private fun kotlinx.coroutines.test.TestScope.collectAuctions(vm: FavoritesViewModel) {
         // `auctions` usa WhileSubscribed: hace falta un colector para que emita.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             vm.auctions.collect {}
@@ -67,8 +67,8 @@ class FavouritesViewModelTest {
     }
 
     @Test
-    fun withoutCategory_showsAllFavourites() = runTest {
-        favouritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryB))
+    fun withoutCategory_showsAllFavorites() = runTest {
+        favoritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryB))
         val vm = viewModel()
         collectAuctions(vm)
         advanceUntilIdle()
@@ -78,7 +78,7 @@ class FavouritesViewModelTest {
 
     @Test
     fun withCategory_showsOnlyThatCategory() = runTest {
-        favouritesFlow.value = listOf(
+        favoritesFlow.value = listOf(
             auction("1", categoryA),
             auction("2", categoryB),
             auction("3", categoryA)
@@ -94,7 +94,7 @@ class FavouritesViewModelTest {
 
     @Test
     fun selectingAll_afterCategory_showsEverythingAgain() = runTest {
-        favouritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryB))
+        favoritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryB))
         val vm = viewModel()
         collectAuctions(vm)
 
@@ -106,15 +106,15 @@ class FavouritesViewModelTest {
     }
 
     @Test
-    fun removingFavourite_updatesFilteredList() = runTest {
-        favouritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryA))
+    fun removingFavorite_updatesFilteredList() = runTest {
+        favoritesFlow.value = listOf(auction("1", categoryA), auction("2", categoryA))
         val vm = viewModel()
         collectAuctions(vm)
         vm.onCategorySelected(categoryA)
         advanceUntilIdle()
 
         // El repositorio quita la subasta y emite la lista nueva.
-        favouritesFlow.value = favouritesFlow.value.filterNot { it.id == "1" }
+        favoritesFlow.value = favoritesFlow.value.filterNot { it.id == "1" }
         advanceUntilIdle()
 
         assertEquals(listOf("2"), vm.auctions.value.map { it.id })

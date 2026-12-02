@@ -3,6 +3,7 @@ package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
@@ -46,7 +47,8 @@ data class AuctionDetailUiState(
     val currentUserId: String? = null,
     val bidHistory: List<BidHistoryItem> = emptyList(),
     val bidHistoryError: Boolean = false,
-    val boosted: Boolean = false
+    val boosted: Boolean = false,
+    val notificationMode: NotificationMode = NotificationMode.DEFAULT,
 ) {
     val canBoost: Boolean get() = isOwner && !boosted &&
             (status == AuctionStatus.ACTIVE || status == AuctionStatus.UPCOMING) &&

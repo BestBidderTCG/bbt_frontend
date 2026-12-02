@@ -57,7 +57,16 @@ private fun BoostDetailPreview(@PreviewParameter(AuctionBoostPreviewProvider::cl
         var detail by remember(state) { mutableStateOf(state) }
         var balance by remember(state) { mutableStateOf(15.0) }
         var showDialog by remember(state) { mutableStateOf(false) }
-        AuctionDetailScreen(detail, {}, {}, {}, {}, {}, onBoostClick = { showDialog = true })
+        AuctionDetailScreen(
+            uiState = detail,
+            onBackClick = {},
+            onFavoriteClick = {},
+            onEditClick = {},
+            onBidClick = {},
+            onHistoryClick = {},
+            onNotificationModeChange = {},
+            onBoostClick = { showDialog = true }
+        )
         if (showDialog) BoostAuctionDialog(balance, onConfirm = {
             balance -= AUCTION_BOOST_COST
             detail = detail.copy(boosted = true)

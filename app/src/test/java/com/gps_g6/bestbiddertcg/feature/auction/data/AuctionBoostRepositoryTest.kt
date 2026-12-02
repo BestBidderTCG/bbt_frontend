@@ -28,13 +28,13 @@ class AuctionBoostRepositoryTest {
 
     @Test
     fun `favorite indicator survives response and successful boost updates cached item`() = runTest {
-        coEvery { api.getFavourites() } returns listOf(summary.copy(boosted = false), summary.copy(id = "b"))
+        coEvery { api.getFavorites() } returns listOf(summary.copy(boosted = false), summary.copy(id = "b"))
         coEvery { api.boostAuction("a") } returns BoostAuctionResponseDto("tx", "AUCTION_BOOST", 3.0, 12.0, "Boost", "2026-12-01T22:00:00")
-        repository.getFavourites()
-        assertEquals(listOf(true, false), repository.favourites.value.map { it.boosted })
+        repository.getFavorites()
+        assertEquals(listOf(true, false), repository.favorites.value.map { it.boosted })
         assertEquals(12.0, repository.boostAuction("a"), 0.0)
-        assertTrue(repository.favourites.value.all { it.boosted })
-        coVerify(exactly = 1) { api.getFavourites() }
+        assertTrue(repository.favorites.value.all { it.boosted })
+        coVerify(exactly = 1) { api.getFavorites() }
         coVerify(exactly = 1) { api.boostAuction("a") }
     }
 
@@ -61,7 +61,7 @@ class AuctionBoostRepositoryTest {
         coEvery { api.boostAuction("a") } returns result
         assertEquals(12.0, repository.boostAuction("a"), 0.0)
         val methods = AuctionApi::class.java.methods.associateBy { it.name }
-        assertEquals("api/wallet/balance", methods.getValue("getBoostBalance").getAnnotation(GET::class.java).value)
-        assertEquals("api/auction/{id}/boost", methods.getValue("boostAuction").getAnnotation(POST::class.java).value)
+        assertEquals("api/wallet/balance", requireNotNull(methods.getValue("getBoostBalance").getAnnotation(GET::class.java)).value)
+        assertEquals("api/auction/{id}/boost", requireNotNull(methods.getValue("boostAuction").getAnnotation(POST::class.java)).value)
     }
 }

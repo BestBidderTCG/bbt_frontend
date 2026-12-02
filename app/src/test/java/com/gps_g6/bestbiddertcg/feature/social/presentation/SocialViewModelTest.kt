@@ -64,16 +64,71 @@ class SocialViewModelTest {
         assertNull(viewModel.uiState.value.error)
         assertFalse(viewModel.uiState.value.loading)
     }
+
     @Test
-    fun `automatic feed requests do not duplicate an active load`() = runTest(dispatcher) {
+    fun `automatic feed requests do not duplicate loads`() = runTest(dispatcher) {
+        coEvery { repository.getFeed() } returns SocialFeed()
+
+        val viewModel = SocialViewModel(repository)
+
+        viewModel.loadFeedIfIdle()
+        viewModel.loadFeedIfIdle()
+
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { repository.getFeed() }
+
+        viewModel.loadFeedIfIdle()
+
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { repository.getFeed() }
+    }
+
+    @Test
+    fun `returning to social refreshes once without duplicating an active request`() = runTest(dispatcher) {
         coEvery { repository.getFeed() } returns SocialFeed()
         val viewModel = SocialViewModel(repository)
         viewModel.loadFeedIfIdle()
+        advanceUntilIdle()
+        viewModel.loadFeedIfIdle(refresh = true)
+        viewModel.loadFeedIfIdle(refresh = true)
+        advanceUntilIdle()
+        coVerify(exactly = 2) { repository.getFeed() }
+    }
+
+    @Test
+    fun `explicit feed refresh reloads previously loaded data`() = runTest(dispatcher) {
+        coEvery { repository.getFeed() } returns SocialFeed()
+
+        val viewModel = SocialViewModel(repository)
+
         viewModel.loadFeedIfIdle()
         advanceUntilIdle()
-        coVerify(exactly = 1) { repository.getFeed() }
+
+        viewModel.loadFeed()
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { repository.getFeed() }
+    }
+
+    @Test
+    fun `failed automatic feed load can be retried`() = runTest(dispatcher) {
+        coEvery { repository.getFeed() } throws IOException()
+
+        val viewModel = SocialViewModel(repository)
+
         viewModel.loadFeedIfIdle()
         advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.error)
+
+        coEvery { repository.getFeed() } returns SocialFeed()
+
+        viewModel.loadFeedIfIdle()
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.error)
         coVerify(exactly = 2) { repository.getFeed() }
     }
 

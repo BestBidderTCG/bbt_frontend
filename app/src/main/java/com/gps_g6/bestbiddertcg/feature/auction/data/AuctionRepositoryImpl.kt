@@ -30,14 +30,14 @@ class AuctionRepositoryImpl(
     private val api: AuctionApi
 ) : AuctionRepository {
 
-    private val _favourites = MutableStateFlow<List<AuctionSummary>>(emptyList())
-    override val favourites: StateFlow<List<AuctionSummary>> = _favourites.asStateFlow()
+    private val _favorites = MutableStateFlow<List<AuctionSummary>>(emptyList())
+    override val favorites: StateFlow<List<AuctionSummary>> = _favorites.asStateFlow()
 
-    private val _favouriteNotificationModes =
+    private val _favoriteNotificationModes =
         MutableStateFlow<Map<String, NotificationMode>>(emptyMap())
-    override val favouriteNotificationModes:
+    override val favoriteNotificationModes:
             StateFlow<Map<String, NotificationMode>> =
-        _favouriteNotificationModes.asStateFlow()
+        _favoriteNotificationModes.asStateFlow()
 
     override suspend fun getAllAuctions(sort: AuctionSort): List<AuctionSummary> =
         api.getAllAuctions(if (sort == AuctionSort.POPULAR) "POPULARITY" else sort.name).map { dto ->
@@ -88,7 +88,10 @@ class AuctionRepositoryImpl(
             creatorUsername = response.creator?.username,
             creatorAvatarNum = response.creator?.avatarNum,
             isFavorite = response.isFavorite ?: false,
-            boosted = response.boosted
+            boosted = response.boosted,
+            notificationMode = response.notificationMode?.let {
+                runCatching { NotificationMode.valueOf(it) }.getOrNull()
+            }
         )
     }
 
@@ -101,7 +104,7 @@ class AuctionRepositoryImpl(
     }
 
     private fun markFavoriteBoosted(auctionId: String) {
-        _favourites.update { list ->
+        _favorites.update { list ->
             list.map { if (it.id == auctionId) it.copy(boosted = true) else it }
         }
     }
@@ -170,8 +173,8 @@ class AuctionRepositoryImpl(
         return response.toDomain()
     }
 
-    override suspend fun getFavourites(): List<AuctionSummary> {
-        val favouritesWithModes = api.getFavourites().map { dto ->
+    override suspend fun getFavorites(): List<AuctionSummary> {
+        val favoritesWithModes = api.getFavorites().map { dto ->
 
             val auction = AuctionSummary(
                 id = dto.id,
@@ -201,15 +204,15 @@ class AuctionRepositoryImpl(
         }
 
         // Backend devuelve primero los favoritos más recientes.
-        val ordered = favouritesWithModes.reversed()
+        val ordered = favoritesWithModes.reversed()
 
-        _favouriteNotificationModes.value = ordered.associate { (auction, mode) ->
+        _favoriteNotificationModes.value = ordered.associate { (auction, mode) ->
             auction.id to mode
         }
 
         val auctions = ordered.map { (auction, _) -> auction }
 
-        _favourites.value = auctions
+        _favorites.value = auctions
 
         return auctions
     }
@@ -218,11 +221,11 @@ class AuctionRepositoryImpl(
         api.removeFavorite(auctionId)
         // Solo llega aquí si el backend respondió OK.
 
-        _favourites.update { list ->
+        _favorites.update { list ->
             list.filterNot { it.id == auctionId }
         }
 
-        _favouriteNotificationModes.update { modes ->
+        _favoriteNotificationModes.update { modes ->
             modes - auctionId
         }
     }
@@ -236,11 +239,11 @@ class AuctionRepositoryImpl(
             notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
         )
         // Solo llega aquí si el backend respondió OK. Evita duplicados.
-        _favourites.update { list ->
+        _favorites.update { list ->
             if (list.any { it.id == auction.id }) list else list + auction
         }
 
-        _favouriteNotificationModes.update { modes ->
+        _favoriteNotificationModes.update { modes ->
             modes + (auction.id to mode)
         }
     }
@@ -255,7 +258,7 @@ class AuctionRepositoryImpl(
         )
         // Solo llega aquí si el backend respondió OK: recargamos para meter el nuevo elemento.
         try {
-            getFavourites()
+            getFavorites()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -272,7 +275,7 @@ class AuctionRepositoryImpl(
             notificationMode = mode.name // Envía "NONE", "BASIC" o "ALL"
         )
 
-        _favouriteNotificationModes.update { modes ->
+        _favoriteNotificationModes.update { modes ->
             modes + (auctionId to mode)
         }
     }

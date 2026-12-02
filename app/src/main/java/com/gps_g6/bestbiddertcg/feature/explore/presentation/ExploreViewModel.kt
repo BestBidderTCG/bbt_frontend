@@ -1,20 +1,18 @@
 
 package com.gps_g6.bestbiddertcg.feature.explore.presentation
 
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 /**
  * Filtros de estado de subastas en la pantalla explore, los guardamos para que no se pierdan en el ordenado.
@@ -37,6 +35,8 @@ class ExploreViewModel(
 
     private var allAuctions: List<AuctionSummary> = emptyList()
     private var filters = ExploreFilters()
+    private var loadJob: Deferred<Boolean>? = null
+    private var loadRequestId = 0L
     private val _auctions = MutableStateFlow<List<AuctionSummary>>(emptyList())
     val auctions: StateFlow<List<AuctionSummary>> = _auctions.asStateFlow()
 
@@ -48,8 +48,6 @@ class ExploreViewModel(
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
-
-    private var loadJob: Job? = null
 
     init {
         loadAuctions()
@@ -69,24 +67,35 @@ class ExploreViewModel(
         if (loadJob?.isActive != true) loadAuctions()
     }
 
-    fun loadAuctions() {
+    fun loadAuctions(): Deferred<Boolean> {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        val requestId = ++loadRequestId
+
+        val job = viewModelScope.async {
             _isLoading.value = true
             _error.value = null
 
             try {
                 allAuctions = auctionRepository.getAllAuctions(_sort.value)
                 _auctions.value = filterAuctions(allAuctions)
+
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 _error.value = "No se han podido cargar las subastas."
+
+                false
             } finally {
-                if (isActive) _isLoading.value = false
+                if (requestId == loadRequestId) {
+                    _isLoading.value = false
+                }
             }
         }
+
+        loadJob = job
+        return job
     }
 
     fun changeSort(newSort: AuctionSort) {

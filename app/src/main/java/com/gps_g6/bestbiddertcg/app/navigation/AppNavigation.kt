@@ -8,8 +8,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,10 +34,14 @@ import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
+import com.gps_g6.bestbiddertcg.feature.realtime.RealtimeModule
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
+import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * Coordinates navigation between authentication,
@@ -48,7 +55,77 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
 
+    val realtimeEvents = remember {
+        MutableSharedFlow<RealtimeEvent>(
+            extraBufferCapacity = 64
+        )
+    }
+
     val context = LocalContext.current
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
+    val connectionGeneration by
+        RealtimeModule.repository.connectionGeneration.collectAsState()
+
+    val invalidations = remember(sessionTokens != null) {
+        RealtimeInvalidationTracker()
+    }
+
+    LaunchedEffect(
+        sessionTokens?.accessToken,
+        lifecycleOwner
+    ) {
+        if (sessionTokens == null) {
+            Log.d(
+                "BestBidderSSE",
+                "No active session; SSE disabled"
+            )
+            return@LaunchedEffect
+        }
+
+        lifecycleOwner.lifecycle.repeatOnLifecycle(
+            Lifecycle.State.STARTED
+        ) {
+            Log.d(
+                "BestBidderSSE",
+                "Starting SSE observation"
+            )
+
+            try {
+                RealtimeModule.repository.observeEvents().collect { event ->
+                    Log.d(
+                        "BestBidderSSE",
+                        "Received ${event.type}: ${event.data}"
+                    )
+
+                    invalidations.onEvent(event.type)
+
+                    realtimeEvents.emit(event)
+                }
+            } finally {
+                Log.d(
+                    "BestBidderSSE",
+                    "SSE observation stopped"
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(connectionGeneration, invalidations) {
+        if (
+            sessionTokens != null &&
+            connectionGeneration > 0L
+        ) {
+            invalidations.invalidateAll()
+
+            Log.d(
+                "BestBidderSSE",
+                "Data invalidated after connection $connectionGeneration"
+            )
+        }
+    }
 
     val registerFactory = remember {
         object : ViewModelProvider.Factory {
@@ -412,6 +489,9 @@ fun AppNavigation(
             }
 
             BestBidderApp(
+                invalidations = invalidations,
+                connectionGeneration = connectionGeneration,
+                realtimeEvents = realtimeEvents,
                 notificationDestination = notificationDestination,
                 onNotificationHandled = onNotificationHandled,
                 onCardClick = { cardId ->
