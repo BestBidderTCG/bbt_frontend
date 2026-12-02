@@ -1,3 +1,4 @@
+
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid
 
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
@@ -7,6 +8,9 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailU
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.PlaceBidUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
+import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.WalletBalance
+import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.GetWalletBalanceUseCase
+import com.gps_g6.bestbiddertcg.feature.wallet.session.WalletBalanceManager
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -33,6 +37,8 @@ class PlaceBidViewModelTest {
 
     private lateinit var placeBidUseCase: PlaceBidUseCase
     private lateinit var getAuctionDetailUseCase: GetAuctionDetailUseCase
+    private lateinit var getWalletBalanceUseCase: GetWalletBalanceUseCase
+    private lateinit var balanceManager: WalletBalanceManager
     private lateinit var viewModel: PlaceBidViewModel
 
     private val testBid = Bid(
@@ -91,10 +97,18 @@ class PlaceBidViewModelTest {
 
         placeBidUseCase = mockk()
         getAuctionDetailUseCase = mockk()
+        getWalletBalanceUseCase = mockk()
+        balanceManager = mockk(relaxed = true)
+
+        coEvery {
+            getWalletBalanceUseCase()
+        } returns WalletBalance(amount = 100.0)
 
         viewModel = PlaceBidViewModel(
-            placeBidUseCase,
-            getAuctionDetailUseCase
+            placeBidUseCase = placeBidUseCase,
+            getAuctionDetailUseCase = getAuctionDetailUseCase,
+            getWalletBalanceUseCase = getWalletBalanceUseCase,
+            balanceManager = balanceManager
         )
     }
 
@@ -104,20 +118,26 @@ class PlaceBidViewModelTest {
     }
 
     @Test
-    fun `auction data is initialized correctly`() {
-        viewModel.initialize(createAuctionState())
+    fun `auction data is initialized correctly`() =
+        runTest(testDispatcher) {
 
-        val state = viewModel.uiState.value
+            viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
 
-        assertEquals("auction-1", state.auctionId)
-        assertEquals("Pikachu", state.cardName)
-        assertEquals(12.0, state.currentBid, 0.0)
-        assertEquals(0.5, state.minimumIncrement, 0.0)
-        assertEquals(12.5, state.minimumAllowedBid, 0.0)
-        assertTrue(state.hasBids)
-        assertFalse(state.isLoading)
-        assertFalse(state.isAuctionFinished)
-    }
+            val state = viewModel.uiState.value
+
+            assertEquals("auction-1", state.auctionId)
+            assertEquals("Pikachu", state.cardName)
+            assertEquals(12.0, state.currentBid, 0.0)
+            assertEquals(0.5, state.minimumIncrement, 0.0)
+            assertEquals(12.5, state.minimumAllowedBid, 0.0)
+            assertTrue(state.hasBids)
+            assertFalse(state.isLoading)
+            assertFalse(state.isAuctionFinished)
+            assertEquals(100.0, state.walletBalance!!, 0.0)
+            assertFalse(state.isWalletBalanceLoading)
+            assertFalse(state.walletBalanceError)
+        }
 
     @Test
     fun `valid bid is sent successfully`() =
@@ -128,6 +148,8 @@ class PlaceBidViewModelTest {
             } returns testBid
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("12.5")
             viewModel.placeBid()
 
@@ -140,6 +162,7 @@ class PlaceBidViewModelTest {
             assertFalse(state.isLoading)
             assertTrue(state.isBidSuccessful)
             assertNull(state.errorMessage)
+            assertEquals(100.0, state.walletBalance!!, 0.0)
 
             coVerify(exactly = 1) {
                 placeBidUseCase("auction-1", 12.5)
@@ -151,6 +174,8 @@ class PlaceBidViewModelTest {
         runTest(testDispatcher) {
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("12.0")
             viewModel.placeBid()
 
@@ -174,6 +199,8 @@ class PlaceBidViewModelTest {
         runTest(testDispatcher) {
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("")
             viewModel.placeBid()
 
@@ -198,6 +225,7 @@ class PlaceBidViewModelTest {
                     status = AuctionStatus.FINISHED
                 )
             )
+            advanceUntilIdle()
 
             viewModel.updateBidAmount("20.0")
             viewModel.placeBid()
@@ -216,6 +244,64 @@ class PlaceBidViewModelTest {
         }
 
     @Test
+    fun `bid above wallet balance is rejected`() =
+        runTest(testDispatcher) {
+
+            coEvery {
+                getWalletBalanceUseCase()
+            } returns WalletBalance(amount = 10.0)
+
+            viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
+            viewModel.updateBidAmount("12.5")
+            viewModel.placeBid()
+
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+
+            assertEquals(10.0, state.walletBalance!!, 0.0)
+            assertFalse(state.isBidSuccessful)
+
+            assertEquals(
+                "No tienes saldo suficiente para realizar esta puja.",
+                state.errorMessage
+            )
+
+            coVerify(exactly = 0) {
+                placeBidUseCase(any(), any())
+            }
+        }
+
+    @Test
+    fun `bid equal to wallet balance is allowed`() =
+        runTest(testDispatcher) {
+
+            coEvery {
+                getWalletBalanceUseCase()
+            } returns WalletBalance(amount = 12.5)
+
+            coEvery {
+                placeBidUseCase("auction-1", 12.5)
+            } returns testBid
+
+            viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
+            viewModel.updateBidAmount("12.5")
+            viewModel.placeBid()
+
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isBidSuccessful)
+
+            coVerify(exactly = 1) {
+                placeBidUseCase("auction-1", 12.5)
+            }
+        }
+
+    @Test
     fun `two quick clicks send only one bid`() =
         runTest(testDispatcher) {
 
@@ -224,6 +310,8 @@ class PlaceBidViewModelTest {
             } returns testBid
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("12.5")
 
             viewModel.placeBid()
@@ -249,6 +337,8 @@ class PlaceBidViewModelTest {
             } returns testBid
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("12.5")
             viewModel.placeBid()
 
@@ -284,6 +374,8 @@ class PlaceBidViewModelTest {
             } returns createAuctionDetail()
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("12.5")
             viewModel.placeBid()
 
@@ -318,6 +410,8 @@ class PlaceBidViewModelTest {
             } returns createAuctionDetail()
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("12.5")
             viewModel.placeBid()
 
@@ -341,6 +435,8 @@ class PlaceBidViewModelTest {
             } throws RuntimeException("Connection error")
 
             viewModel.initialize(createAuctionState())
+            advanceUntilIdle()
+
             viewModel.updateBidAmount("12.5")
             viewModel.placeBid()
 
@@ -354,10 +450,21 @@ class PlaceBidViewModelTest {
         }
 
     @Test
-    fun `boosted flag is preserved when initializing a bid`() {
-        viewModel.initialize(createAuctionState().copy(boosted = true))
-        assertTrue(viewModel.uiState.value.boosted)
-        viewModel.initialize(createAuctionState().copy(boosted = false))
-        assertFalse(viewModel.uiState.value.boosted)
-    }
+    fun `boosted flag is preserved when initializing a bid`() =
+        runTest(testDispatcher) {
+
+            viewModel.initialize(
+                createAuctionState().copy(boosted = true)
+            )
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.boosted)
+
+            viewModel.initialize(
+                createAuctionState().copy(boosted = false)
+            )
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.boosted)
+        }
 }
