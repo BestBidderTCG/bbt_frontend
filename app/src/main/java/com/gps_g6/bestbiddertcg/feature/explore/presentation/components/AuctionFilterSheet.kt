@@ -75,7 +75,7 @@ data class AuctionFilterOptions(
     val minPrice: Double = 0.0,
     val maxPrice: Double? = null,
     val condition: CardCondition? = null,
-    val endingWithinDays: Int? = 3
+    val endingWithinDays: Int? = null
 )
 
 /**

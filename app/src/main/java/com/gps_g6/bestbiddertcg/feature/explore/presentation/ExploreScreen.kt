@@ -74,13 +74,9 @@ fun ExploreScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
     val sort by viewModel.sort.collectAsState()
+    val uiFilters by viewModel.uiFilters.collectAsState()
 
-    var searchQuery by remember { mutableStateOf("") }
-    var filterOptions by remember { mutableStateOf(AuctionFilterOptions()) }
     var showFilterSheet by remember { mutableStateOf(false) }
-    var selectedCategory by remember {
-        mutableStateOf<CardCategory?>(null)
-    }
 
     ExploreContent(
         auctions = auctions,
@@ -88,77 +84,26 @@ fun ExploreScreen(
         error = error,
         sort = sort,
         onSortSelected = { viewModel.changeSort(it) },
-        searchQuery = searchQuery,
+        searchQuery = uiFilters.query,
         onSearchQueryChange = { query ->
-            searchQuery = query
-            viewModel.applyFilters(
-                query = query,
-                active = when (filterOptions.status) {
-                    AuctionStatusFilter.ACTIVE -> true
-                    AuctionStatusFilter.UPCOMING -> false
-                    null -> null
-                },
-                endingWithinDays = filterOptions.endingWithinDays,
-                minPrice = filterOptions.minPrice.takeIf { it > 0.0 },
-                maxPrice = filterOptions.maxPrice,
-                condition = filterOptions.condition?.apiValue,
-                collection = null,
-                category = selectedCategory?.apiValue
-            )
+            viewModel.updateUiFilters { it.copy(query = query) }
         },
-        onFiltersClick = {
-            showFilterSheet = true
-        },
-        onClearFilters = {
-            searchQuery = ""
-            filterOptions = AuctionFilterOptions(endingWithinDays = null)
-            selectedCategory = null
-            viewModel.clearFilters()
-        },
-        selectedCategory = selectedCategory,
+        onFiltersClick = { showFilterSheet = true },
+        onClearFilters = viewModel::clearFilters,
+        selectedCategory = uiFilters.category,
         onCategorySelected = { category ->
-            selectedCategory = category
-            viewModel.applyFilters(
-                query = searchQuery,
-                active = when (filterOptions.status) {
-                    AuctionStatusFilter.ACTIVE -> true
-                    AuctionStatusFilter.UPCOMING -> false
-                    null -> null
-                },
-                endingWithinDays = filterOptions.endingWithinDays,
-                minPrice = filterOptions.minPrice.takeIf { it > 0.0 },
-                maxPrice = filterOptions.maxPrice,
-                condition = filterOptions.condition?.apiValue,
-                collection = null,
-                category = category?.apiValue
-            )
+            viewModel.updateUiFilters { it.copy(category = category) }
         },
         onAuctionClick = onAuctionClick
     )
 
     if (showFilterSheet) {
         AuctionFilterSheet(
-            initialFilters = filterOptions,
-            onDismiss = {
-                showFilterSheet = false
-            },
+            initialFilters = uiFilters.options,
+            onDismiss = { showFilterSheet = false },
             onApply = { options ->
-                filterOptions = options
                 showFilterSheet = false
-                viewModel.applyFilters(
-                    query = searchQuery,
-                    active = when (options.status) {
-                        AuctionStatusFilter.ACTIVE -> true
-                        AuctionStatusFilter.UPCOMING -> false
-                        null -> null
-                    },
-                    endingWithinDays = options.endingWithinDays,
-                    minPrice = options.minPrice.takeIf { it > 0.0 },
-                    maxPrice = options.maxPrice,
-                    condition = options.condition?.apiValue,
-                    collection = null,
-                    category = selectedCategory?.apiValue
-                )
+                viewModel.updateUiFilters { it.copy(options = options) }
             }
         )
     }
