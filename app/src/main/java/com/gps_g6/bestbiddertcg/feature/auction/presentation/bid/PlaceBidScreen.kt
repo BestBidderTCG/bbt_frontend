@@ -99,6 +99,7 @@ fun PlaceBidScreen(
                 walletBalance = uiState.walletBalance,
                 isWalletBalanceLoading = uiState.isWalletBalanceLoading,
                 walletBalanceError = uiState.walletBalanceError,
+                hasBids = uiState.hasBids,
                 onBidAmountChange = onBidAmountChange
             )
 
@@ -187,7 +188,7 @@ private fun PlaceBidScreenPreview() {
                 currentBid = 45.00,
                 minimumIncrement = 1.00,
                 remainingTime = "2 h 35 min",
-                bidAmount = "46,00",
+                bidAmount = "45,00",
                 walletBalance = 80.0,
                 isWalletBalanceLoading = false,
                 walletBalanceError = false
