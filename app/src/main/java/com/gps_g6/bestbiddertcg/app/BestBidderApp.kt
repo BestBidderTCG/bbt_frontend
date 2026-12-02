@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -186,50 +187,50 @@ fun BestBidderApp(
         )
     )
 
-    val exploreRevision = invalidations.exploreRevision
-
-    LaunchedEffect(
-        settledPage,
-        overlay,
-        exploreRevision,
-        invalidations
-    ) {
+    LaunchedEffect(settledPage, overlay, invalidations, exploreViewModel) {
         if (
-            settledPage == AppPage.EXPLORE &&
-            overlay == null
+            settledPage != AppPage.EXPLORE ||
+            overlay != null
         ) {
-            val revision = invalidations.pendingExplore()
-                ?: return@LaunchedEffect
-
-            val success = exploreViewModel.loadAuctions().await()
-
-            if (success) {
-                invalidations.confirmExplore(revision)
-            }
+            return@LaunchedEffect
         }
+
+        snapshotFlow { invalidations.exploreRevision }
+            .collect {
+                while (true) {
+                    val revision = invalidations.pendingExplore()
+                        ?: break
+
+                    val success = exploreViewModel.loadAuctions().await()
+
+                    if (!success) break
+
+                    invalidations.confirmExplore(revision)
+                }
+            }
     }
 
-    val favoritesRevision = invalidations.favoritesRevision
-
-    LaunchedEffect(
-        settledPage,
-        overlay,
-        favoritesRevision,
-        invalidations
-    ) {
+    LaunchedEffect(settledPage, overlay, invalidations, favoriteViewModel) {
         if (
-            settledPage == AppPage.FAVORITES &&
-            overlay == null
+            settledPage != AppPage.FAVORITES ||
+            overlay != null
         ) {
-            val revision = invalidations.pendingFavorites()
-                ?: return@LaunchedEffect
-
-            val success = favoriteViewModel.loadAuctions().await()
-
-            if (success) {
-                invalidations.confirmFavorites(revision)
-            }
+            return@LaunchedEffect
         }
+
+        snapshotFlow { invalidations.favoritesRevision }
+            .collect {
+                while (true) {
+                    val revision = invalidations.pendingFavorites()
+                        ?: break
+
+                    val success = favoriteViewModel.loadAuctions().await()
+
+                    if (!success) break
+
+                    invalidations.confirmFavorites(revision)
+                }
+            }
     }
 
     val social by socialViewModel.uiState.collectAsState()
@@ -253,30 +254,34 @@ fun BestBidderApp(
 
     val socialSelected = settledPage == AppPage.SOCIAL
 
-    val socialRevision = invalidations.socialRevision
-
-    LaunchedEffect(
-        settledPage,
-        overlay,
-        socialRevision,
-        invalidations
-    ) {
+    LaunchedEffect(settledPage, overlay, invalidations, socialViewModel) {
         if (
-            settledPage == AppPage.SOCIAL &&
-            overlay == null
+            settledPage != AppPage.SOCIAL ||
+            overlay != null
         ) {
-            val revision = invalidations.pendingSocial()
+            return@LaunchedEffect
+        }
 
-            if (revision != null) {
-                val success = socialViewModel.loadFeed().await()
+        snapshotFlow { invalidations.socialRevision }
+            .collect {
+                val pendingRevision = invalidations.pendingSocial()
 
-                if (success) {
+                if (pendingRevision == null) {
+                    socialViewModel.loadFeedIfIdle()
+                    return@collect
+                }
+
+                while (true) {
+                    val revision = invalidations.pendingSocial()
+                        ?: break
+
+                    val success = socialViewModel.loadFeed().await()
+
+                    if (!success) break
+
                     invalidations.confirmSocial(revision)
                 }
-            } else {
-                socialViewModel.loadFeedIfIdle()
             }
-        }
     }
 
     // Muestra los errores de las acciones sociales.
