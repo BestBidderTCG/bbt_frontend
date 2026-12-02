@@ -188,25 +188,47 @@ fun BestBidderApp(
 
     val exploreRevision = invalidations.exploreRevision
 
-    LaunchedEffect(settledPage, overlay, exploreRevision) {
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        exploreRevision,
+        invalidations
+    ) {
         if (
             settledPage == AppPage.EXPLORE &&
-            overlay == null &&
-            invalidations.consumeExplore()
+            overlay == null
         ) {
-            exploreViewModel.loadAuctions()
+            val revision = invalidations.pendingExplore()
+                ?: return@LaunchedEffect
+
+            val success = exploreViewModel.loadAuctions().await()
+
+            if (success) {
+                invalidations.confirmExplore(revision)
+            }
         }
     }
 
     val favoritesRevision = invalidations.favoritesRevision
 
-    LaunchedEffect(settledPage, overlay, favoritesRevision) {
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        favoritesRevision,
+        invalidations
+    ) {
         if (
             settledPage == AppPage.FAVORITES &&
-            overlay == null &&
-            invalidations.consumeFavorites()
+            overlay == null
         ) {
-            favoriteViewModel.loadAuctions()
+            val revision = invalidations.pendingFavorites()
+                ?: return@LaunchedEffect
+
+            val success = favoriteViewModel.loadAuctions().await()
+
+            if (success) {
+                invalidations.confirmFavorites(revision)
+            }
         }
     }
 
@@ -229,18 +251,28 @@ fun BestBidderApp(
         SnackbarHostState()
     }
 
-    // Solo carga una vez, los datos se reutilizan para disminuir la carga
     val socialSelected = settledPage == AppPage.SOCIAL
 
     val socialRevision = invalidations.socialRevision
 
-    LaunchedEffect(settledPage, overlay, socialRevision) {
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        socialRevision,
+        invalidations
+    ) {
         if (
             settledPage == AppPage.SOCIAL &&
             overlay == null
         ) {
-            if (invalidations.consumeSocial()) {
-                socialViewModel.loadFeed()
+            val revision = invalidations.pendingSocial()
+
+            if (revision != null) {
+                val success = socialViewModel.loadFeed().await()
+
+                if (success) {
+                    invalidations.confirmSocial(revision)
+                }
             } else {
                 socialViewModel.loadFeedIfIdle()
             }

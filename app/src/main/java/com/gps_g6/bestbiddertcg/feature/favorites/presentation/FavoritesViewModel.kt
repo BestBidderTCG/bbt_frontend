@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -23,7 +25,8 @@ class FavoritesViewModel(
     private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase
 ) : ViewModel() {
 
-    private var loadJob: Job? = null
+    private var loadJob: Deferred<Boolean>? = null
+    private var loadRequestId = 0L
 
     // Categoría seleccionada (null = todas).
     private val _selectedCategory = MutableStateFlow<CardCategory?>(null)
@@ -54,25 +57,32 @@ class FavoritesViewModel(
         _selectedCategory.value = category
     }
 
-    fun loadAuctions() {
+    fun loadAuctions(): Deferred<Boolean> {
         loadJob?.cancel()
+        val requestId = ++loadRequestId
 
-        loadJob = viewModelScope.launch {
+        val job = viewModelScope.async {
             _isLoading.value = true
             _error.value = null
 
             try {
-                // getFavorites() guarda la lista en el repositorio; `auctions` la recoge y la filtra.
                 getFavoritesUseCase.invoke()
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 _error.value = "No se han podido cargar las subastas."
+                false
             } finally {
-                _isLoading.value = false
+                if (requestId == loadRequestId) {
+                    _isLoading.value = false
+                }
             }
         }
+
+        loadJob = job
+        return job
     }
 
     // En la pantalla de favoritos todas son favoritas: el corazón quita.

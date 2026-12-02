@@ -49,8 +49,7 @@ class RealtimeInvalidationTracker {
     }
 
     /**
-     * A new SSE connection may follow a period without receiving events.
-     * All relevant sections must be synchronized when needed.
+     * Invalidates every section after an SSE reconnection.
      */
     fun invalidateAll() {
         exploreRevision++
@@ -58,24 +57,33 @@ class RealtimeInvalidationTracker {
         socialRevision++
     }
 
-    fun consumeExplore(): Boolean {
-        if (handledExploreRevision == exploreRevision) return false
+    fun pendingExplore(): Long? =
+        exploreRevision.takeIf { it > handledExploreRevision }
 
-        handledExploreRevision = exploreRevision
-        return true
+    fun pendingFavorites(): Long? =
+        favoritesRevision.takeIf { it > handledFavoritesRevision }
+
+    fun pendingSocial(): Long? =
+        socialRevision.takeIf { it > handledSocialRevision }
+
+    fun confirmExplore(revision: Long) {
+        handledExploreRevision = maxOf(
+            handledExploreRevision,
+            minOf(revision, exploreRevision)
+        )
     }
 
-    fun consumeFavorites(): Boolean {
-        if (handledFavoritesRevision == favoritesRevision) return false
-
-        handledFavoritesRevision = favoritesRevision
-        return true
+    fun confirmFavorites(revision: Long) {
+        handledFavoritesRevision = maxOf(
+            handledFavoritesRevision,
+            minOf(revision, favoritesRevision)
+        )
     }
 
-    fun consumeSocial(): Boolean {
-        if (handledSocialRevision == socialRevision) return false
-
-        handledSocialRevision = socialRevision
-        return true
+    fun confirmSocial(revision: Long) {
+        handledSocialRevision = maxOf(
+            handledSocialRevision,
+            minOf(revision, socialRevision)
+        )
     }
 }

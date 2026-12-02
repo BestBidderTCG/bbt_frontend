@@ -1,16 +1,17 @@
 
 package com.gps_g6.bestbiddertcg.feature.explore.presentation
 
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -36,7 +37,8 @@ class ExploreViewModel(
 
     private var allAuctions: List<AuctionSummary> = emptyList()
     private var filters = ExploreFilters()
-    private var loadJob: Job? = null
+    private var loadJob: Deferred<Boolean>? = null
+    private var loadRequestId = 0L
     private val _auctions = MutableStateFlow<List<AuctionSummary>>(emptyList())
     val auctions: StateFlow<List<AuctionSummary>> = _auctions.asStateFlow()
 
@@ -53,10 +55,11 @@ class ExploreViewModel(
         loadAuctions()
     }
 
-    fun loadAuctions() {
+    fun loadAuctions(): Deferred<Boolean> {
         loadJob?.cancel()
+        val requestId = ++loadRequestId
 
-        loadJob = viewModelScope.launch {
+        val job = viewModelScope.async {
             _isLoading.value = true
             _error.value = null
 
@@ -69,15 +72,24 @@ class ExploreViewModel(
 
                 allAuctions = auctionRepository.getAllAuctions(apiSort)
                 _auctions.value = filterAuctions(allAuctions)
+
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 _error.value = "No se han podido cargar las subastas."
+
+                false
             } finally {
-                _isLoading.value = false
+                if (requestId == loadRequestId) {
+                    _isLoading.value = false
+                }
             }
         }
+
+        loadJob = job
+        return job
     }
 
     fun changeSort(newSort: AuctionSort) {
