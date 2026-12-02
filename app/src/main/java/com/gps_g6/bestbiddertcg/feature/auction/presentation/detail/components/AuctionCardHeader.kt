@@ -46,6 +46,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.Surface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostIndicator
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
@@ -195,6 +196,8 @@ fun AuctionCardHeader(
                     }
                 }
             }
+
+            if (uiState.boosted) AuctionBoostIndicator()
 
             Text(
                 text = stringResource(R.string.category_string),

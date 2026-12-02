@@ -1,5 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.favorites.presentation
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
@@ -43,6 +45,8 @@ class FavouritesViewModel(
     val notificationModes: StateFlow<Map<String, NotificationMode>> =
         manageFavoriteAuctionUseCase.notificationModes
 
+    private var loadJob: Job? = null
+
     init {
         loadAuctions()
     }
@@ -51,8 +55,13 @@ class FavouritesViewModel(
         _selectedCategory.value = category
     }
 
+    fun loadAuctionsIfIdle() {
+        if (loadJob?.isActive != true) loadAuctions()
+    }
+
     fun loadAuctions() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
 
@@ -65,7 +74,7 @@ class FavouritesViewModel(
                 e.printStackTrace()
                 _error.value = "No se han podido cargar las subastas."
             } finally {
-                _isLoading.value = false
+                if (isActive) _isLoading.value = false
             }
         }
     }

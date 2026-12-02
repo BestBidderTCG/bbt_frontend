@@ -11,7 +11,8 @@ data class AuctionUiModel(
     val imageUrl: String? = null,
     val auctionId: String = id,
     val priceLabel: String? = null,
-    val bidOutcome: BidOutcome? = null
+    val bidOutcome: BidOutcome? = null,
+    val boosted: Boolean = false
 )
 
 /** Resultado puja independiente del estado de su subasta PARA Q SEA TO DO BONITO. */

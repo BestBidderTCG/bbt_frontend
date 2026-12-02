@@ -1,5 +1,8 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail
 
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetBoostBalanceUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.BoostAuctionUseCase
+import retrofit2.HttpException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
@@ -26,14 +29,98 @@ class AuctionDetailViewModel(
     private val manageFavoriteAuctionUseCase: ManageFavoriteAuctionUseCase,
     private val profileManager: ProfileManager,
     private val getAuctionBidHistoryUseCase: GetAuctionBidHistoryUseCase,
+    private val getBoostBalanceUseCase: GetBoostBalanceUseCase,
+    private val boostAuctionUseCase: BoostAuctionUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuctionDetailUiState(isLoading = true))
     val uiState: StateFlow<AuctionDetailUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var balanceJob: Job? = null
+
+    private val _boostDialog = MutableStateFlow<BoostAuctionUiState?>(null)
+    val boostDialog: StateFlow<BoostAuctionUiState?> = _boostDialog.asStateFlow()
+
+    private val _boostCompleted = MutableStateFlow(false)
+    val boostCompleted: StateFlow<Boolean> = _boostCompleted.asStateFlow()
+
+    fun onBoostCompletedHandled() { _boostCompleted.value = false }
+
+    fun openBoostDialog() {
+        val auction = _uiState.value
+        if (!auction.canBoost || auction.auctionId.isBlank() || _boostDialog.value != null) return
+        _boostDialog.value = BoostAuctionUiState()
+        balanceJob = viewModelScope.launch {
+            try {
+                val balance = getBoostBalanceUseCase()
+                require(balance.isFinite() && balance >= 0.0)
+                _boostDialog.value = BoostAuctionUiState(balance = balance, isLoading = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _boostDialog.value = BoostAuctionUiState(isLoading = false,
+                    errorMessage = "No se ha podido consultar el saldo. Vuelve a intentarlo.")
+            }
+        }
+    }
+
+    fun dismissBoostDialog() {
+        if (_boostDialog.value?.isSubmitting == true) return
+        balanceJob?.cancel()
+        _boostDialog.value = null
+    }
+
+    fun confirmBoost() {
+        val auction = _uiState.value
+        val dialog = _boostDialog.value ?: return
+        if (!auction.canBoost || auction.auctionId.isBlank() || !dialog.canConfirm) return
+        _boostDialog.value = dialog.copy(isSubmitting = true)
+        viewModelScope.launch {
+            try {
+                boostAuctionUseCase(auction.auctionId)
+                _uiState.update { it.copy(boosted = true) }
+                _boostDialog.value = null
+                _boostCompleted.value = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val code = (e as? HttpException)?.code()
+                var confirmedBoosted = false
+                if (code != 409) {
+                    val latest = try {
+                        getAuctionDetailUseCase(auction.auctionId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (ignored: Exception) {
+                        null
+                    }
+                    if (latest != null) {
+                        _uiState.value = latest.toUiState(
+                            currentUserId = auction.currentUserId,
+                            history = auction.bidHistory.takeUnless { auction.bidHistoryError }
+                        )
+                        confirmedBoosted = latest.boosted
+                        if (confirmedBoosted) _boostCompleted.value = true
+                    }
+                }
+                _boostDialog.value = dialog.copy(
+                    balance = null,
+                    isSubmitting = false,
+                    errorMessage = when {
+                        confirmedBoosted -> "La subasta ya aparece potenciada. No se ha reenviado la operación."
+                        code == 409 -> "No tienes saldo suficiente para potenciar esta subasta."
+                        code == 400 -> "La subasta ya no se puede potenciar. Comprueba su estado."
+                        else -> "No se ha podido confirmar la potenciación. Consulta el estado de la subasta antes de volver a intentarlo."
+                    }
+                )
+            }
+        }
+    }
 
     fun loadAuction(auctionId: String) {
+        if (_boostDialog.value?.isSubmitting == true) return
+        dismissBoostDialog()
         loadJob?.cancel()
         if (auctionId.isBlank()) {
             _uiState.update {
@@ -45,11 +132,8 @@ class AuctionDetailViewModel(
             return
         }
 
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         loadJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(isLoading = true, errorMessage = null)
-            }
-
             try {
                 val detail = getAuctionDetailUseCase(auctionId)
                 val currentProfile = try {
@@ -173,7 +257,8 @@ class AuctionDetailViewModel(
             finishedAt = formatDate(endInstant),
             currentUserId = currentUserId,
             bidHistory = history.orEmpty(),
-            bidHistoryError = historyError
+            bidHistoryError = historyError,
+            boosted = boosted
         )
     }
 

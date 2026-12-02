@@ -1,5 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.auction.data.remote
 
+import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.BoostBalanceDto
+import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.BoostAuctionResponseDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.AuctionDetailDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.AuctionResponseDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.AuctionSummaryDto
@@ -61,6 +63,14 @@ interface AuctionApi {
         @Path("notificationMode") notificationMode: String
     )
 
+
+    // Consultar el saldo disponible para confirmar la potenciación.
+    @GET("api/wallet/balance")
+    suspend fun getBoostBalance(): BoostBalanceDto
+
+    // Potenciar una subasta propia.
+    @POST("api/auction/{id}/boost")
+    suspend fun boostAuction(@Path("id") auctionId: String): BoostAuctionResponseDto
 
     // Realizar una puja en una subasta.
     @POST("api/bid/{auctionId}")

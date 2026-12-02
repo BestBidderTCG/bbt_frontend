@@ -16,6 +16,21 @@ class SocialViewModel(private val repository: SocialRepository) : ViewModel() {
     private var feedJob: Job? = null
     private var collectorJob: Job? = null
 
+    fun markAuctionBoosted(auctionId: String) {
+        _uiState.update { current ->
+            val collector = current.collector
+            current.copy(
+                feed = current.feed.copy(auctions = current.feed.auctions.map {
+                    if (it.auctionId == auctionId) it.copy(boosted = true) else it
+                }),
+                collector = collector?.copy(
+                    auctions = collector.auctions.map { if (it.auctionId == auctionId) it.copy(boosted = true) else it },
+                    bids = collector.bids.map { if (it.auctionId == auctionId) it.copy(boosted = true) else it }
+                )
+            )
+        }
+    }
+
     fun loadFeedIfIdle() {
         if (feedJob?.isActive == true) return
         loadFeed()

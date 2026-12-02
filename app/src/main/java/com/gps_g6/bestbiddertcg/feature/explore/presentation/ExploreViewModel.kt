@@ -1,6 +1,8 @@
 
 package com.gps_g6.bestbiddertcg.feature.explore.presentation
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,23 +49,34 @@ class ExploreViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
         loadAuctions()
     }
 
+    fun markAuctionBoosted(auctionId: String) {
+        allAuctions = allAuctions.map { if (it.id == auctionId) it.copy(boosted = true) else it }
+        _auctions.value = filterAuctions(allAuctions)
+    }
+
+    fun onAuctionBoosted(auctionId: String) {
+        markAuctionBoosted(auctionId)
+        loadAuctions()
+    }
+
+    fun loadAuctionsIfIdle() {
+        if (loadJob?.isActive != true) loadAuctions()
+    }
+
     fun loadAuctions() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
 
             try {
-                val apiSort = if (_sort.value == AuctionSort.POPULAR) {
-                    AuctionSort.ENDING_SOON
-                } else {
-                    _sort.value
-                }
-
-                allAuctions = auctionRepository.getAllAuctions(apiSort)
+                allAuctions = auctionRepository.getAllAuctions(_sort.value)
                 _auctions.value = filterAuctions(allAuctions)
             } catch (e: CancellationException) {
                 throw e
@@ -71,7 +84,7 @@ class ExploreViewModel(
                 e.printStackTrace()
                 _error.value = "No se han podido cargar las subastas."
             } finally {
-                _isLoading.value = false
+                if (isActive) _isLoading.value = false
             }
         }
     }

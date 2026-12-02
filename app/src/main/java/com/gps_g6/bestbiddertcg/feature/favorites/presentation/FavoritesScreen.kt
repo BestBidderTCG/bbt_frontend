@@ -279,6 +279,7 @@ private fun FavouriteContent(
                                 cardName = auction.cardName,
                                 cardImage = auction.cardImage,
                                 currentBid = auction.currentBid,
+                                boosted = auction.boosted,
                                 remainingTime = formatRemainingDays(auction.remainingDays),
                                 onClick = { onAuctionClick(auction) },
                                 bellIconRes = when (mode) {

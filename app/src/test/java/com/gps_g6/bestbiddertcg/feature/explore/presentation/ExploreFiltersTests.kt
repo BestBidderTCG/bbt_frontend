@@ -246,7 +246,7 @@ class ExploreFiltersTest {
         )
 
         coEvery {
-            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+            repository.getAllAuctions(AuctionSort.POPULAR)
         } returns auctions
 
         viewModel = ExploreViewModel(repository)

@@ -1,6 +1,8 @@
 
 package com.gps_g6.bestbiddertcg.feature.auction.data
 
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetBoostBalanceUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.BoostAuctionUseCase
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.AuctionApi
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
@@ -47,6 +49,9 @@ object AuctionModule {
 
     val getMyAuctionsUseCase by lazy { GetMyAuctionsUseCase(auctionRepository) }
     val getMyBidsUseCase by lazy { GetMyBidsUseCase(auctionRepository) }
+
+    val getBoostBalanceUseCase by lazy { GetBoostBalanceUseCase(auctionRepository) }
+    val boostAuctionUseCase by lazy { BoostAuctionUseCase(auctionRepository) }
 
     // Crea el caso de uso para realizar pujas.
     val placeBidUseCase: PlaceBidUseCase by lazy {

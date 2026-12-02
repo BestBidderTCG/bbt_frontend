@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.app
 
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.BoostAuctionDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -205,6 +206,20 @@ fun BestBidderApp(
         }
     }
 
+    // Al llegar al listado recupera los cambios de otros coleccionistas.
+    var previousListPage by remember { mutableStateOf(pagerState.settledPage) }
+    LaunchedEffect(pagerState.settledPage) {
+        val page = pagerState.settledPage
+        if (page != previousListPage) {
+            previousListPage = page
+            when (AppPage.entries[page]) {
+                AppPage.EXPLORE -> exploreViewModel.loadAuctionsIfIdle()
+                AppPage.FAVORITES -> favouriteViewModel.loadAuctionsIfIdle()
+                else -> Unit
+            }
+        }
+    }
+
     // Muestra los errores de las acciones sociales.
     LaunchedEffect(social.actionError) {
         social.actionError?.let {
@@ -403,11 +418,30 @@ fun BestBidderApp(
                                     getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase,
                                     manageFavoriteAuctionUseCase = AuctionModule.manageFavoriteAuctionUseCase,
                                     profileManager = ProfileModule.profileManager,
-                                    getAuctionBidHistoryUseCase = AuctionModule.getAuctionBidHistoryUseCase
+                                    getAuctionBidHistoryUseCase = AuctionModule.getAuctionBidHistoryUseCase,
+                                    getBoostBalanceUseCase = AuctionModule.getBoostBalanceUseCase,
+                                    boostAuctionUseCase = AuctionModule.boostAuctionUseCase
                                 )
                             )
 
                             val detailUiState by detailViewModel.uiState.collectAsState()
+                            val boostDialog by detailViewModel.boostDialog.collectAsState()
+                            val boostCompleted by detailViewModel.boostCompleted.collectAsState()
+
+                            LaunchedEffect(detailUiState.auctionId, detailUiState.boosted) {
+                                if (detailUiState.auctionId == auctionId && detailUiState.boosted) {
+                                    exploreViewModel.markAuctionBoosted(auctionId)
+                                    socialViewModel.markAuctionBoosted(auctionId)
+                                }
+                            }
+
+                            LaunchedEffect(boostCompleted) {
+                                if (boostCompleted) {
+                                    exploreViewModel.onAuctionBoosted(auctionId)
+                                    socialViewModel.markAuctionBoosted(auctionId)
+                                    detailViewModel.onBoostCompletedHandled()
+                                }
+                            }
 
                             LaunchedEffect(auctionId) {
                                 detailViewModel.loadAuction(auctionId)
@@ -516,8 +550,19 @@ fun BestBidderApp(
                                     onHistoryClick = { showingHistory = true },
                                     onSellerClick = sellerClick,
                                     onBidderClick = bidderClick,
-                                    onRetryHistory = { detailViewModel.loadAuction(auctionId) }
+                                    onRetryHistory = { detailViewModel.loadAuction(auctionId) },
+                                    onBoostClick = detailViewModel::openBoostDialog
                                 )
+                                boostDialog?.let { dialog ->
+                                    BoostAuctionDialog(
+                                        balance = dialog.balance,
+                                        onConfirm = detailViewModel::confirmBoost,
+                                        onDismiss = detailViewModel::dismissBoostDialog,
+                                        isLoading = dialog.isLoading,
+                                        isSubmitting = dialog.isSubmitting,
+                                        errorMessage = dialog.errorMessage
+                                    )
+                                }
                             }
                         }
 

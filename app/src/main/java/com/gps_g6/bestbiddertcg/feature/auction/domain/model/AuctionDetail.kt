@@ -23,5 +23,6 @@ data class AuctionDetail(
     val creatorId: String?,
     val creatorUsername: String?,
     val creatorAvatarNum: Int?,
-    val isFavorite: Boolean
+    val isFavorite: Boolean,
+    val boosted: Boolean = false
 )

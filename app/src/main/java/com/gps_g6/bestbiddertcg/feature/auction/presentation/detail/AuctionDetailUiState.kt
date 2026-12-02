@@ -45,8 +45,13 @@ data class AuctionDetailUiState(
     val finishedAt: String = "",
     val currentUserId: String? = null,
     val bidHistory: List<BidHistoryItem> = emptyList(),
-    val bidHistoryError: Boolean = false
+    val bidHistoryError: Boolean = false,
+    val boosted: Boolean = false
 ) {
+    val canBoost: Boolean get() = isOwner && !boosted &&
+            (status == AuctionStatus.ACTIVE || status == AuctionStatus.UPCOMING) &&
+            !isLoading && errorMessage == null
+
     val hasBids: Boolean get() = bidCount > 0
 
     val canViewHistory: Boolean get() = status != AuctionStatus.UPCOMING &&

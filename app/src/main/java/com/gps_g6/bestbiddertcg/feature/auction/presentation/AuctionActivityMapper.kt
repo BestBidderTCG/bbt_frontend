@@ -48,5 +48,5 @@ fun AuctionActivity.toActivityUi(): AuctionUiModel {
             isBid -> "Importe de la puja"
             status == AuctionStatus.FINISHED && winner == null -> "Precio inicial"
             else -> null
-        }, bidOutcome = bidOutcome)
+        }, bidOutcome = bidOutcome, boosted = boosted)
 }

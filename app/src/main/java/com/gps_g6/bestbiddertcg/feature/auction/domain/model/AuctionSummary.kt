@@ -14,5 +14,6 @@ data class AuctionSummary(
     val cardCategory: CardCategory?,
     val cardCollection: CardCollection?,
     val cardNumber: Int?,
-    val status: AuctionStatus
+    val status: AuctionStatus,
+    val boosted: Boolean = false
 )

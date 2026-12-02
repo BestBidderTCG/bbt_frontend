@@ -30,6 +30,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.BidOutcome
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostIndicator
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionStatusBadge
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionDetail
 
@@ -80,7 +81,13 @@ fun AuctionCard(
                         modifier = Modifier.weight(1f)
                     )
 
-                    AuctionStatusBadge(auction.status, pill = bidOutcome != null)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.s)
+                    ) {
+                        if (auction.boosted) AuctionBoostIndicator(labelRes = null)
+                        AuctionStatusBadge(auction.status, pill = bidOutcome != null)
+                    }
                 }
 
                 if (bidOutcome != null) {

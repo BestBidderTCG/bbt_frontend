@@ -23,5 +23,6 @@ data class CollectorBidDto(
     val amount: Double,
     val status: String,
     @SerialName("iamWinning")
-    val iAmWinning: Boolean? = null
+    val iAmWinning: Boolean? = null,
+    val boosted: Boolean = false
 )
