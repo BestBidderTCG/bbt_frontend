@@ -637,7 +637,8 @@ fun BestBidderApp(
                                     onSellerClick = sellerClick,
                                     onBidderClick = bidderClick,
                                     onRetryHistory = { detailViewModel.loadAuction(auctionId) },
-                                    onBoostClick = detailViewModel::openBoostDialog
+                                    onBoostClick = detailViewModel::openBoostDialog,
+                                    onCountdownFinished = detailViewModel::onCountdownFinished
                                 )
                                 boostDialog?.let { dialog ->
                                     BoostAuctionDialog(

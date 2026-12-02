@@ -38,6 +38,7 @@ class AuctionDetailViewModel(
 
     private var loadJob: Job? = null
     private var balanceJob: Job? = null
+    private var currentDetail: AuctionDetail? = null
 
     private val _boostDialog = MutableStateFlow<BoostAuctionUiState?>(null)
     val boostDialog: StateFlow<BoostAuctionUiState?> = _boostDialog.asStateFlow()
@@ -118,7 +119,35 @@ class AuctionDetailViewModel(
         }
     }
 
-    fun loadAuction(auctionId: String) {
+    fun loadAuction(auctionId: String) = fetchAuction(auctionId, silent = false)
+
+    /**
+     * Se llama cuando el contador llega a 0: la subasta pasa de próxima a activa
+     * (o de activa a finalizada). Se refleja al instante y se sincroniza con el backend
+     * sin mostrar el indicador de carga.
+     */
+    fun onCountdownFinished() {
+        val current = _uiState.value
+        val detail = currentDetail ?: return
+        if (current.isLoading || current.errorMessage != null) return
+
+        val next = when (current.status) {
+            AuctionStatus.UPCOMING -> AuctionStatus.ACTIVE
+            AuctionStatus.ACTIVE -> AuctionStatus.FINISHED
+            else -> return
+        }
+        val target = if (next == AuctionStatus.ACTIVE) detail.endsAt else 0L
+        _uiState.update {
+            it.copy(
+                status = next,
+                countdownTargetMillis = target,
+                remainingTime = if (target > 0) formatCountdown(target - System.currentTimeMillis()) else it.remainingTime
+            )
+        }
+        fetchAuction(current.auctionId, silent = true, staleStatus = current.status)
+    }
+
+    private fun fetchAuction(auctionId: String, silent: Boolean, staleStatus: AuctionStatus? = null) {
         if (_boostDialog.value?.isSubmitting == true) return
         dismissBoostDialog()
         loadJob?.cancel()
@@ -132,10 +161,12 @@ class AuctionDetailViewModel(
             return
         }
 
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        if (!silent) _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         loadJob = viewModelScope.launch {
             try {
                 val detail = getAuctionDetailUseCase(auctionId)
+                // Si el reloj del servidor va ligeramente por detrás, conservamos la transición local.
+                if (staleStatus != null && detail.status == staleStatus) return@launch
                 val currentProfile = try {
                     profileManager.loadProfile()
                 } catch (exception: CancellationException) {
@@ -163,6 +194,7 @@ class AuctionDetailViewModel(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
+                if (silent) return@launch
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -251,11 +283,15 @@ class AuctionDetailViewModel(
         val isUpcoming = status == AuctionStatus.UPCOMING
         val isOwner = isOwnedBy(currentUserId)
 
-        val remainingTime = if (isUpcoming) {
-            formatDuration(startInstant.toEpochMilli() - now.toEpochMilli())
-        } else {
-            formatDuration(endInstant.toEpochMilli() - now.toEpochMilli())
+        currentDetail = this
+        val countdownTarget = when (status) {
+            AuctionStatus.UPCOMING -> startedAt
+            AuctionStatus.ACTIVE -> endsAt
+            else -> 0L
         }
+        val remainingTime = formatCountdown(
+            if (isUpcoming) startedAt - now.toEpochMilli() else endsAt - now.toEpochMilli()
+        )
 
         val historyError = status != AuctionStatus.UPCOMING && (
                 history == null || (!isOwner && currentUserId == null) || history.size.toLong() != bidCount ||
@@ -279,6 +315,7 @@ class AuctionDetailViewModel(
             startingPrice = minPrize,
             bidCount = bidCount.toInt(),
             remainingTime = remainingTime,
+            countdownTargetMillis = countdownTarget,
             cardCondition = cardState,
             minimumIncrement = increment,
             publishedAt = formatDate(startInstant),
@@ -307,13 +344,13 @@ class AuctionDetailViewModel(
         return formatter.format(instant)
     }
 
-    private fun formatDuration(milliseconds: Long): String {
+    private fun formatCountdown(milliseconds: Long): String {
         if (milliseconds <= 0) return "00:00:00"
 
         val totalSeconds = milliseconds / 1000
-        val days = totalSeconds / 86400
-        val hours = (totalSeconds % 86400) / 3600
-        val minutes = (totalSeconds % 3600) / 60
+        val days = totalSeconds / 86_400
+        val hours = (totalSeconds % 86_400) / 3_600
+        val minutes = (totalSeconds % 3_600) / 60
         val seconds = totalSeconds % 60
 
         return if (days > 0) {

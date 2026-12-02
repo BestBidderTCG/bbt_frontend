@@ -54,13 +54,13 @@ fun AuctionDetailScreen(
     onEditClick: () -> Unit,
     onBidClick: () -> Unit,
     onHistoryClick: () -> Unit,
-    // Sin valor por defecto: así el compilador obliga a conectarlo con el ViewModel.
     onNotificationModeChange: (NotificationMode) -> Unit,
     modifier: Modifier = Modifier,
     onSellerClick: (() -> Unit)? = null,
     onBidderClick: (BidHistoryItem) -> Unit = {},
     onRetryHistory: () -> Unit = {},
-    onBoostClick: (() -> Unit)? = null
+    onBoostClick: (() -> Unit)? = null,
+    onCountdownFinished: () -> Unit = {}
 ) {
     // Controla si el cuadro de notificaciones está abierto.
     var showNotificationDialog by remember { mutableStateOf(false) }
@@ -149,6 +149,7 @@ fun AuctionDetailScreen(
                         onBidderClick = onBidderClick,
                         onRetryHistory = onRetryHistory,
                         onBoostClick = onBoostClick,
+                        onCountdownFinished = onCountdownFinished,
                         modifier = Modifier.padding(horizontal = AppSpacing.l)
                     )
 

@@ -27,6 +27,7 @@ data class AuctionDetailUiState(
     val startingPrice: Double = 0.0,
     val bidCount: Int = 0,
     val remainingTime: String = "",
+    val countdownTargetMillis: Long = 0L,
 
     val cardCondition: CardCondition = CardCondition.NEW,
     val minimumIncrement: Double = 0.0,

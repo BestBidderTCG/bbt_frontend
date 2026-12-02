@@ -41,6 +41,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components.BidLeadingSection
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.rememberCountdownText
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostSection
 
@@ -52,8 +53,14 @@ fun AuctionBidSection(
     modifier: Modifier = Modifier,
     onBidderClick: (BidHistoryItem) -> Unit = {},
     onRetryHistory: () -> Unit = {},
-    onBoostClick: (() -> Unit)? = null
+    onBoostClick: (() -> Unit)? = null,
+    onCountdownFinished: () -> Unit = {}
 ) {
+    val remainingTime = rememberCountdownText(
+        targetMillis = uiState.countdownTargetMillis,
+        fallback = uiState.remainingTime,
+        onFinished = onCountdownFinished
+    )
     val isActive = uiState.status == AuctionStatus.ACTIVE
     val isUpcoming = uiState.status == AuctionStatus.UPCOMING
     val isFinished = uiState.status == AuctionStatus.FINISHED
@@ -134,7 +141,7 @@ fun AuctionBidSection(
                         )
 
                         Text(
-                            text = uiState.remainingTime,
+                            text = remainingTime,
                             color = TextPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
