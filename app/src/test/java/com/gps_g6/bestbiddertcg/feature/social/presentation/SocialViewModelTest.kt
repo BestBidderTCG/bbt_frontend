@@ -119,4 +119,45 @@ class SocialViewModelTest {
         assertNull(viewModel.uiState.value.error)
         coVerify(exactly = 2) { repository.getFeed() }
     }
+
+    @Test
+    fun `successful feed refresh returns true`() = runTest(dispatcher) {
+        coEvery {
+            repository.getFeed()
+        } returns SocialFeed()
+
+        val viewModel = SocialViewModel(repository)
+
+        val result = viewModel.loadFeed()
+        advanceUntilIdle()
+
+        assertTrue(result.await())
+        assertFalse(viewModel.uiState.value.loading)
+        assertNull(viewModel.uiState.value.error)
+
+        coVerify(exactly = 1) {
+            repository.getFeed()
+        }
+    }
+
+    @Test
+    fun `failed feed refresh returns false`() = runTest(dispatcher) {
+        coEvery {
+            repository.getFeed()
+        } throws IOException("Network error")
+
+        val viewModel = SocialViewModel(repository)
+
+        val result = viewModel.loadFeed()
+        advanceUntilIdle()
+
+        assertFalse(result.await())
+        assertFalse(viewModel.uiState.value.loading)
+        assertNotNull(viewModel.uiState.value.error)
+
+        coVerify(exactly = 1) {
+            repository.getFeed()
+        }
+    }
+
 }

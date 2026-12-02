@@ -250,4 +250,47 @@ class ExploreViewModelTest {
         assertEquals(listOf(pokemon), viewModel.auctions.value)
         coVerify(exactly = 1) { repository.getAllAuctions(AuctionSort.PRICE_ASC) }
     }
+
+    @Test
+    fun `successful refresh returns true`() = runTest(testDispatcher) {
+        coEvery {
+            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+        } returns emptyList()
+
+        val vm = ExploreViewModel(repository)
+        advanceUntilIdle()
+
+        val result = vm.loadAuctions()
+        advanceUntilIdle()
+
+        assertTrue(result.await())
+        assertFalse(vm.isLoading.value)
+        assertNull(vm.error.value)
+
+        coVerify(exactly = 2) {
+            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+        }
+    }
+
+    @Test
+    fun `failed refresh returns false`() = runTest(testDispatcher) {
+        coEvery {
+            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+        } returns emptyList()
+
+        val vm = ExploreViewModel(repository)
+        advanceUntilIdle()
+
+        coEvery {
+            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+        } throws java.io.IOException("Network error")
+
+        val result = vm.loadAuctions()
+        advanceUntilIdle()
+
+        assertFalse(result.await())
+        assertFalse(vm.isLoading.value)
+        assertNotNull(vm.error.value)
+    }
+
 }
