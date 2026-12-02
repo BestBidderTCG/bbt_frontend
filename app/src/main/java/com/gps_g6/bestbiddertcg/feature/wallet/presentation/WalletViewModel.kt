@@ -17,6 +17,7 @@ import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.TopUpWalletUseCase
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.UpdatePaymentCardUseCase
 import com.gps_g6.bestbiddertcg.feature.wallet.presentation.model.WalletMovementGroupUiModel
 import com.gps_g6.bestbiddertcg.feature.wallet.presentation.model.WalletMovementUiModel
+import com.gps_g6.bestbiddertcg.feature.wallet.session.WalletBalanceManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,7 @@ class WalletViewModel(
     private val topUpWalletUseCase: TopUpWalletUseCase,
     private val getPaymentCardUseCase: GetPaymentCardUseCase,
     private val registerPaymentCardUseCase: RegisterPaymentCardUseCase,
+    private val balanceManager: WalletBalanceManager,
     private val updatePaymentCardUseCase: UpdatePaymentCardUseCase,
     private val deletePaymentCardUseCase: DeletePaymentCardUseCase
 ) : ViewModel() {
@@ -68,6 +70,7 @@ class WalletViewModel(
 
     private suspend fun refreshWalletData() {
         val balance = getWalletBalanceUseCase()
+        balanceManager.update(balance.amount)
         val heldBalance = getHeldBalanceUseCase()
         val transactions = getWalletTransactionsUseCase()
         val paymentCard = getPaymentCardUseCase()

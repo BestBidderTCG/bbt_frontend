@@ -15,6 +15,7 @@ import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.PaymentCardInput
 import com.gps_g6.bestbiddertcg.feature.wallet.presentation.components.WalletAddBalanceBottomSheet
 import com.gps_g6.bestbiddertcg.feature.wallet.presentation.components.WalletDeleteCardDialog
+
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -54,6 +55,8 @@ fun WalletRoute(
                         WalletModule.getWalletTransactionsUseCase,
                     topUpWalletUseCase =
                         WalletModule.topUpWalletUseCase,
+                    balanceManager =
+                        WalletModule.balanceManager,
                     getPaymentCardUseCase =
                         WalletModule.getPaymentCardUseCase,
                     registerPaymentCardUseCase =

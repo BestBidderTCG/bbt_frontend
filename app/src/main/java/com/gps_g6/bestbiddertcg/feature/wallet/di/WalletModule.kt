@@ -13,6 +13,7 @@ import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.GetWalletTransacti
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.RegisterPaymentCardUseCase
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.TopUpWalletUseCase
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.UpdatePaymentCardUseCase
+import com.gps_g6.bestbiddertcg.feature.wallet.session.WalletBalanceManager
 
 object WalletModule {
 
@@ -29,6 +30,10 @@ object WalletModule {
             walletApi = walletApi,
             paymentCardApi = paymentCardApi
         )
+    }
+
+    val balanceManager: WalletBalanceManager by lazy {
+        WalletBalanceManager(walletRepository)
     }
 
     val getWalletBalanceUseCase by lazy {

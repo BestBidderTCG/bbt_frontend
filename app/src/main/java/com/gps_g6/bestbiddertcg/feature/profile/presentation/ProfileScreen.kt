@@ -31,7 +31,8 @@ fun ProfileScreen(
     onCardClick: (CollectionCardUiModel) -> Unit = {},
     onAuctionClick: (AuctionUiModel) -> Unit = {},
     onRetryCardsClick: () -> Unit = {},
-    onWalletClick: () -> Unit = {}
+    onWalletClick: () -> Unit = {},
+    walletBalance: String? = null
 ) {
     var selectedTab by rememberSaveable {
         mutableStateOf(initialTab)
@@ -92,6 +93,7 @@ fun ProfileScreen(
         }
 
         ProfileWalletCard(
+            balance = walletBalance,
             onClick = onWalletClick,
             modifier = Modifier.padding(
                 horizontal = AppSpacing.l,

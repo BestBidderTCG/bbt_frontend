@@ -3,6 +3,7 @@ package com.gps_g6.bestbiddertcg.feature.profile.session
 import com.gps_g6.bestbiddertcg.core.auth.SessionManager
 import com.gps_g6.bestbiddertcg.core.auth.SessionTokens
 import com.gps_g6.bestbiddertcg.core.auth.TokenStorage
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.AccountDeletionCheck
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.AccountDeletionStatus
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.Profile
@@ -62,6 +63,16 @@ class ProfileManagerTest {
             )
 
             return currentProfile
+        }
+
+        override suspend fun getPreferences(): Set<CardCategory> {
+            return emptySet()
+        }
+
+        override suspend fun updatePreferences(
+            preferences: Set<CardCategory>
+        ): Set<CardCategory> {
+            return preferences
         }
 
         override suspend fun checkAccountDeletion(): AccountDeletionCheck {

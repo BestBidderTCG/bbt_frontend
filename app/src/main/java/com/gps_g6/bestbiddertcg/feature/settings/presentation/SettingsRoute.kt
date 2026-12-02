@@ -19,6 +19,7 @@ import com.gps_g6.bestbiddertcg.feature.auth.data.AuthRepositoryImpl
 import com.gps_g6.bestbiddertcg.feature.auth.data.remote.AuthApi
 import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.LogoutUseCase
 import com.gps_g6.bestbiddertcg.feature.auth.presentation.LogoutViewModel
+import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 
 @Composable
@@ -76,6 +77,7 @@ fun SettingsRoute(
     LaunchedEffect(logoutState.isLoggedOut) {
         if (logoutState.isLoggedOut) {
             ProfileModule.profileManager.clearProfile()
+            WalletModule.balanceManager.clear()
             onLogoutSuccess()
         }
     }

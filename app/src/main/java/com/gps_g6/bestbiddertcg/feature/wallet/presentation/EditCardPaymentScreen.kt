@@ -14,10 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.R
+import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 
 @Composable
@@ -45,46 +47,32 @@ fun EditCardPaymentScreen(
     }
 
     var expirationDate by remember(initialExpirationDate) {
-        mutableStateOf(initialExpirationDate)
+        mutableStateOf(
+            initialExpirationDate.filter { it.isDigit() }.take(4)
+        )
     }
 
     var cvv by remember {
         mutableStateOf("")
     }
 
-    val formattedCardNumber = cardNumber
-        .chunked(4)
-        .joinToString(" ")
+    val formattedExpirationDate = if (expirationDate.length > 2) {
+        "${expirationDate.take(2)}/${expirationDate.drop(2)}"
+    } else {
+        expirationDate
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Background)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Surface)
-                .padding(horizontal = AppSpacing.s, vertical = AppSpacing.m),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onBackClick,
-                enabled = !isLoading
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.common_back),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.edit_card_title),
-                style = AppTypography.titleMedium,
-                color = TextPrimary
-            )
-        }
+        AppTopBar(
+            title = stringResource(R.string.edit_card_title),
+            navigationIcon = R.drawable.ic_arrow_back,
+            navigationDescription = stringResource(R.string.common_back),
+            onNavigationClick = { if (!isLoading) onBackClick() }
+        )
 
         Column(
             modifier = Modifier
@@ -139,9 +127,10 @@ fun EditCardPaymentScreen(
 
                     CardPaymentField(
                         label = stringResource(R.string.add_card_number),
-                        value = formattedCardNumber,
-                        placeholder = "0000 0000 0000 0000",
+                        value = cardNumber,
+                        placeholder = "•••• •••• •••• $lastFourDigits",
                         keyboardType = KeyboardType.Number,
+                        visualTransformation = CardNumberTransformation(),
                         onValueChange = { value ->
                             cardNumber = value.filter { it.isDigit() }.take(16)
                         }
@@ -165,13 +154,9 @@ fun EditCardPaymentScreen(
                                 value = expirationDate,
                                 placeholder = "MM/AA",
                                 keyboardType = KeyboardType.Number,
+                                visualTransformation = ExpiryTransformation(),
                                 onValueChange = { value ->
-                                    val digits = value.filter { it.isDigit() }.take(4)
-                                    expirationDate = if (digits.length > 2) {
-                                        "${digits.take(2)}/${digits.drop(2)}"
-                                    } else {
-                                        digits
-                                    }
+                                    expirationDate = value.filter { it.isDigit() }.take(4)
                                 }
                             )
                         }
@@ -214,7 +199,7 @@ fun EditCardPaymentScreen(
                 onSaveChanges(
                     cardNumber,
                     cardholder,
-                    expirationDate,
+                    formattedExpirationDate,
                     cvv
                 )
             },

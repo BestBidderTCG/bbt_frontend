@@ -51,6 +51,7 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
+import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -77,6 +78,10 @@ fun BestBidderApp(
     )
 
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        WalletModule.balanceManager.refresh()
+    }
 
     var isCreatingAuction by rememberSaveable {
         mutableStateOf(false)
