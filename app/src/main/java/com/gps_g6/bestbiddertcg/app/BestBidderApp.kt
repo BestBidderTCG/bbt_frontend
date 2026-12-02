@@ -195,24 +195,12 @@ fun BestBidderApp(
         )
     )
 
-    var previousExplorePage by remember { mutableStateOf(settledPage) }
-
     LaunchedEffect(settledPage, overlay, invalidations, exploreViewModel) {
-        val entering = previousExplorePage != settledPage
-        previousExplorePage = settledPage
-
         if (settledPage != AppPage.EXPLORE || overlay != null) {
             return@LaunchedEffect
         }
 
-        // Las revisiones no reinician el efecto mientras una carga REST está en curso.
         snapshotFlow { invalidations.exploreRevision }.collect {
-            val pending = invalidations.pendingExplore()
-            if (pending == null) {
-                if (entering) exploreViewModel.loadAuctionsIfIdle()
-                return@collect
-            }
-
             while (true) {
                 val revision = invalidations.pendingExplore() ?: break
                 val success = exploreViewModel.loadAuctions().await()
@@ -222,23 +210,12 @@ fun BestBidderApp(
         }
     }
 
-    var previousFavoritesPage by remember { mutableStateOf(settledPage) }
-
     LaunchedEffect(settledPage, overlay, invalidations, favoriteViewModel) {
-        val entering = previousFavoritesPage != settledPage
-        previousFavoritesPage = settledPage
-
         if (settledPage != AppPage.FAVORITES || overlay != null) {
             return@LaunchedEffect
         }
 
         snapshotFlow { invalidations.favoritesRevision }.collect {
-            val pending = invalidations.pendingFavorites()
-            if (pending == null) {
-                if (entering) favoriteViewModel.loadAuctionsIfIdle()
-                return@collect
-            }
-
             while (true) {
                 val revision = invalidations.pendingFavorites() ?: break
                 val success = favoriteViewModel.loadAuctions().await()
@@ -269,20 +246,14 @@ fun BestBidderApp(
 
     val socialSelected = settledPage == AppPage.SOCIAL
 
-    var previousSocialPage by remember { mutableStateOf(settledPage) }
-
     LaunchedEffect(settledPage, overlay, invalidations, socialViewModel) {
-        val entering = previousSocialPage != settledPage
-        previousSocialPage = settledPage
-
         if (settledPage != AppPage.SOCIAL || overlay != null) {
             return@LaunchedEffect
         }
 
         snapshotFlow { invalidations.socialRevision }.collect {
-            val pending = invalidations.pendingSocial()
-            if (pending == null) {
-                socialViewModel.loadFeedIfIdle(refresh = entering)
+            if (invalidations.pendingSocial() == null) {
+                socialViewModel.loadFeedIfIdle()
                 return@collect
             }
 
