@@ -1,6 +1,5 @@
 package com.gps_g6.bestbiddertcg.app
 
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,11 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -61,6 +58,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuc
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimePayloadKeys
+import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -77,6 +75,7 @@ private sealed interface MainOverlay {
  */
 @Composable
 fun BestBidderApp(
+    invalidations: RealtimeInvalidationTracker,
     realtimeEvents: Flow<RealtimeEvent>,
     connectionGeneration: Long,
     onNotificationsClick: () -> Unit = {},
@@ -163,8 +162,8 @@ fun BestBidderApp(
         onNotificationHandled()
     }
 
-    val currentPage = AppPage.entries[pagerState.currentPage]
-    val topBarTitle = stringResource(currentPage.titleRes)
+    val settledPage = AppPage.entries[pagerState.settledPage]
+    val topBarTitle = stringResource(settledPage.titleRes)
 
     // ViewModel de Explore.
     val exploreViewModel: ExploreViewModel = viewModel(
@@ -187,78 +186,26 @@ fun BestBidderApp(
         )
     )
 
-    var exploreDirty by remember { mutableStateOf(false) }
-    var favoritesDirty by remember { mutableStateOf(false) }
-    var socialDirty by remember { mutableStateOf(false) }
-    var lastHandledGeneration by remember {
-        mutableLongStateOf(connectionGeneration)
-    }
+    val exploreRevision = invalidations.exploreRevision
 
-    LaunchedEffect(connectionGeneration) {
-        if (connectionGeneration != lastHandledGeneration) {
-            lastHandledGeneration = connectionGeneration
-
-            exploreDirty = true
-            favoritesDirty = true
-            socialDirty = true
-        }
-    }
-
-    LaunchedEffect(realtimeEvents) {
-        realtimeEvents.collect { event ->
-            when (event.type) {
-                RealtimeEventType.AUCTION_CREATED -> {
-                    exploreDirty = true
-                }
-
-                RealtimeEventType.AUCTION_UPDATED,
-                RealtimeEventType.AUCTION_STARTED,
-                RealtimeEventType.AUCTION_ENDED,
-                RealtimeEventType.BID_PLACED -> {
-                    exploreDirty = true
-                    favoritesDirty = true
-                }
-
-                RealtimeEventType.FOLLOWERS_CHANGED -> {
-                    socialDirty = true
-
-                    val affectedUserId =
-                        event.data[RealtimePayloadKeys.USER_ID]
-
-                    val currentCollectorId =
-                        socialViewModel.uiState.value.collectorId
-
-                    if (
-                        affectedUserId != null &&
-                        affectedUserId == currentCollectorId
-                    ) {
-                        socialViewModel.loadCollector(affectedUserId)
-                    }
-                }
-
-                RealtimeEventType.BALANCE_CHANGED -> Unit
-            }
-        }
-    }
-
-    LaunchedEffect(currentPage, overlay, exploreDirty) {
+    LaunchedEffect(settledPage, overlay, exploreRevision) {
         if (
-            currentPage == AppPage.EXPLORE &&
+            settledPage == AppPage.EXPLORE &&
             overlay == null &&
-            exploreDirty
+            invalidations.consumeExplore()
         ) {
-            exploreDirty = false
             exploreViewModel.loadAuctions()
         }
     }
 
-    LaunchedEffect(currentPage, overlay, favoritesDirty) {
+    val favoritesRevision = invalidations.favoritesRevision
+
+    LaunchedEffect(settledPage, overlay, favoritesRevision) {
         if (
-            currentPage == AppPage.FAVORITES &&
+            settledPage == AppPage.FAVORITES &&
             overlay == null &&
-            favoritesDirty
+            invalidations.consumeFavorites()
         ) {
-            favoritesDirty = false
             favoriteViewModel.loadAuctions()
         }
     }
@@ -283,12 +230,16 @@ fun BestBidderApp(
     }
 
     // Solo carga una vez, los datos se reutilizan para disminuir la carga
-    val socialSelected = currentPage == AppPage.SOCIAL
+    val socialSelected = settledPage == AppPage.SOCIAL
 
-    LaunchedEffect(currentPage, overlay, socialDirty) {
-        if (currentPage == AppPage.SOCIAL && overlay == null) {
-            if (socialDirty) {
-                socialDirty = false
+    val socialRevision = invalidations.socialRevision
+
+    LaunchedEffect(settledPage, overlay, socialRevision) {
+        if (
+            settledPage == AppPage.SOCIAL &&
+            overlay == null
+        ) {
+            if (invalidations.consumeSocial()) {
                 socialViewModel.loadFeed()
             } else {
                 socialViewModel.loadFeedIfIdle()
@@ -396,6 +347,17 @@ fun BestBidderApp(
 
                             LaunchedEffect(collectorId) {
                                 socialViewModel.loadCollector(collectorId)
+                            }
+
+                            LaunchedEffect(realtimeEvents, collectorId) {
+                                realtimeEvents.collect { event ->
+                                    if (
+                                        event.type == RealtimeEventType.FOLLOWERS_CHANGED &&
+                                        event.data[RealtimePayloadKeys.USER_ID] == collectorId
+                                    ) {
+                                        socialViewModel.loadCollector(collectorId)
+                                    }
+                                }
                             }
 
                             val publicProfile = social.collector

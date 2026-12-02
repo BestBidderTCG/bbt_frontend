@@ -36,6 +36,7 @@ import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCa
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
 import com.gps_g6.bestbiddertcg.feature.realtime.RealtimeModule
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
+import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
@@ -68,6 +69,10 @@ fun AppNavigation(
     val connectionGeneration by
         RealtimeModule.repository.connectionGeneration.collectAsState()
 
+    val invalidations = remember(sessionTokens != null) {
+        RealtimeInvalidationTracker()
+    }
+
     LaunchedEffect(
         sessionTokens?.accessToken,
         lifecycleOwner
@@ -95,6 +100,8 @@ fun AppNavigation(
                         "Received ${event.type}: ${event.data}"
                     )
 
+                    invalidations.onEvent(event.type)
+
                     realtimeEvents.emit(event)
                 }
             } finally {
@@ -103,6 +110,20 @@ fun AppNavigation(
                     "SSE observation stopped"
                 )
             }
+        }
+    }
+
+    LaunchedEffect(connectionGeneration, invalidations) {
+        if (
+            sessionTokens != null &&
+            connectionGeneration > 0L
+        ) {
+            invalidations.invalidateAll()
+
+            Log.d(
+                "BestBidderSSE",
+                "Data invalidated after connection $connectionGeneration"
+            )
         }
     }
 
@@ -468,6 +489,7 @@ fun AppNavigation(
             }
 
             BestBidderApp(
+                invalidations = invalidations,
                 connectionGeneration = connectionGeneration,
                 realtimeEvents = realtimeEvents,
                 notificationDestination = notificationDestination,
