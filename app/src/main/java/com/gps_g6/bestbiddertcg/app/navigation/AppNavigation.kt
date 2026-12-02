@@ -159,6 +159,9 @@ fun AppNavigation(
                             description = description,
                             avatarNum = avatarNum
                         )
+                    },
+                    savePreferences = { preferences ->
+                        ProfileModule.profileRepository.updatePreferences(preferences)
                     }
                 ) as T
 
