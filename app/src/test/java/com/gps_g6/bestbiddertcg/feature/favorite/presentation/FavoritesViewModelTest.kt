@@ -21,6 +21,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -177,4 +180,39 @@ class FavoritesViewModelTest {
             vm.notificationModes.value["42"]
         )
     }
+
+    @Test
+    fun successfulRefresh_returnsTrue() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        val result = vm.loadAuctions()
+        advanceUntilIdle()
+
+        assertTrue(result.await())
+        assertFalse(vm.isLoading.value)
+        assertEquals(null, vm.error.value)
+
+        coVerify(exactly = 2) {
+            getFavorites.invoke()
+        }
+    }
+
+    @Test
+    fun failedRefresh_returnsFalse() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        coEvery {
+            getFavorites.invoke()
+        } throws java.io.IOException("Network error")
+
+        val result = vm.loadAuctions()
+        advanceUntilIdle()
+
+        assertFalse(result.await())
+        assertFalse(vm.isLoading.value)
+        assertNotNull(vm.error.value)
+    }
+
 }

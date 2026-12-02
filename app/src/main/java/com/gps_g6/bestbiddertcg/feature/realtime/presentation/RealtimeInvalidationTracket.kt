@@ -9,7 +9,7 @@ import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
  * Realiza el seguimiento de las invalidaciones de datos pendientes para la sesión autenticada actual.
  *
  * Las revisiones conservan los cambios mientras las pantallas no se muestran.
- * Cada pantalla confirma su revisión cuando comienza a actualizarse.
+ * Cada pantalla confirma su revisión cuando la actualización REST finaliza correctamente.
  */
 class RealtimeInvalidationTracker {
 
