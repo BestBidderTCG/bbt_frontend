@@ -1,6 +1,11 @@
 
 package com.gps_g6.bestbiddertcg.feature.profile.presentation
 
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionActivity
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetMyAuctionsUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetMyBidsUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.BidOutcome
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardSummary
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.GetMyCardsUseCase
@@ -33,6 +38,8 @@ class ProfileViewModelTest {
 
     private lateinit var profileManager: ProfileManager
     private lateinit var getMyCardsUseCase: GetMyCardsUseCase
+    private lateinit var getMyAuctionsUseCase: GetMyAuctionsUseCase
+    private lateinit var getMyBidsUseCase: GetMyBidsUseCase
 
     private val profileFlow = MutableStateFlow<Profile?>(null)
 
@@ -66,6 +73,10 @@ class ProfileViewModelTest {
         profileFlow.value = null
         profileManager = mockk()
         getMyCardsUseCase = mockk()
+        getMyAuctionsUseCase = mockk()
+        getMyBidsUseCase = mockk()
+        coEvery { getMyAuctionsUseCase() } returns emptyList()
+        coEvery { getMyBidsUseCase() } returns emptyList()
 
         every {
             profileManager.profile
@@ -87,7 +98,9 @@ class ProfileViewModelTest {
 
     private fun createViewModel() = ProfileViewModel(
         profileManager = profileManager,
-        getMyCardsUseCase = getMyCardsUseCase
+        getMyCardsUseCase = getMyCardsUseCase,
+        getMyAuctionsUseCase = getMyAuctionsUseCase,
+        getMyBidsUseCase = getMyBidsUseCase
     )
 
     @Test
@@ -109,6 +122,7 @@ class ProfileViewModelTest {
             assertEquals(2, state.cardsCount)
             assertEquals("card-1", state.collection[0].id)
             assertEquals("Carta card-1", state.collection[0].name)
+            assertEquals(CardCategory.POKEMON, state.collection[0].category)
             assertEquals(
                 "https://res.cloudinary.com/ee6azugw/image/upload/bestbidder/card-1.jpg",
                 state.collection[0].imageUrl
@@ -342,4 +356,62 @@ class ProfileViewModelTest {
             assertFalse(state.isLoadingCards)
         }
 
+    private fun activity(id: String, auctionId: String = id, status: AuctionStatus = AuctionStatus.ACTIVE,
+                         isBid: Boolean = false, winning: Boolean? = null) = AuctionActivity(
+        id, auctionId, "Carta", null, 20.0, status, isBid = isBid, winning = winning
+    )
+
+    @Test
+    fun `own auctions and bids update counters and keep repeated bids`() = runTest(testDispatcher) {
+        coEvery { getMyAuctionsUseCase() } returns listOf(activity("a"), activity("b", status = AuctionStatus.FINISHED))
+        coEvery { getMyBidsUseCase() } returns listOf(
+            activity("bid-1", "c", isBid = true, winning = true),
+            activity("bid-2", "d", AuctionStatus.FINISHED, true, true),
+            activity("bid-3", "d", AuctionStatus.FINISHED, true, false),
+            activity("bid-4", "e", AuctionStatus.FINISHED, true, false),
+            activity("bid-5", "f", AuctionStatus.ACTIVE, true, false),
+            activity("bid-6", "g", AuctionStatus.FINISHED, true, null)
+        )
+        val vm = createViewModel()
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals(2, state.auctionsCount)
+        assertEquals(6, state.bidsCount)
+        assertEquals(listOf(BidOutcome.LEADING, BidOutcome.WON, BidOutcome.LOST, BidOutcome.LOST, BidOutcome.OUTBID, BidOutcome.UNKNOWN), state.bids.map { it.bidOutcome })
+        assertEquals(listOf("d"), state.bids.filter { it.bidOutcome == BidOutcome.WON }.map { it.auctionId })
+        assertFalse(state.isLoadingAuctions)
+        assertFalse(state.isLoadingBids)
+    }
+
+    @Test
+    fun `bid error does not prevent auctions and can be retried`() = runTest(testDispatcher) {
+        coEvery { getMyAuctionsUseCase() } returns listOf(activity("a"))
+        coEvery { getMyBidsUseCase() } throws IOException()
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.bidsLoadError)
+        assertFalse(vm.uiState.value.auctionsLoadError)
+        assertEquals(1, vm.uiState.value.auctionsCount)
+        coEvery { getMyBidsUseCase() } returns listOf(activity("bid", "b", isBid = true, winning = false))
+        vm.loadMyBids()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.bidsLoadError)
+        assertEquals(1, vm.uiState.value.bidsCount)
+    }
+
+    @Test
+    fun `auction error is independent and can be retried`() = runTest(testDispatcher) {
+        coEvery { getMyAuctionsUseCase() } throws IOException()
+        coEvery { getMyBidsUseCase() } returns listOf(activity("bid", "b", isBid = true, winning = true))
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.auctionsLoadError)
+        assertFalse(vm.uiState.value.bidsLoadError)
+        assertEquals(1, vm.uiState.value.bidsCount)
+        coEvery { getMyAuctionsUseCase() } returns listOf(activity("a"))
+        vm.loadMyAuctions()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.auctionsLoadError)
+        assertEquals(1, vm.uiState.value.auctionsCount)
+    }
 }

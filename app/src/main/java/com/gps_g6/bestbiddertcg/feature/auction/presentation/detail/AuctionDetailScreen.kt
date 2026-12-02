@@ -17,10 +17,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import androidx.compose.ui.tooling.preview.Preview
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
@@ -30,6 +36,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components.AuctionBidSection
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components.AuctionCardHeader
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components.AuctionInfoSection
@@ -37,6 +44,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components.A
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.components.AuctionNotificationDialog
 
 @Composable
 fun AuctionDetailScreen(
@@ -46,9 +54,17 @@ fun AuctionDetailScreen(
     onEditClick: () -> Unit,
     onBidClick: () -> Unit,
     onHistoryClick: () -> Unit,
+    // Sin valor por defecto: así el compilador obliga a conectarlo con el ViewModel.
+    onNotificationModeChange: (NotificationMode) -> Unit,
     modifier: Modifier = Modifier,
-    onSellerClick: (() -> Unit)? = null
+    onSellerClick: (() -> Unit)? = null,
+    onBidderClick: (BidHistoryItem) -> Unit = {},
+    onRetryHistory: () -> Unit = {},
+    onBoostClick: (() -> Unit)? = null
 ) {
+    // Controla si el cuadro de notificaciones está abierto.
+    var showNotificationDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -74,7 +90,7 @@ fun AuctionDetailScreen(
                 }
 
                 Text(
-                    text = "Detalle de subasta",
+                    text = if (uiState.isOwner) stringResource(R.string.auction_history_own_detail) else "Detalle de subasta",
                     style = AppTypography.headlineMedium,
                     color = TextPrimary
                 )
@@ -121,13 +137,18 @@ fun AuctionDetailScreen(
                     AuctionCardHeader(
                         uiState = uiState,
                         onFavoriteClick = onFavoriteClick,
-                        onEditClick = onEditClick
+                        onEditClick = onEditClick,
+                        onHistoryClick = onHistoryClick,
+                        onBellClick = { showNotificationDialog = true }
                     )
 
                     AuctionBidSection(
                         uiState = uiState,
                         onBidClick = onBidClick,
                         onHistoryClick = onHistoryClick,
+                        onBidderClick = onBidderClick,
+                        onRetryHistory = onRetryHistory,
+                        onBoostClick = onBoostClick,
                         modifier = Modifier.padding(horizontal = AppSpacing.l)
                     )
 
@@ -148,6 +169,19 @@ fun AuctionDetailScreen(
                 }
             }
         }
+    }
+
+    // Cuadro para elegir qué notificaciones se reciben de esta subasta.
+    if (showNotificationDialog) {
+        AuctionNotificationDialog(
+            cardName = uiState.cardName,
+            selected = uiState.notificationMode,
+            onDismiss = { showNotificationDialog = false },
+            onSave = { mode ->
+                onNotificationModeChange(mode)
+                showNotificationDialog = false
+            }
+        )
     }
 }
 
@@ -185,7 +219,8 @@ private fun AuctionDetailScreenPreview() {
             onFavoriteClick = {},
             onEditClick = {},
             onBidClick = {},
-            onHistoryClick = {}
+            onHistoryClick = {},
+            onNotificationModeChange = {}
         )
     }
 }
@@ -225,7 +260,8 @@ private fun AuctionDetailWinningBidPreview() {
             onFavoriteClick = {},
             onEditClick = {},
             onBidClick = {},
-            onHistoryClick = {}
+            onHistoryClick = {},
+            onNotificationModeChange = {}
         )
     }
 }

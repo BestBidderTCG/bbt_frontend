@@ -28,7 +28,8 @@ data class PlaceBidUiState(
     val isAuctionFinished: Boolean = false,
     val isLoading: Boolean = false,
     val isBidSuccessful: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val boosted: Boolean = false
 ) {
     /**
      * Calcula el importe mínimo permitido.

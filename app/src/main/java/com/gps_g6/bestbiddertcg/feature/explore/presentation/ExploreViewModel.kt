@@ -1,18 +1,18 @@
 
 package com.gps_g6.bestbiddertcg.feature.explore.presentation
 
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 /**
  * Filtros de estado de subastas en la pantalla explore, los guardamos para que no se pierdan en el ordenado.
@@ -35,6 +35,8 @@ class ExploreViewModel(
 
     private var allAuctions: List<AuctionSummary> = emptyList()
     private var filters = ExploreFilters()
+    private var loadJob: Deferred<Boolean>? = null
+    private var loadRequestId = 0L
     private val _auctions = MutableStateFlow<List<AuctionSummary>>(emptyList())
     val auctions: StateFlow<List<AuctionSummary>> = _auctions.asStateFlow()
 
@@ -51,29 +53,49 @@ class ExploreViewModel(
         loadAuctions()
     }
 
-    fun loadAuctions() {
-        viewModelScope.launch {
+    fun markAuctionBoosted(auctionId: String) {
+        allAuctions = allAuctions.map { if (it.id == auctionId) it.copy(boosted = true) else it }
+        _auctions.value = filterAuctions(allAuctions)
+    }
+
+    fun onAuctionBoosted(auctionId: String) {
+        markAuctionBoosted(auctionId)
+        loadAuctions()
+    }
+
+    fun loadAuctionsIfIdle() {
+        if (loadJob?.isActive != true) loadAuctions()
+    }
+
+    fun loadAuctions(): Deferred<Boolean> {
+        loadJob?.cancel()
+        val requestId = ++loadRequestId
+
+        val job = viewModelScope.async {
             _isLoading.value = true
             _error.value = null
 
             try {
-                val apiSort = if (_sort.value == AuctionSort.POPULAR) {
-                    AuctionSort.ENDING_SOON
-                } else {
-                    _sort.value
-                }
-
-                allAuctions = auctionRepository.getAllAuctions(apiSort)
+                allAuctions = auctionRepository.getAllAuctions(_sort.value)
                 _auctions.value = filterAuctions(allAuctions)
+
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 _error.value = "No se han podido cargar las subastas."
+
+                false
             } finally {
-                _isLoading.value = false
+                if (requestId == loadRequestId) {
+                    _isLoading.value = false
+                }
             }
         }
+
+        loadJob = job
+        return job
     }
 
     fun changeSort(newSort: AuctionSort) {

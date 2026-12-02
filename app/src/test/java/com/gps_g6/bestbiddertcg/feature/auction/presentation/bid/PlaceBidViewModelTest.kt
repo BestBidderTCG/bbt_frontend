@@ -352,4 +352,12 @@ class PlaceBidViewModelTest {
             assertFalse(state.isBidSuccessful)
             assertNotNull(state.errorMessage)
         }
+
+    @Test
+    fun `boosted flag is preserved when initializing a bid`() {
+        viewModel.initialize(createAuctionState().copy(boosted = true))
+        assertTrue(viewModel.uiState.value.boosted)
+        viewModel.initialize(createAuctionState().copy(boosted = false))
+        assertFalse(viewModel.uiState.value.boosted)
+    }
 }

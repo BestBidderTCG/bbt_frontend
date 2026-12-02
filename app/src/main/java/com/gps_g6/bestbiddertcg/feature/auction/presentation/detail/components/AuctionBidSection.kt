@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.R
@@ -38,16 +42,21 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components.BidLeadingSection
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
-import java.util.Locale
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostSection
 
 @Composable
 fun AuctionBidSection(
     uiState: AuctionDetailUiState,
     onBidClick: () -> Unit,
     onHistoryClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBidderClick: (BidHistoryItem) -> Unit = {},
+    onRetryHistory: () -> Unit = {},
+    onBoostClick: (() -> Unit)? = null
 ) {
     val isActive = uiState.status == AuctionStatus.ACTIVE
+    val isUpcoming = uiState.status == AuctionStatus.UPCOMING
+    val isFinished = uiState.status == AuctionStatus.FINISHED
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -73,21 +82,17 @@ fun AuctionBidSection(
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
             ) {
                 Text(
-                    text = if (isActive) "Puja actual" else "Precio de salida",
+                    text = stringResource(uiState.priceLabelRes),
                     color = TextSecondary
                 )
 
                 Text(
-                    text = String.format(
-                        Locale.forLanguageTag("es-ES"),
-                        "%.2f €",
-                        if (isActive) uiState.currentBid else uiState.startingPrice
-                    ),
+                    text = formatEuro(uiState.displayedPrice),
                     color = Primary,
                     style = AppTypography.headlineLarge
                 )
 
-                if (isActive) {
+                if (!isUpcoming) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
@@ -100,38 +105,40 @@ fun AuctionBidSection(
                         )
 
                         Text(
-                            text = "${uiState.bidCount} pujas",
+                            text = pluralStringResource(R.plurals.auction_history_bid_count, uiState.bidCount, uiState.bidCount),
                             color = TextSecondary
                         )
                     }
                 }
             }
 
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.s)
-            ) {
-                Text(
-                    text = if (isActive) "Tiempo restante" else "Comienza en",
-                    color = TextSecondary
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+            if (!isFinished) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.s)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_clock_active),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = Color.Unspecified
+                    Text(
+                        text = if (isActive) "Tiempo restante" else "Comienza en",
+                        color = TextSecondary
                     )
 
-                    Text(
-                        text = uiState.remainingTime,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_clock_active),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = Color.Unspecified
+                        )
+
+                        Text(
+                            text = uiState.remainingTime,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
@@ -139,31 +146,7 @@ fun AuctionBidSection(
         if (isActive) {
             when {
                 uiState.isOwner -> {
-                    Button(
-                        onClick = onHistoryClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(AppCornerRadius.medium),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Primary
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_history),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = Color.Unspecified
-                        )
-
-                        Spacer(modifier = Modifier.size(AppSpacing.s))
-
-                        Text(
-                            text = "Ver historial de pujas",
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                    }
+                    HistoryButton(onHistoryClick)
                 }
 
                 uiState.isWinningBid -> {
@@ -197,6 +180,15 @@ fun AuctionBidSection(
                         )
                     }
                 }
+            }
+        } else if (isFinished) {
+            AuctionResultSection(
+                uiState = uiState,
+                onBidderClick = onBidderClick,
+                onRetry = onRetryHistory
+            )
+            if (uiState.isOwner && uiState.canViewHistory) {
+                HistoryButton(onHistoryClick)
             }
         } else {
             Column(
@@ -235,6 +227,38 @@ fun AuctionBidSection(
                 }
             }
         }
+
+        AuctionBoostSection(uiState = uiState, onBoostClick = onBoostClick)
+    }
+}
+
+
+@Composable
+private fun HistoryButton(onHistoryClick: () -> Unit) {
+    Button(
+        onClick = onHistoryClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = RoundedCornerShape(AppCornerRadius.medium),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Primary
+        )
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_history),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = Color.Unspecified
+        )
+
+        Spacer(modifier = Modifier.size(AppSpacing.s))
+
+        Text(
+            text = stringResource(R.string.auction_history_view),
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White
+        )
     }
 }
 
@@ -348,4 +372,3 @@ private fun ActiveWinningBidPreview() {
         isWinningBid = true
     )
 }
-

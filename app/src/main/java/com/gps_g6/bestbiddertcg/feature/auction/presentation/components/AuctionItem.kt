@@ -1,48 +1,54 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.unit.sp
-import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
-import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
-import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import coil3.compose.AsyncImage
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
+import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
 import com.gps_g6.bestbiddertcg.core.ui.theme.Border
 import com.gps_g6.bestbiddertcg.core.ui.theme.Primary
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
 
 // Representa una subasta con la información de su carta.
 @Composable
@@ -52,16 +58,24 @@ fun AuctionItem(
     currentBid: Double,
     remainingTime: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    @DrawableRes bellIconRes: Int = R.drawable.ic_bell,
+    onBellClick: (() -> Unit)? = null,
+    onHeartClick: (() -> Unit)? = null,
+    boosted: Boolean = false
 ) {
     AuctionItemContent(
         cardName = cardName,
         cardImage = cardImage,
-        price = String.format("%.2f €", currentBid),
+        price = formatEuro(currentBid),
         detail = remainingTime,
         status = null,
         modifier = modifier,
-        onClick = onClick
+        onClick = onClick,
+        bellIconRes = bellIconRes,
+        onBellClick = onBellClick,
+        onHeartClick = onHeartClick,
+        boosted = boosted
     )
 }
 
@@ -71,7 +85,10 @@ fun AuctionItem(
     auction: AuctionUiModel,
     modifier: Modifier = Modifier,
     cardImage: String? = auction.imageUrl,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    @DrawableRes bellIconRes: Int = R.drawable.ic_bell,
+    onBellClick: (() -> Unit)? = null,
+    onHeartClick: (() -> Unit)? = null
 ) {
     AuctionItemContent(
         cardName = auction.cardName,
@@ -80,7 +97,11 @@ fun AuctionItem(
         detail = auction.detail,
         status = auction.status,
         modifier = modifier,
-        onClick = onClick
+        onClick = onClick,
+        bellIconRes = bellIconRes,
+        onBellClick = onBellClick,
+        onHeartClick = onHeartClick,
+        boosted = auction.boosted
     )
 }
 
@@ -92,7 +113,11 @@ private fun AuctionItemContent(
     detail: String,
     status: AuctionStatus?,
     modifier: Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    @DrawableRes bellIconRes: Int,
+    onBellClick: (() -> Unit)?,
+    onHeartClick: (() -> Unit)?,
+    boosted: Boolean
 ) {
     val showStatus = status != null
     Surface(
@@ -108,6 +133,11 @@ private fun AuctionItemContent(
             else Modifier.padding(AppSpacing.s),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
+            if (boosted) {
+                AuctionBoostIndicator(labelRes = R.string.auction_boost_featured)
+                Spacer(modifier = Modifier.height(AppSpacing.s))
+            }
 
             val imageModifier = if (showStatus) {
                 Modifier.fillMaxWidth().aspectRatio(140f / 196f)
@@ -151,8 +181,10 @@ private fun AuctionItemContent(
 
             // Indica si se muestra el precio inicial o la puja actual.
             Text(
-                text = stringResource(if (status == AuctionStatus.UPCOMING)
-                    R.string.auction_starting_price else R.string.auction_current_bid),
+                text = stringResource(
+                    if (status == AuctionStatus.UPCOMING)
+                        R.string.auction_starting_price else R.string.auction_current_bid
+                ),
                 color = TextSecondary,
                 style = if (showStatus) MaterialTheme.typography.bodySmall.copy(lineHeight = 15.sp)
                 else MaterialTheme.typography.bodySmall
@@ -194,6 +226,42 @@ private fun AuctionItemContent(
                     )
                 }
             }
+
+            // Fila de acciones: campana (notificaciones) y corazón (favorito).
+            if (onBellClick != null && onHeartClick != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.s))
+                HorizontalDivider(color = Border)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onBellClick,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            painter = painterResource(bellIconRes),
+                            contentDescription = "Notificaciones",
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onHeartClick,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_favorites_filled),
+                            contentDescription = "Quitar de favoritos",
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -208,7 +276,9 @@ private fun AuctionItemPreview() {
             cardImage = "",
             currentBid = 0.67,
             remainingTime = "2 h 35 min",
-            modifier = Modifier.padding(AppSpacing.s)
+            modifier = Modifier.padding(AppSpacing.s),
+            onBellClick = {},
+            onHeartClick = {}
         )
     }
 }

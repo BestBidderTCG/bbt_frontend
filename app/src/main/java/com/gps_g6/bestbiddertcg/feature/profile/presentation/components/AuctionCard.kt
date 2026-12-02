@@ -27,6 +27,10 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.AuctionUiModel
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileSampleData
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.BidOutcome
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostIndicator
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionStatusBadge
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionDetail
 
@@ -34,8 +38,10 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionD
 fun AuctionCard(
     auction: AuctionUiModel,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    isOwnProfile: Boolean = false
 ) {
+    val bidOutcome = auction.bidOutcome
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -69,36 +75,78 @@ fun AuctionCard(
                 ) {
                     Text(
                         text = auction.cardName,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = if (bidOutcome != null) AppTypography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+                        else MaterialTheme.typography.labelMedium,
                         color = TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
 
-                    AuctionStatusBadge(auction.status)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.s)
+                    ) {
+                        if (auction.boosted) AuctionBoostIndicator(labelRes = null)
+                        AuctionStatusBadge(auction.status, pill = bidOutcome != null)
+                    }
                 }
 
-                Text(
-                    text = auction.priceLabel ?: when (auction.status) {
-                        AuctionStatus.ACTIVE -> stringResource(R.string.auction_current_bid)
-                        AuctionStatus.UPCOMING -> stringResource(R.string.auction_starting_price)
-                        AuctionStatus.FINISHED -> stringResource(R.string.auction_winning_bid)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
+                if (bidOutcome != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = auction.priceLabel ?: stringResource(R.string.profile_bid_amount),
+                            style = AppTypography.bodyMedium,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = auction.price,
+                            style = AppTypography.bodyLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+                            color = Primary
+                        )
+                    }
+                    ProfileBidOutcome(bidOutcome, isOwnProfile)
+                } else {
+                    Text(
+                        text = auction.priceLabel ?: when (auction.status) {
+                            AuctionStatus.ACTIVE -> stringResource(R.string.auction_current_bid)
+                            AuctionStatus.UPCOMING -> stringResource(R.string.auction_starting_price)
+                            AuctionStatus.FINISHED -> stringResource(R.string.auction_winning_bid)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
 
-                Text(
-                    text = auction.price,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Primary
-                )
+                    Text(
+                        text = auction.price,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Primary
+                    )
 
-                AuctionDetail(
-                    detail = auction.detail,
-                    status = auction.status
-                )
+                    AuctionDetail(
+                        detail = auction.detail,
+                        status = auction.status
+                    )
+                }
             }
         }
+    }
+}
+
+/** Pujas su propio resultado */
+@Composable
+private fun ProfileBidOutcome(outcome: BidOutcome, isOwnProfile: Boolean) {
+    val (icon, label, color) = when (outcome) {
+        BidOutcome.LEADING -> Triple(R.drawable.ic_check, if (isOwnProfile) R.string.profile_bid_you_lead else R.string.profile_bid_leading, Success)
+        BidOutcome.OUTBID -> Triple(R.drawable.ic_bid_outbid, R.string.profile_bid_outbid, Error)
+        BidOutcome.WON -> Triple(R.drawable.ic_check, if (isOwnProfile) R.string.profile_bid_you_won else R.string.profile_bid_won, Success)
+        BidOutcome.LOST -> Triple(R.drawable.ic_bid_lost, R.string.profile_bid_lost, TextSecondary)
+        BidOutcome.UNKNOWN -> Triple(R.drawable.ic_info, R.string.profile_bid_unknown, TextSecondary)
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = color)
+        Text(stringResource(label), style = AppTypography.bodyMedium, color = color)
     }
 }
 
@@ -131,6 +179,29 @@ private fun AuctionCardPreview() {
         ) {
             ProfileSampleData.profile.auctions.forEach { auction ->
                 AuctionCard(auction = auction)
+            }
+        }
+    }
+}
+
+@Preview(name = "Perfil - estados de puja", showBackground = true, widthDp = 360)
+@Composable
+private fun ProfileBidCardsPreview() {
+    BestBidderTCGTheme {
+        Column(
+            Modifier.background(Background).padding(AppSpacing.l),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.m)
+        ) {
+            listOf(BidOutcome.LEADING, BidOutcome.OUTBID, BidOutcome.WON, BidOutcome.LOST).forEachIndexed { index, outcome ->
+                AuctionCard(
+                    auction = AuctionUiModel(
+                        id = "preview-$index", cardName = "Piplup",
+                        price = listOf("45,00 €", "32,00 €", "45,00 €", "15,00 €")[index],
+                        status = if (index < 2) AuctionStatus.ACTIVE else AuctionStatus.FINISHED,
+                        detail = "", priceLabel = stringResource(R.string.profile_bid_latest),
+                        bidOutcome = outcome
+                    )
+                )
             }
         }
     }

@@ -14,11 +14,11 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
+import java.util.concurrent.TimeUnit
 
 object NetworkModule {
 
     private const val BASE_URL = "http://10.0.2.2:8080/"
-
     lateinit var sessionManager: SessionManager
         private set
 
@@ -78,6 +78,15 @@ object NetworkModule {
             .addInterceptor(loggingInterceptor)
             .build()
     }
+
+    val sseClient: OkHttpClient by lazy {
+        okHttpClient.newBuilder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+    }
+
+    val sseUrl: String
+        get() = "${BASE_URL}api/stream"
 
     val retrofit: Retrofit by lazy {
         Retrofit.Builder()

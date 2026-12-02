@@ -10,5 +10,10 @@ data class AuctionUiModel(
     val detail: String,
     val imageUrl: String? = null,
     val auctionId: String = id,
-    val priceLabel: String? = null
+    val priceLabel: String? = null,
+    val bidOutcome: BidOutcome? = null,
+    val boosted: Boolean = false
 )
+
+/** Resultado puja independiente del estado de su subasta PARA Q SEA TO DO BONITO. */
+enum class BidOutcome { LEADING, OUTBID, WON, LOST, UNKNOWN }

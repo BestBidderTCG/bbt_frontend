@@ -1,12 +1,17 @@
 package com.gps_g6.bestbiddertcg.feature.profile.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gps_g6.bestbiddertcg.feature.auction.data.AuctionModule
 import com.gps_g6.bestbiddertcg.feature.card.data.CardModule
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
@@ -36,7 +41,9 @@ fun ProfileRoute(
 
                 return ProfileViewModel(
                     profileManager = ProfileModule.profileManager,
-                    getMyCardsUseCase = CardModule.getMyCardsUseCase
+                    getMyCardsUseCase = CardModule.getMyCardsUseCase,
+                    getMyAuctionsUseCase = AuctionModule.getMyAuctionsUseCase,
+                    getMyBidsUseCase = AuctionModule.getMyBidsUseCase
                 ) as T
             }
         }
@@ -46,12 +53,31 @@ fun ProfileRoute(
         factory = factory
     )
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.loadMyCards()
+                viewModel.loadMyAuctions()
+                viewModel.loadMyBids()
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val uiState by viewModel.uiState.collectAsState()
 
     val balance by WalletModule.balanceManager.balance.collectAsState()
 
     val formattedBalance = balance?.let {
-        NumberFormat.getCurrencyInstance(Locale("es", "ES")).format(it)
+        NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-ES"))
+            .format(it)
     }
 
     ProfileScreen(
@@ -64,11 +90,13 @@ fun ProfileRoute(
             onCardClick(card.id)
         },
         onAuctionClick = { auction ->
-            onAuctionClick(auction.id)
+            onAuctionClick(auction.auctionId)
         },
         onRetryCardsClick = {
             viewModel.loadMyCards()
         },
+        onRetryAuctionsClick = viewModel::loadMyAuctions,
+        onRetryBidsClick = viewModel::loadMyBids,
         onWalletClick = onWalletClick,
         walletBalance = formattedBalance
     )

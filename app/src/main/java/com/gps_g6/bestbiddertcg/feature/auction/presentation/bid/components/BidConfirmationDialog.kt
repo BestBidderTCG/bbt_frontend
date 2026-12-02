@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components
 
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +93,7 @@ fun BidConfirmationDialog(
                 )
 
                 Text(
-                    text = "%.2f €".format(bidAmount),
+                    text = formatEuro(bidAmount),
                     style = AppTypography.headlineLarge,
                     color = Primary
                 )

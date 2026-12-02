@@ -20,7 +20,6 @@ import org.junit.Test
  * Pruebas unitarias de los criterios de ordenación de Explore.
  *
  * Comprueba que el ViewModel envía al repositorio el criterio seleccionado
- * y que POPULAR utiliza ENDING_SOON como criterio por defecto.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExploreSortTest {
@@ -63,16 +62,16 @@ class ExploreSortTest {
             advanceUntilIdle()
         }
 
-        val expectedSorts = listOf(AuctionSort.ENDING_SOON) + sortOptions
+        val expectedSorts = listOf(AuctionSort.POPULAR) + sortOptions
 
         assertEquals(expectedSorts, requestedSorts)
     }
 
     /**
-     * Comprueba que POPULAR utiliza ENDING_SOON en la consulta.
+     * Comprueba que POPULAR se envía al repositorio.
      */
     @Test
-    fun `popular sort uses ending soon in repository`() = runTest(testDispatcher) {
+    fun `popular sort is sent to repository`() = runTest(testDispatcher) {
         val requestedSorts = mutableListOf<AuctionSort>()
 
         coEvery {
@@ -90,9 +89,9 @@ class ExploreSortTest {
 
         assertEquals(
             listOf(
-                AuctionSort.ENDING_SOON,
+                AuctionSort.POPULAR,
                 AuctionSort.PRICE_ASC,
-                AuctionSort.ENDING_SOON
+                AuctionSort.POPULAR
             ),
             requestedSorts
         )
@@ -118,7 +117,7 @@ class ExploreSortTest {
         advanceUntilIdle()
 
         assertEquals(
-            listOf(AuctionSort.ENDING_SOON),
+            listOf(AuctionSort.POPULAR),
             requestedSorts
         )
     }

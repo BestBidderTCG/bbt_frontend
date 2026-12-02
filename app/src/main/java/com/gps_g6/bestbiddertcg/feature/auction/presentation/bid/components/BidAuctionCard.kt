@@ -1,6 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +33,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.Border
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostIndicator
 
 @Composable
 fun BidAuctionCard(
@@ -38,7 +41,8 @@ fun BidAuctionCard(
     cardCategory: String,
     cardImage: String?,
     remainingTime: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    boosted: Boolean = false
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -53,14 +57,16 @@ fun BidAuctionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.l)
         ) {
-            AsyncImage(
-                model = cardImage,
-                contentDescription = cardName,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(width = 100.dp, height = 140.dp)
-                    .clip(RoundedCornerShape(AppCornerRadius.small))
-            )
+            val imageModifier = Modifier
+                .size(width = 100.dp, height = 140.dp)
+                .clip(RoundedCornerShape(AppCornerRadius.small))
+            if (LocalInspectionMode.current) {
+                Image(painterResource(R.drawable.sample_piplup), cardName,
+                    modifier = imageModifier, contentScale = ContentScale.Fit)
+            } else {
+                AsyncImage(model = cardImage, contentDescription = cardName,
+                    modifier = imageModifier, contentScale = ContentScale.Fit)
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -72,6 +78,8 @@ fun BidAuctionCard(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+
+                if (boosted) AuctionBoostIndicator()
 
                 Text(
                     text = cardCategory,

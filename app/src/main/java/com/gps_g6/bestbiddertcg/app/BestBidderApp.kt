@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.app
 
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.BoostAuctionDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +11,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,15 +24,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.foundation.background
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.CreateActionBottomSheet
-import com.gps_g6.bestbiddertcg.core.ui.theme.Background
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailScreen
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.history.BidHistoryScreen
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
 import com.gps_g6.bestbiddertcg.core.ui.components.BottomNavigationBar
 import com.gps_g6.bestbiddertcg.core.ui.components.ConfirmationDialog
 import com.gps_g6.bestbiddertcg.core.ui.components.MainTopBar
@@ -42,16 +41,27 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidRoute
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
+import com.gps_g6.bestbiddertcg.feature.card.presentation.create.AddCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModel
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesScreen
+import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModel
+import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
+import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
-import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetFavoritesUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimePayloadKeys
+import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 private sealed interface MainOverlay {
@@ -59,6 +69,7 @@ private sealed interface MainOverlay {
     data class Collector(val user: CollectorUiModel) : MainOverlay
     data class Auction(val id: String) : MainOverlay
     data class PublicCard(val id: String) : MainOverlay
+    data object OwnProfile : MainOverlay
 }
 
 /**
@@ -66,11 +77,16 @@ private sealed interface MainOverlay {
  */
 @Composable
 fun BestBidderApp(
+    invalidations: RealtimeInvalidationTracker,
+    realtimeEvents: Flow<RealtimeEvent>,
+    connectionGeneration: Long,
     onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onCardClick: (String) -> Unit = {},
     onEditProfileClick: () -> Unit = {},
-    onWalletClick: () -> Unit = {}
+    onWalletClick: () -> Unit = {},
+    notificationDestination: NotificationDestination? = null,
+    onNotificationHandled: () -> Unit = {}
 ) {
     val pagerState = rememberPagerState(
         initialPage = AppPage.EXPLORE.ordinal,
@@ -120,13 +136,54 @@ fun BestBidderApp(
         overlays = overlays.dropLast(1)
     }
 
-    val currentPage = AppPage.entries[pagerState.currentPage]
-    val topBarTitle = stringResource(currentPage.titleRes)
+    LaunchedEffect(notificationDestination) {
+        val destination = notificationDestination
+            ?: return@LaunchedEffect
+
+        val newOverlay = when (destination) {
+            is NotificationDestination.Auction -> {
+                MainOverlay.Auction(destination.auctionId)
+            }
+
+            is NotificationDestination.UserProfile -> {
+                MainOverlay.Collector(
+                    CollectorUiModel(
+                        id = destination.userId,
+                        username = "",
+                        avatarNum = null
+                    )
+                )
+            }
+        }
+
+        // Cerramos posibles formularios o flujos anteriores
+        isCreatingAuction = false
+        isAddingCard = false
+        isPlacingBid = false
+        showCreateActions = false
+
+        // Abrimos el destino de la notificación
+        // Sustituimos el overlay anterior para evitar acumular
+        // pantallas independientes al pulsar varias notificaciones
+        overlays = listOf(newOverlay)
+
+        onNotificationHandled()
+    }
+
+    val settledPage = AppPage.entries[pagerState.settledPage]
+    val topBarTitle = stringResource(settledPage.titleRes)
 
     // ViewModel de Explore.
     val exploreViewModel: ExploreViewModel = viewModel(
         factory = ExploreViewModelFactory(
             AuctionModule.auctionRepository
+        )
+    )
+
+    val favoriteViewModel: FavoritesViewModel = viewModel(
+        factory = FavoritesViewModelFactory(
+            getFavoritesUseCase = GetFavoritesUseCase(AuctionModule.auctionRepository),
+            manageFavoriteAuctionsUseCase = ManageFavoriteAuctionUseCase(AuctionModule.auctionRepository)
         )
     )
 
@@ -136,6 +193,64 @@ fun BestBidderApp(
             SocialModule.repository
         )
     )
+
+    val exploreRevision = invalidations.exploreRevision
+    var previousExplorePage by remember { mutableStateOf(settledPage) }
+
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        exploreRevision,
+        invalidations
+    ) {
+        val entering = previousExplorePage != settledPage
+        previousExplorePage = settledPage
+
+        if (
+            settledPage == AppPage.EXPLORE &&
+            overlay == null
+        ) {
+            val revision = invalidations.pendingExplore()
+            if (revision != null) {
+                val success = exploreViewModel.loadAuctions().await()
+                if (success) {
+                    invalidations.confirmExplore(revision)
+                }
+            } else if (entering) {
+                // Potenciar no siempre genera un evento SSE; refrescar al volver a la pestaña.
+                exploreViewModel.loadAuctionsIfIdle()
+            }
+        }
+    }
+
+    val favoritesRevision = invalidations.favoritesRevision
+    var previousFavoritesPage by remember { mutableStateOf(settledPage) }
+
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        favoritesRevision,
+        invalidations
+    ) {
+        val entering = previousFavoritesPage != settledPage
+        previousFavoritesPage = settledPage
+
+        if (
+            settledPage == AppPage.FAVORITES &&
+            overlay == null
+        ) {
+            val revision = invalidations.pendingFavorites()
+            if (revision != null) {
+                val success = favoriteViewModel.loadAuctions().await()
+                if (success) {
+                    invalidations.confirmFavorites(revision)
+                }
+            } else if (entering) {
+                // Potenciar no siempre genera un evento SSE; refrescar al volver a la pestaña.
+                favoriteViewModel.loadAuctionsIfIdle()
+            }
+        }
+    }
 
     val social by socialViewModel.uiState.collectAsState()
 
@@ -156,16 +271,35 @@ fun BestBidderApp(
         SnackbarHostState()
     }
 
-    // Recarga el feed cuando se entra en Social o Community.
-    val community = overlay is MainOverlay.Community
+    val socialSelected = settledPage == AppPage.SOCIAL
 
-    val socialRoot = overlay == null &&
-            currentPage == AppPage.SOCIAL &&
-            !isCreatingAuction
+    val socialRevision = invalidations.socialRevision
+    var previousSocialPage by remember { mutableStateOf(settledPage) }
 
-    LaunchedEffect(community, socialRoot) {
-        if (community || socialRoot) {
-            socialViewModel.loadFeed()
+    LaunchedEffect(
+        settledPage,
+        overlay,
+        socialRevision,
+        invalidations
+    ) {
+        val entering = previousSocialPage != settledPage
+        previousSocialPage = settledPage
+
+        if (
+            settledPage == AppPage.SOCIAL &&
+            overlay == null
+        ) {
+            val revision = invalidations.pendingSocial()
+
+            if (revision != null) {
+                val success = socialViewModel.loadFeed().await()
+
+                if (success) {
+                    invalidations.confirmSocial(revision)
+                }
+            } else {
+                socialViewModel.loadFeedIfIdle(refresh = entering)
+            }
         }
     }
 
@@ -271,6 +405,17 @@ fun BestBidderApp(
                                 socialViewModel.loadCollector(collectorId)
                             }
 
+                            LaunchedEffect(realtimeEvents, collectorId) {
+                                realtimeEvents.collect { event ->
+                                    if (
+                                        event.type == RealtimeEventType.FOLLOWERS_CHANGED &&
+                                        event.data[RealtimePayloadKeys.USER_ID] == collectorId
+                                    ) {
+                                        socialViewModel.loadCollector(collectorId)
+                                    }
+                                }
+                            }
+
                             val publicProfile = social.collector
                                 ?.takeIf { it.id == collectorId }
 
@@ -357,20 +502,62 @@ fun BestBidderApp(
 
                         is MainOverlay.Auction -> {
                             val auctionId = overlay.id
+                            var showingHistory by rememberSaveable(auctionId) {
+                                mutableStateOf(false)
+                            }
 
                             val detailViewModel: AuctionDetailViewModel = viewModel(
                                 key = "auction_detail_$auctionId",
                                 factory = AuctionDetailViewModelFactory(
                                     getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase,
+                                    manageFavoriteAuctionUseCase = AuctionModule.manageFavoriteAuctionUseCase,
                                     profileManager = ProfileModule.profileManager,
-                                    getAuctionBidHistoryUseCase = AuctionModule.getAuctionBidHistoryUseCase
+                                    getAuctionBidHistoryUseCase = AuctionModule.getAuctionBidHistoryUseCase,
+                                    getBoostBalanceUseCase = AuctionModule.getBoostBalanceUseCase,
+                                    boostAuctionUseCase = AuctionModule.boostAuctionUseCase
                                 )
                             )
 
                             val detailUiState by detailViewModel.uiState.collectAsState()
+                            val boostDialog by detailViewModel.boostDialog.collectAsState()
+                            val boostCompleted by detailViewModel.boostCompleted.collectAsState()
 
-                            LaunchedEffect(auctionId) {
+                            LaunchedEffect(detailUiState.auctionId, detailUiState.boosted) {
+                                if (detailUiState.auctionId == auctionId && detailUiState.boosted) {
+                                    exploreViewModel.markAuctionBoosted(auctionId)
+                                    socialViewModel.markAuctionBoosted(auctionId)
+                                }
+                            }
+
+                            LaunchedEffect(boostCompleted) {
+                                if (boostCompleted) {
+                                    exploreViewModel.onAuctionBoosted(auctionId)
+                                    socialViewModel.markAuctionBoosted(auctionId)
+                                    detailViewModel.onBoostCompletedHandled()
+                                }
+                            }
+
+                            LaunchedEffect(auctionId, connectionGeneration) {
                                 detailViewModel.loadAuction(auctionId)
+                            }
+
+                            LaunchedEffect(realtimeEvents, auctionId, detailViewModel) {
+                                realtimeEvents.collect { event ->
+                                    val affectsAuction = when (event.type) {
+                                        RealtimeEventType.AUCTION_UPDATED,
+                                        RealtimeEventType.AUCTION_STARTED,
+                                        RealtimeEventType.AUCTION_ENDED,
+                                        RealtimeEventType.BID_PLACED -> {
+                                            event.data[RealtimePayloadKeys.AUCTION_ID] == auctionId
+                                        }
+
+                                        else -> false
+                                    }
+
+                                    if (affectsAuction) {
+                                        detailViewModel.loadAuction(auctionId)
+                                    }
+                                }
                             }
 
                             // Permite acceder al perfil público del vendedor.
@@ -395,6 +582,26 @@ fun BestBidderApp(
                                         )
                                     }
                                 }
+
+                            val bidderClick: (BidHistoryItem) -> Unit = { bidder ->
+                                if (bidder.bidderId == detailUiState.currentUserId) {
+                                    open(MainOverlay.OwnProfile)
+                                } else {
+                                    open(
+                                        MainOverlay.Collector(
+                                            CollectorUiModel(
+                                                bidder.bidderId,
+                                                bidder.bidderName,
+                                                bidder.bidderAvatar
+                                            )
+                                        )
+                                    )
+                                }
+                            }
+
+                            BackHandler(enabled = showingHistory && !isPlacingBid) {
+                                showingHistory = false
+                            }
 
                             if (isPlacingBid) {
 
@@ -434,9 +641,18 @@ fun BestBidderApp(
                                     onBidSuccessful = {
                                         isPlacingBid = false
                                         detailViewModel.loadAuction(auctionId)
+                                        if (socialSelected) socialViewModel.loadFeed()
                                     }
                                 )
 
+                            } else if (showingHistory) {
+                                BidHistoryScreen(
+                                    uiState = detailUiState,
+                                    onBackClick = { showingHistory = false },
+                                    onBidderClick = bidderClick,
+                                    onBidClick = { isPlacingBid = true },
+                                    onRetry = { detailViewModel.loadAuction(auctionId) }
+                                )
                             } else {
 
                                 // Detalle normal de la subasta.
@@ -445,13 +661,45 @@ fun BestBidderApp(
                                     onBackClick = {
                                         back()
                                     },
-                                    onFavoriteClick = {},
+                                    onFavoriteClick = detailViewModel::onFavoriteClick,
                                     onEditClick = {},
                                     onBidClick = {
                                         isPlacingBid = true
                                     },
-                                    onHistoryClick = {},
-                                    onSellerClick = sellerClick
+                                    onHistoryClick = { showingHistory = true },
+                                    // Conecta el popup de notificaciones con el ViewModel.
+                                    onNotificationModeChange = detailViewModel::onNotificationModeChange,
+                                    onSellerClick = sellerClick,
+                                    onBidderClick = bidderClick,
+                                    onRetryHistory = { detailViewModel.loadAuction(auctionId) },
+                                    onBoostClick = detailViewModel::openBoostDialog
+                                )
+                                boostDialog?.let { dialog ->
+                                    BoostAuctionDialog(
+                                        balance = dialog.balance,
+                                        onConfirm = detailViewModel::confirmBoost,
+                                        onDismiss = detailViewModel::dismissBoostDialog,
+                                        isLoading = dialog.isLoading,
+                                        isSubmitting = dialog.isSubmitting,
+                                        errorMessage = dialog.errorMessage
+                                    )
+                                }
+                            }
+                        }
+
+                        MainOverlay.OwnProfile -> {
+                            Column {
+                                AppTopBar(
+                                    title = stringResource(R.string.auction_history_my_profile),
+                                    navigationIcon = R.drawable.ic_arrow_back,
+                                    navigationDescription = stringResource(R.string.common_back),
+                                    onNavigationClick = { back() }
+                                )
+                                ProfileRoute(
+                                    onCardClick = onCardClick,
+                                    onAuctionClick = { open(MainOverlay.Auction(it)) },
+                                    onEditProfileClick = onEditProfileClick,
+                                    onWalletClick = onWalletClick
                                 )
                             }
                         }
@@ -488,38 +736,28 @@ fun BestBidderApp(
                     onAuctionCreated = {
                         isCreatingAuction = false
                         exploreViewModel.loadAuctions()
-                        socialViewModel.loadFeed()
+                        if (socialSelected) socialViewModel.loadFeed()
                     }
                 )
             }
 
         } else if (isAddingCard) {
-            BackHandler {
-                isAddingCard = false
-            }
-
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Background)
                     .padding(innerPadding)
             ) {
-                AppTopBar(
-                    title = "Añadir carta",
-                    navigationIcon = R.drawable.ic_arrow_back,
-                    navigationDescription = "Volver",
-                    onNavigationClick = {
+                AddCardRoute(
+                    onBackClick = {
                         isAddingCard = false
+                    },
+                    onCardCreated = {
+                        isAddingCard = false
+                        exploreViewModel.loadAuctions()
                     }
                 )
-
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Formulario de añadir carta pendiente")
-                }
             }
+
         } else {
             HorizontalPager(
                 state = pagerState,
@@ -539,6 +777,7 @@ fun BestBidderApp(
                             }
                         )
                     }
+
                     AppPage.SOCIAL -> {
                         if (
                             social.loading ||
@@ -586,16 +825,27 @@ fun BestBidderApp(
                         }
                     }
 
-                    AppPage.FAVORITES -> {
-                        FavoritesScreen()
-                    }
+                    AppPage.FAVORITES -> FavoritesScreen(
+                        viewModel = favoriteViewModel,
+                        onAuctionClick = { auction ->
+                            open(MainOverlay.Auction(auction.id))
+                        },
+                        onExploreClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(AppPage.EXPLORE.ordinal)
+                            }
+                        }
+                    )
 
                     AppPage.PROFILE -> {
-                        ProfileRoute(
-                            onCardClick = onCardClick,
-                            onEditProfileClick = onEditProfileClick,
-                            onWalletClick = onWalletClick
-                        )
+                        saveableHolder.SaveableStateProvider("main-profile") {
+                            ProfileRoute(
+                                onCardClick = onCardClick,
+                                onAuctionClick = { open(MainOverlay.Auction(it)) },
+                                onEditProfileClick = onEditProfileClick,
+                                onWalletClick = onWalletClick
+                            )
+                        }
                     }
                 }
             }

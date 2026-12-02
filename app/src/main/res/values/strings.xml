@@ -84,7 +84,7 @@
 
     <!-- Profile tabs -->
     <string name="collection_string">Colección</string>
-    <string name="profile_tab_auctions">Mis subastas</string>
+    <string name="profile_tab_auctions">Subastas</string>
 
     <!-- Empty states -->
     <string name="profile_empty_collection">Todavía no tienes cartas en tu colección</string>
@@ -232,11 +232,27 @@
 
     <!-- Favorites -->
     <string name="favorites_add">Añadir a favoritos</string>
+    <string name="auction_notification_title">Notificaciones</string>
+    <string name="auction_notification_message">Elige qué avisos quieres recibir sobre la subasta de %1$s.</string>
+    <string name="auction_notification_none">Desactivadas</string>
+    <string name="auction_notification_none_description">No recibirás avisos de esta subasta.</string>
+    <string name="auction_notification_basic">Inicio y finalización</string>
+    <string name="auction_notification_basic_description">Recibe un aviso cuando la subasta comience o termine.</string>
+    <string name="auction_notification_all">Toda la actividad</string>
+    <string name="auction_notification_all_description">Recibe avisos de inicio, finalización y nuevas pujas.</string>
 
     <!-- Common strings -->
     <string name="common_cancel">Cancelar</string>
     <string name="common_understood">Entendido</string>
     <string name="common_retry">Reintentar</string>
+    <string name="common_save">Guardar</string>
+
+    <!-- Notificaciones push -->
+    <string name="notification_channel_name">Actividad de BestBidder TCG</string>
+    <string name="notification_channel_description">Nuevos seguidores, pujas superadas y actividad en tus subastas</string>
+    <string name="notification_enable_error">No se han podido activar las notificaciones</string>
+    <string name="notification_disable_error">No se han podido desactivar las notificaciones</string>
+    <string name="settings_feature_unavailable">Funcionalidad todavía no disponible</string>
 
     <!-- Change Password -->
     <string name="settings_change_password_heading">Actualiza tu contraseña</string>

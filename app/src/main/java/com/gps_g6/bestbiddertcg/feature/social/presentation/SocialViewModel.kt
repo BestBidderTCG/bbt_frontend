@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.social.domain.repository.SocialRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -13,22 +15,74 @@ import kotlinx.coroutines.launch
 class SocialViewModel(private val repository: SocialRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(SocialUiState())
     val uiState = _uiState.asStateFlow()
-    private var feedJob: Job? = null
+    private var feedJob: Deferred<Boolean>? = null
+    private var feedRequestId = 0L
     private var collectorJob: Job? = null
+    private var feedLoaded = false
 
-    fun loadFeed() {
+    fun markAuctionBoosted(auctionId: String) {
+        _uiState.update { current ->
+            val collector = current.collector
+            current.copy(
+                feed = current.feed.copy(auctions = current.feed.auctions.map {
+                    if (it.auctionId == auctionId) it.copy(boosted = true) else it
+                }),
+                collector = collector?.copy(
+                    auctions = collector.auctions.map { if (it.auctionId == auctionId) it.copy(boosted = true) else it },
+                    bids = collector.bids.map { if (it.auctionId == auctionId) it.copy(boosted = true) else it }
+                )
+            )
+        }
+    }
+
+    fun loadFeedIfIdle(refresh: Boolean = false) {
+        if ((!refresh && feedLoaded) || feedJob?.isActive == true) return
+        loadFeed()
+    }
+
+    fun loadFeed(): Deferred<Boolean> {
         feedJob?.cancel()
-        _uiState.update { it.copy(loading = true, error = null) }
-        feedJob = viewModelScope.launch {
+
+        val requestId = ++feedRequestId
+
+        _uiState.update {
+            it.copy(loading = true, error = null)
+        }
+
+        val job = viewModelScope.async {
             try {
                 val feed = repository.getFeed()
-                _uiState.update { it.copy(feed = feed, loading = false) }
+
+                if (requestId == feedRequestId) {
+                    feedLoaded = true
+
+                    _uiState.update {
+                        it.copy(
+                            feed = feed,
+                            loading = false
+                        )
+                    }
+                }
+
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(loading = false, error = "No se ha podido cargar tu comunidad.") }
+                if (requestId == feedRequestId) {
+                    _uiState.update {
+                        it.copy(
+                            loading = false,
+                            error = "No se ha podido cargar tu comunidad."
+                        )
+                    }
+                }
+
+                false
             }
         }
+
+        feedJob = job
+        return job
     }
 
     fun loadCollector(id: String) {

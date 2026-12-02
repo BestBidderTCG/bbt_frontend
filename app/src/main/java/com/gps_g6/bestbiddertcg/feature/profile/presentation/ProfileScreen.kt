@@ -20,7 +20,6 @@ import com.gps_g6.bestbiddertcg.R
 
 /**
  * Profile screen of BestBidderTCG.
- *
  */
 @Composable
 fun ProfileScreen(
@@ -31,6 +30,8 @@ fun ProfileScreen(
     onCardClick: (CollectionCardUiModel) -> Unit = {},
     onAuctionClick: (AuctionUiModel) -> Unit = {},
     onRetryCardsClick: () -> Unit = {},
+    onRetryAuctionsClick: () -> Unit = {},
+    onRetryBidsClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
     walletBalance: String? = null
 ) {
@@ -84,6 +85,10 @@ fun ProfileScreen(
                 ProfileHeader(
                     profile = profile,
                     onEditClick = onEditProfile,
+                    auctionsCountAvailable = !profile.isLoadingAuctions &&
+                            !profile.auctionsLoadError,
+                    bidsCountAvailable = !profile.isLoadingBids &&
+                            !profile.bidsLoadError,
                     modifier = Modifier.padding(
                         horizontal = AppSpacing.l,
                         vertical = AppSpacing.l
@@ -101,10 +106,12 @@ fun ProfileScreen(
             )
         )
 
-        // Tabs fijas
+        // Fixed tabs
         ProfileTabs(
             selectedTab = selectedTab,
-            onTabSelected = { selectedTab = it },
+            onTabSelected = {
+                selectedTab = it
+            },
             modifier = Modifier.padding(
                 horizontal = AppSpacing.l
             )
@@ -159,13 +166,77 @@ fun ProfileScreen(
                 }
 
                 ProfileTab.AUCTIONS -> {
-                    ProfileAuctions(
-                        auctions = profile.auctions,
-                        onAuctionClick = onAuctionClick
-                    )
+                    ProfileActivityContent(
+                        loading = profile.isLoadingAuctions,
+                        failed = profile.auctionsLoadError,
+                        errorRes = R.string.profile_my_auctions_error,
+                        onRetry = onRetryAuctionsClick
+                    ) {
+                        ProfileAuctions(
+                            auctions = profile.auctions,
+                            onAuctionClick = onAuctionClick
+                        )
+                    }
+                }
+
+                ProfileTab.BIDS -> {
+                    ProfileActivityContent(
+                        loading = profile.isLoadingBids,
+                        failed = profile.bidsLoadError,
+                        errorRes = R.string.profile_my_bids_error,
+                        onRetry = onRetryBidsClick
+                    ) {
+                        ProfileAuctions(
+                            auctions = profile.bids,
+                            onAuctionClick = onAuctionClick,
+                            isOwnProfile = true,
+                            emptyMessageRes = R.string.profile_my_bids_empty
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileActivityContent(
+    loading: Boolean,
+    failed: Boolean,
+    errorRes: Int,
+    onRetry: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    when {
+        loading -> {
+            Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Primary)
+            }
+        }
+
+        failed -> {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(AppSpacing.l),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    stringResource(errorRes),
+                    color = TextSecondary
+                )
+
+                TextButton(onClick = onRetry) {
+                    Text(stringResource(R.string.common_retry))
+                }
+            }
+        }
+
+        else -> content()
     }
 }
 
@@ -191,6 +262,20 @@ private fun ProfileAuctionsScreenPreview() {
     BestBidderTCGTheme {
         ProfileScreen(
             initialTab = ProfileTab.AUCTIONS
+        )
+    }
+}
+
+@Preview(
+    name = "Profile - Bids",
+    showBackground = true,
+    showSystemUi = true
+)
+@Composable
+private fun ProfileBidsScreenPreview() {
+    BestBidderTCGTheme {
+        ProfileScreen(
+            initialTab = ProfileTab.BIDS
         )
     }
 }

@@ -76,7 +76,8 @@ fun PlaceBidScreen(
                 cardName = uiState.cardName,
                 cardCategory = uiState.cardCategory,
                 cardImage = uiState.cardImage,
-                remainingTime = uiState.remainingTime
+                remainingTime = uiState.remainingTime,
+                boosted = uiState.boosted
             )
 
             if (uiState.hasOutbid) {

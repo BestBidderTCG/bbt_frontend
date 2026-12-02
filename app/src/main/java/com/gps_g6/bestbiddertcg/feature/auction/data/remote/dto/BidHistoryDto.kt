@@ -1,6 +1,7 @@
 package com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
 @Serializable
 data class AuctionBidHistoryDto(
@@ -17,5 +18,7 @@ data class UserBidHistoryDto(
     val cardImage: String,
     val amount: Double,
     val status: String,
-    val iAmWinning: Boolean? = null
+    @SerialName("iamWinning")
+    val iAmWinning: Boolean? = null,
+    val boosted: Boolean = false
 )

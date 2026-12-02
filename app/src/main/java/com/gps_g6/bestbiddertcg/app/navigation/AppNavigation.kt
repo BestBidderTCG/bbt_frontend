@@ -1,13 +1,18 @@
 package com.gps_g6.bestbiddertcg.app.navigation
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -23,25 +28,106 @@ import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.RefreshSessionUseCas
 import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.RestoreSessionUseCase
 import com.gps_g6.bestbiddertcg.feature.auth.presentation.*
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
+import com.gps_g6.bestbiddertcg.feature.card.presentation.edit.EditCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
+import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
+import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountScreen
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountUiState
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
-import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsScreen
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.edit.EditProfileRoute
 import com.gps_g6.bestbiddertcg.feature.wallet.presentation.WalletRoute
+import com.gps_g6.bestbiddertcg.feature.realtime.RealtimeModule
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
+import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
+import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
+import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
+import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * Coordinates navigation between authentication,
  * profile creation and the main application.
  */
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    notificationDestination: NotificationDestination? = null,
+    onNotificationHandled: () -> Unit = {},
+    onRequestNotificationPermission: () -> Unit = {}
+) {
     val navController = rememberNavController()
+
+    val realtimeEvents = remember {
+        MutableSharedFlow<RealtimeEvent>(
+            extraBufferCapacity = 64
+        )
+    }
+
+    val context = LocalContext.current
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
+    val connectionGeneration by
+    RealtimeModule.repository.connectionGeneration.collectAsState()
+
+    val invalidations = remember(sessionTokens != null) {
+        RealtimeInvalidationTracker()
+    }
+
+    LaunchedEffect(
+        sessionTokens?.accessToken,
+        lifecycleOwner
+    ) {
+        if (sessionTokens == null) {
+            Log.d(
+                "BestBidderSSE",
+                "No active session; SSE disabled"
+            )
+            return@LaunchedEffect
+        }
+
+        lifecycleOwner.lifecycle.repeatOnLifecycle(
+            Lifecycle.State.STARTED
+        ) {
+            Log.d(
+                "BestBidderSSE",
+                "Starting SSE observation"
+            )
+
+            try {
+                RealtimeModule.repository.observeEvents().collect { event ->
+                    Log.d(
+                        "BestBidderSSE",
+                        "Received ${event.type}: ${event.data}"
+                    )
+
+                    invalidations.onEvent(event.type)
+
+                    realtimeEvents.emit(event)
+                }
+            } finally {
+                Log.d(
+                    "BestBidderSSE",
+                    "SSE observation stopped"
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(connectionGeneration, invalidations) {
+        if (
+            sessionTokens != null &&
+            connectionGeneration > 0L
+        ) {
+            invalidations.invalidateAll()
+
+            Log.d(
+                "BestBidderSSE",
+                "Data invalidated after connection $connectionGeneration"
+            )
+        }
+    }
 
     val registerFactory = remember {
         object : ViewModelProvider.Factory {
@@ -186,6 +272,21 @@ fun AppNavigation() {
     val initialDestination = when (startupState) {
         StartupUiState.Authenticated -> AppDestination.MAIN.route
         else -> AppDestination.WELCOME.route
+    }
+
+    LaunchedEffect(notificationDestination, startupState) {
+        if (
+            notificationDestination != null &&
+            NetworkModule.sessionManager.isAuthenticated() &&
+            navController.currentDestination?.route != AppDestination.MAIN.route
+        ) {
+            navController.navigate(AppDestination.MAIN.route) {
+                popUpTo(AppDestination.MAIN.route) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
+        }
     }
 
     NavHost(
@@ -359,7 +460,42 @@ fun AppNavigation() {
 
         // Main application
         composable(AppDestination.MAIN.route) {
+
+            LaunchedEffect(Unit) {
+                if (NetworkModule.sessionManager.isAuthenticated()) {
+
+                    val preferences =
+                        NotificationModule.notificationPreferences(context)
+
+                    if (preferences.isEnabled()) {
+                        onRequestNotificationPermission()
+
+                        try {
+                            NotificationModule.registerDeviceUseCase()
+
+                            Log.d(
+                                "BestBidderFCM",
+                                "FCM device registered successfully"
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(
+                                "BestBidderFCM",
+                                "Unable to register FCM device",
+                                e
+                            )
+                        }
+                    }
+                }
+            }
+
             BestBidderApp(
+                invalidations = invalidations,
+                connectionGeneration = connectionGeneration,
+                realtimeEvents = realtimeEvents,
+                notificationDestination = notificationDestination,
+                onNotificationHandled = onNotificationHandled,
                 onCardClick = { cardId ->
                     navController.navigate("card_details/$cardId") {
                         launchSingleTop = true
@@ -418,15 +554,29 @@ fun AppNavigation() {
                 backStackEntry.arguments?.getString("cardId")
             )
 
+            val cardUpdated by backStackEntry.savedStateHandle
+                .getStateFlow("card_updated", false)
+                .collectAsState()
+
             MyCardDetailsRoute(
                 cardId = cardId,
-                onBackClick = { navController.popBackStack() },
-                // Auction, edit, create and delete destinations will be wired
-                // when those flows have real navigation/actions.
+                cardUpdated = cardUpdated,
+                onCardUpdateHandled = {
+                    backStackEntry.savedStateHandle["card_updated"] = false
+                },
+                onBackClick = {
+                    navController.popBackStack()
+                },
                 onAuctionClick = {},
-                onEditCardClick = {},
+                onEditCardClick = { id ->
+                    navController.navigate("edit_card/$id") {
+                        launchSingleTop = true
+                    }
+                },
                 onCreateAuctionClick = {},
-                onDeleteCardClick = {}
+                onDeleteCardClick = {
+                    navController.popBackStack()
+                },
             )
         }
 
@@ -454,6 +604,34 @@ fun AppNavigation() {
                         }
                         launchSingleTop = true
                     }
+                }
+            )
+        }
+
+        // Edit own card
+        composable(
+            route = "edit_card/{cardId}",
+            arguments = listOf(
+                navArgument("cardId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val cardId = requireNotNull(
+                backStackEntry.arguments?.getString("cardId")
+            )
+
+            EditCardRoute(
+                cardId = cardId,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onCardUpdated = {
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("card_updated", true)
+
+                    navController.popBackStack()
                 }
             )
         }

@@ -29,6 +29,7 @@ fun ProfileHeader(
     modifier: Modifier = Modifier,
     showEmail: Boolean = true,
     auctionsCountAvailable: Boolean = true,
+    bidsCountAvailable: Boolean = true,
     actionContent: (@Composable () -> Unit)? = null
 ) {
     Card(
@@ -91,7 +92,7 @@ fun ProfileHeader(
                         )
 
                         ProfileStat(
-                            value = profile.bidsCount,
+                            value = profile.bidsCount.takeIf { bidsCountAvailable },
                             label = stringResource(R.string.profile_bids),
                             modifier = Modifier.weight(1f)
                         )

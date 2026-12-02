@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auction_boost_title">Potenciar subasta</string>
+    <string name="auction_boost_confirm">Potenciar</string>
+    <string name="auction_boost_featured">Destacada</string>
+    <string name="auction_boost_label">Potenciada</string>
+    <string name="auction_boost_done">Subasta potenciada</string>
+    <string name="auction_boost_description">Aumenta la visibilidad de tu subasta para llegar a más coleccionistas.</string>
+    <string name="auction_boost_cost">Coste</string>
+    <string name="auction_boost_balance">Saldo disponible</string>
+    <string name="auction_boost_remaining">Saldo restante</string>
+    <string name="auction_boost_insufficient">No tienes saldo suficiente para potenciar esta subasta.</string>
+    <string name="auction_boost_loading_balance">Consultando saldo…</string>
+    <string name="auction_boost_submitting">Potenciando subasta…</string>
+</resources>

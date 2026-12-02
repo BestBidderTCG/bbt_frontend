@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auth.presentation
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -7,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,22 +32,17 @@ fun WelcomeScreen(
     ) {
         Spacer(modifier = Modifier.weight(0.45f))
 
-        // logo placeholder
-        Surface(
-            modifier = Modifier.size(96.dp),
-            shape = RoundedCornerShape(AppCornerRadius.large),
-            color = PrimaryLight
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = "BB",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = Primary
-                )
-            }
-        }
+        Image(
+            painter = painterResource(id = R.drawable.logo_bbtcg),
+            contentDescription = "Logo de la aplicación",
+            modifier = Modifier
+                .size(120.dp)
+                .clip(RoundedCornerShape(AppCornerRadius.large)),
+            contentScale = ContentScale.Crop
+        )
 
         Spacer(modifier = Modifier.height(AppSpacing.xl))
+
 
         Text(
             text = stringResource(R.string.app_name),

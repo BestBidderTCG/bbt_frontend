@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,8 +20,16 @@ import com.gps_g6.bestbiddertcg.R
 fun ProfileAuctions(
     auctions: List<AuctionUiModel>,
     modifier: Modifier = Modifier,
-    onAuctionClick: (AuctionUiModel) -> Unit = {}
+    onAuctionClick: (AuctionUiModel) -> Unit = {},
+    isOwnProfile: Boolean = false,
+    emptyMessageRes: Int = R.string.profile_empty_auctions
 ) {
+    val latestBidIds = remember(auctions) {
+        auctions.filter { it.bidOutcome != null }
+            .distinctBy { it.auctionId }
+            .map { it.id }
+            .toSet()
+    }
     if (auctions.isEmpty()) {
         Box(
             modifier = modifier.fillMaxSize(),
@@ -28,7 +37,7 @@ fun ProfileAuctions(
         ) {
             Text(
                 text = stringResource(
-                    R.string.profile_empty_auctions
+                    emptyMessageRes
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
@@ -46,9 +55,16 @@ fun ProfileAuctions(
                 items = auctions,
                 key = { it.id }
             ) { auction ->
+                val displayedAuction = if (auction.bidOutcome != null) {
+                    auction.copy(priceLabel = stringResource(
+                        if (auction.id in latestBidIds) R.string.profile_bid_latest
+                        else R.string.profile_bid_previous
+                    ))
+                } else auction
                 AuctionCard(
-                    auction = auction,
-                    onClick = { onAuctionClick(auction) }
+                    auction = displayedAuction,
+                    onClick = { onAuctionClick(auction) },
+                    isOwnProfile = isOwnProfile
                 )
             }
         }
