@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -55,6 +54,10 @@ class FavoritesViewModel(
 
     fun onCategorySelected(category: CardCategory?) {
         _selectedCategory.value = category
+    }
+
+    fun loadAuctionsIfIdle() {
+        if (loadJob?.isActive != true) loadAuctions()
     }
 
     fun loadAuctions(): Deferred<Boolean> {

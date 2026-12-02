@@ -35,6 +35,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostIndicator
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.history.components.BidderRow
 
@@ -128,6 +129,7 @@ private fun HistoryAuctionSummary(uiState: AuctionDetailUiState) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Text(uiState.cardName, color = TextPrimary, style = AppTypography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                if (uiState.boosted) AuctionBoostIndicator()
                 Text(stringResource(uiState.priceLabelRes), color = TextSecondary, style = AppTypography.bodySmall)
                 Text(formatEuro(uiState.displayedPrice), color = Primary, style = AppTypography.headlineMedium)
             }

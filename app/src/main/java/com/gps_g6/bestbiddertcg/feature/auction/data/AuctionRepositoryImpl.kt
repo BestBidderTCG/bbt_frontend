@@ -40,7 +40,7 @@ class AuctionRepositoryImpl(
         _favoriteNotificationModes.asStateFlow()
 
     override suspend fun getAllAuctions(sort: AuctionSort): List<AuctionSummary> =
-        api.getAllAuctions(sort.name).map { dto ->
+        api.getAllAuctions(if (sort == AuctionSort.POPULAR) "POPULARITY" else sort.name).map { dto ->
             AuctionSummary(
                 id = dto.id,
                 cardName = dto.cardName,
@@ -55,12 +55,14 @@ class AuctionRepositoryImpl(
                     ?.takeIf { it.isNotBlank() }
                     ?.let(CardCollection::fromApi),
                 cardNumber = dto.cardNumber,
-                status = AuctionStatus.fromBackend(dto.status)
+                status = AuctionStatus.fromBackend(dto.status),
+                boosted = dto.boosted
             )
         }
 
     override suspend fun getAuctionById(auctionId: String): AuctionDetail {
         val response = api.getAuctionById(auctionId)
+        if (response.boosted) markFavoriteBoosted(auctionId)
 
         return AuctionDetail(
             id = response.id,
@@ -86,10 +88,25 @@ class AuctionRepositoryImpl(
             creatorUsername = response.creator?.username,
             creatorAvatarNum = response.creator?.avatarNum,
             isFavorite = response.isFavorite ?: false,
+            boosted = response.boosted,
             notificationMode = response.notificationMode?.let {
                 runCatching { NotificationMode.valueOf(it) }.getOrNull()
             }
         )
+    }
+
+    override suspend fun getBoostBalance(): Double = api.getBoostBalance().balance
+
+    override suspend fun boostAuction(auctionId: String): Double {
+        val result = api.boostAuction(auctionId)
+        markFavoriteBoosted(auctionId)
+        return result.balanceAfter
+    }
+
+    private fun markFavoriteBoosted(auctionId: String) {
+        _favorites.update { list ->
+            list.map { if (it.id == auctionId) it.copy(boosted = true) else it }
+        }
     }
 
     // Realizar una puja y convertir la respuesta al modelo de dominio.
@@ -127,7 +144,7 @@ class AuctionRepositoryImpl(
                 imageUrl = resolveImageUrl(dto.cardImage),
                 amount = if (status == AuctionStatus.UPCOMING) dto.minPrize else dto.currentBid,
                 status = status, startsAt = dto.startedAt, endsAt = dto.endsAt,
-                winner = dto.winnerUsername
+                winner = dto.winnerUsername, boosted = dto.boosted
             )
         }
 
@@ -137,7 +154,7 @@ class AuctionRepositoryImpl(
                 id = "${dto.auctionId}-$index", auctionId = dto.auctionId,
                 cardName = dto.cardName, imageUrl = resolveImageUrl(dto.cardImage),
                 amount = dto.amount, status = AuctionStatus.fromBackend(dto.status),
-                isBid = true, winning = dto.iAmWinning
+                isBid = true, winning = dto.iAmWinning, boosted = dto.boosted
             )
         }
 
@@ -173,7 +190,8 @@ class AuctionRepositoryImpl(
                     ?.takeIf { it.isNotBlank() }
                     ?.let(CardCollection::fromApi),
                 cardNumber = dto.cardNumber,
-                status = AuctionStatus.fromBackend(dto.status)
+                status = AuctionStatus.fromBackend(dto.status),
+                boosted = dto.boosted
             )
 
             val mode = NotificationMode.valueOf(

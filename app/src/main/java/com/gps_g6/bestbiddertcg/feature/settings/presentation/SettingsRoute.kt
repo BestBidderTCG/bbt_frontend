@@ -6,7 +6,15 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
@@ -24,6 +32,7 @@ import com.gps_g6.bestbiddertcg.feature.auth.domain.usecase.LogoutUseCase
 import com.gps_g6.bestbiddertcg.feature.auth.presentation.LogoutViewModel
 import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
+import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -37,8 +46,10 @@ fun SettingsRoute(
 
     val enableNotificationsError =
         stringResource(R.string.notification_enable_error)
+
     val disableNotificationsError =
         stringResource(R.string.notification_disable_error)
+
     val featureUnavailable =
         stringResource(R.string.settings_feature_unavailable)
 
@@ -141,13 +152,8 @@ fun SettingsRoute(
                     repository = repository,
                     sessionManager = NetworkModule.sessionManager,
                     unregisterDevice = {
-                        if (
-                            NotificationModule
-                                .notificationPreferences(context)
-                                .isEnabled()
-                        ) {
-                            NotificationModule
-                                .unregisterDeviceUseCase()
+                        if (notificationPreferences.isEnabled()) {
+                            NotificationModule.unregisterDeviceUseCase()
                         }
                     }
                 )
@@ -163,17 +169,22 @@ fun SettingsRoute(
 
     val logoutState by logoutViewModel.uiState.collectAsState()
 
-    BackHandler(enabled = logoutState.isLoading) {
-        // Prevent leaving Settings while logout is running
+    BackHandler(
+        enabled = logoutState.isLoading || isUpdatingNotifications
+    ) {
+        // Prevent leaving Settings while an operation is running.
     }
 
+    // Clear cached profile and wallet data after logout.
     LaunchedEffect(logoutState.isLoggedOut) {
         if (logoutState.isLoggedOut) {
             ProfileModule.profileManager.clearProfile()
+            WalletModule.balanceManager.clear()
             onLogoutSuccess()
         }
     }
 
+    // Display logout errors.
     LaunchedEffect(logoutState.errorMessage) {
         logoutState.errorMessage?.let { message ->
             showMessage(message)
@@ -208,8 +219,7 @@ fun SettingsRoute(
 
                     scope.launch {
                         try {
-                            NotificationModule
-                                .unregisterDeviceUseCase()
+                            NotificationModule.unregisterDeviceUseCase()
 
                             notificationPreferences.setEnabled(false)
                             notificationsEnabled = false

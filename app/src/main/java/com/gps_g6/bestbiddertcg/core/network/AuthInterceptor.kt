@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.core.network
 
 import com.gps_g6.bestbiddertcg.core.auth.AccessTokenProvider

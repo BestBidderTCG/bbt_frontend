@@ -19,9 +19,12 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.*
 
 @Composable
 fun ProfileWalletCard(
-    modifier: Modifier = Modifier
+    onClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    balance: String? = null
 ) {
     Surface(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(AppCornerRadius.medium),
         color = Surface,
@@ -63,9 +66,7 @@ fun ProfileWalletCard(
                 )
 
                 Text(
-                    text = stringResource(
-                        R.string.profile_wallet_sample_balance
-                    ),
+                    text = balance ?: "—",
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary
                 )

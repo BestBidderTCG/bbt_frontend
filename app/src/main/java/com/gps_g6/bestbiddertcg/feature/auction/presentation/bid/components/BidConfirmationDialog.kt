@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components
 
 import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro

@@ -61,7 +61,8 @@ fun AuctionItem(
     onClick: () -> Unit = {},
     @DrawableRes bellIconRes: Int = R.drawable.ic_bell,
     onBellClick: (() -> Unit)? = null,
-    onHeartClick: (() -> Unit)? = null
+    onHeartClick: (() -> Unit)? = null,
+    boosted: Boolean = false
 ) {
     AuctionItemContent(
         cardName = cardName,
@@ -73,7 +74,8 @@ fun AuctionItem(
         onClick = onClick,
         bellIconRes = bellIconRes,
         onBellClick = onBellClick,
-        onHeartClick = onHeartClick
+        onHeartClick = onHeartClick,
+        boosted = boosted
     )
 }
 
@@ -98,7 +100,8 @@ fun AuctionItem(
         onClick = onClick,
         bellIconRes = bellIconRes,
         onBellClick = onBellClick,
-        onHeartClick = onHeartClick
+        onHeartClick = onHeartClick,
+        boosted = auction.boosted
     )
 }
 
@@ -113,7 +116,8 @@ private fun AuctionItemContent(
     onClick: () -> Unit,
     @DrawableRes bellIconRes: Int,
     onBellClick: (() -> Unit)?,
-    onHeartClick: (() -> Unit)?
+    onHeartClick: (() -> Unit)?,
+    boosted: Boolean
 ) {
     val showStatus = status != null
     Surface(
@@ -129,6 +133,11 @@ private fun AuctionItemContent(
             else Modifier.padding(AppSpacing.s),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
+            if (boosted) {
+                AuctionBoostIndicator(labelRes = R.string.auction_boost_featured)
+                Spacer(modifier = Modifier.height(AppSpacing.s))
+            }
 
             val imageModifier = if (showStatus) {
                 Modifier.fillMaxWidth().aspectRatio(140f / 196f)

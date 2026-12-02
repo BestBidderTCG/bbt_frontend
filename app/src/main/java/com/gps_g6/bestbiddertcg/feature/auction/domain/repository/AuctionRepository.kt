@@ -28,6 +28,10 @@ interface AuctionRepository {
     // Obtener el detalle de una subasta.
     suspend fun getAuctionById(auctionId: String): AuctionDetail
 
+    // Saldo disponible y saldo restante tras potenciar.
+    suspend fun getBoostBalance(): Double
+    suspend fun boostAuction(auctionId: String): Double
+
     // Realizar una puja en una subasta.
     suspend fun placeBid(auctionId: String, amount: Double): Bid
 

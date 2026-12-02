@@ -36,6 +36,7 @@ class PlaceBidViewModel(
                 auctionId = auction.auctionId,
                 cardName = auction.cardName,
                 cardImage = auction.cardImage,
+                boosted = auction.boosted,
                 cardCategory = auction.cardCategory?.name ?: "",
                 currentBid = auction.currentBid,
                 hasBids = auction.bidCount > 0,
@@ -195,6 +196,7 @@ private fun PlaceBidUiState.withLatestAuction(
 
     return copy(
         currentBid = latestBid,
+        boosted = latest.boosted,
         hasBids = latestHasBids,
         minimumIncrement = latest.increment,
         isAuctionFinished = isFinished,

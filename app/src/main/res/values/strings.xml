@@ -209,6 +209,27 @@
     <string name="delete_account_error_conflict">La eliminación ha sido rechazada. Vuelve a comprobar el estado de tu cuenta.</string>
     <string name="delete_account_error_conflict_check">La eliminación ha sido rechazada y no se han podido consultar los motivos.</string>
 
+    <!-- Edit profile -->
+    <string name="edit_profile_title">Editar perfil</string>
+    <string name="edit_profile_change_avatar">Cambiar avatar</string>
+    <string name="edit_profile_information">Información del perfil</string>
+    <string name="edit_profile_username">Nombre de usuario</string>
+    <string name="edit_profile_username_hint">Introduce tu nombre de usuario</string>
+    <string name="edit_profile_username_help">Entre 3 y 50 caracteres. Letras minúsculas, números, puntos y guiones bajos.</string>
+    <string name="edit_profile_description">Descripción (opcional)</string>
+    <string name="edit_profile_description_hint">Cuéntanos algo sobre ti...</string>
+    <string name="edit_profile_preferences">Preferencias de coleccionismo</string>
+    <string name="edit_profile_preferences_description">Selecciona las categorías que más te interesan.</string>
+    <string name="edit_profile_pokemon">Pokémon</string>
+    <string name="edit_profile_magic">Magic</string>
+    <string name="edit_profile_riftbound">Riftbound</string>
+    <string name="edit_profile_save">Guardar cambios</string>
+    <string name="edit_profile_discard_title">¿Descartar cambios?</string>
+    <string name="edit_profile_discard_message">Has realizado cambios en tu perfil que todavía no se han guardado. Si sales, se perderán.</string>
+    <string name="edit_profile_discard_confirm">Descartar cambios</string>
+    <string name="edit_profile_discard_cancel">Seguir editando</string>
+    <string name="common_saving">Guardando...</string>
+
     <!-- Favorites -->
     <string name="favorites_add">Añadir a favoritos</string>
     <string name="auction_notification_title">Notificaciones</string>
@@ -232,6 +253,68 @@
     <string name="notification_enable_error">No se han podido activar las notificaciones</string>
     <string name="notification_disable_error">No se han podido desactivar las notificaciones</string>
     <string name="settings_feature_unavailable">Funcionalidad todavía no disponible</string>
+
+    <!-- Change Password -->
+    <string name="settings_change_password_heading">Actualiza tu contraseña</string>
+    <string name="settings_change_password_description">Introduce tu contraseña actual y establece una nueva.</string>
+    <string name="settings_current_password">Contraseña actual *</string>
+    <string name="settings_new_password">Nueva contraseña *</string>
+    <string name="settings_confirm_password">Confirmar nueva contraseña *</string>
+    <string name="settings_password_placeholder">Introduce tu contraseña</string>
+    <string name="settings_save_password">Guardar contraseña</string>
+
+    <!-- Wallet -->
+    <string name="wallet_title">Mi cartera</string>
+    <string name="wallet_available_balance">Saldo disponible</string>
+    <string name="wallet_held_balance">Saldo retenido</string>
+    <string name="wallet_add_balance">Añadir saldo</string>
+    <string name="wallet_my_card">Mi tarjeta</string>
+    <string name="wallet_card_expiry">Caduca 12/28</string>
+    <string name="wallet_edit_card">Editar tarjeta</string>
+    <string name="wallet_delete_card">Eliminar tarjeta</string>
+    <string name="wallet_history">Historial de movimientos</string>
+
+    <!-- Wallet empty states -->
+    <string name="wallet_no_saved_card">No tienes ninguna tarjeta guardada</string>
+    <string name="wallet_add_card_description">Añade una tarjeta para recargar tu saldo virtual.</string>
+    <string name="wallet_add_card">Añadir tarjeta</string>
+    <string name="wallet_no_movements">Todavía no tienes movimientos</string>
+    <string name="wallet_no_movements_description">Las recargas y los movimientos de tus subastas aparecerán aquí.</string>
+
+    <string name="wallet_delete_card_dialog_title">¿Eliminar tarjeta?</string>
+    <string name="wallet_delete_card_dialog_message">Se eliminará la tarjeta guardada. Tu saldo virtual y tus pujas no se verán afectados.</string>
+    <string name="wallet_delete_card_cancel">Cancelar</string>
+    <string name="wallet_delete_card_confirm">Eliminar</string>
+
+    <string name="wallet_add_balance_title">Añadir saldo</string>
+    <string name="wallet_add_balance_amount">Importe (€)</string>
+    <string name="wallet_add_balance_payment_method">Método de pago</string>
+    <string name="wallet_add_balance_expiration">Caduca %1$s</string>
+    <string name="wallet_add_balance_result">Saldo tras la recarga</string>
+    <string name="wallet_add_balance_confirm">Confirmar recarga</string>
+
+    <string name="add_card_title">Añadir tarjeta</string>
+    <string name="add_card_form_title">Datos de la tarjeta</string>
+    <string name="add_card_number">Número de tarjeta</string>
+    <string name="add_card_holder">Titular de la tarjeta</string>
+    <string name="add_card_holder_hint">Nombre y apellidos</string>
+    <string name="add_card_expiration">Caducidad</string>
+    <string name="add_card_cvv">CVV</string>
+    <string name="add_card_virtual_notice">La tarjeta es virtual. No introduzcas datos bancarios reales. No se realizarán cargos reales.</string>
+    <string name="add_card_save">Guardar tarjeta</string>
+
+    <string name="edit_card_title">Editar tarjeta</string>
+    <string name="edit_card_save">Guardar cambios</string>
+
+    <string name="edit_profile_username_error_empty">El nombre de usuario no puede estar vacío.</string>
+    <string name="edit_profile_username_error_invalid">El nombre de usuario no tiene un formato válido.</string>
+    <string name="edit_profile_username_error_taken">Este nombre de usuario ya está en uso.</string>
+
+    <string name="edit_profile_saved">Perfil actualizado correctamente.</string>
+    <string name="edit_profile_error_no_connection">No se ha podido conectar. Comprueba tu conexión a Internet.</string>
+    <string name="edit_profile_error_load_failed">No se ha podido cargar el perfil.</string>
+    <string name="edit_profile_error_save_failed">No se han podido guardar los cambios del perfil.</string>
+    <string name="edit_profile_error_preferences_failed">No se han podido actualizar las preferencias.</string>
 
     <!-- Accessibility -->
     <string name="profile_avatar_description">Avatar del usuario</string>

@@ -42,6 +42,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostIndicator
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
@@ -88,7 +89,6 @@ fun AuctionCardHeader(
 
         Spacer(modifier = Modifier.width(AppSpacing.l))
 
-        // Columna de texto: no depende de la altura de los iconos
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
@@ -127,6 +127,8 @@ fun AuctionCardHeader(
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
+
+            if (uiState.boosted) AuctionBoostIndicator()
 
             Text(
                 text = stringResource(R.string.category_string),

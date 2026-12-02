@@ -2,12 +2,14 @@ package com.gps_g6.bestbiddertcg.feature.profile.data.remote
 
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.AccountDeletionCheckDto
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.AccountDeletionStatusDto
+import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.PreferencesDto
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.ProfileDto
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.UpdateProfileRequestDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.PUT
 
 interface ProfileApi {
 
@@ -24,5 +26,11 @@ interface ProfileApi {
 
     @DELETE("api/users/me")
     suspend fun requestAccountDeletion(): AccountDeletionStatusDto
+
+    @GET("api/users/me/preferences")
+    suspend fun getPreferences(): PreferencesDto
+
+    @PUT("api/users/me/preferences")
+    suspend fun updatePreferences(@Body request: PreferencesDto): PreferencesDto
 
 }

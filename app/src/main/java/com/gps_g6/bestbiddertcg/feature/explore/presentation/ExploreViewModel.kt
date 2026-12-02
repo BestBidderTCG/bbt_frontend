@@ -12,9 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 /**
  * Filtros de estado de subastas en la pantalla explore, los guardamos para que no se pierdan en el ordenado.
@@ -55,6 +53,20 @@ class ExploreViewModel(
         loadAuctions()
     }
 
+    fun markAuctionBoosted(auctionId: String) {
+        allAuctions = allAuctions.map { if (it.id == auctionId) it.copy(boosted = true) else it }
+        _auctions.value = filterAuctions(allAuctions)
+    }
+
+    fun onAuctionBoosted(auctionId: String) {
+        markAuctionBoosted(auctionId)
+        loadAuctions()
+    }
+
+    fun loadAuctionsIfIdle() {
+        if (loadJob?.isActive != true) loadAuctions()
+    }
+
     fun loadAuctions(): Deferred<Boolean> {
         loadJob?.cancel()
         val requestId = ++loadRequestId
@@ -64,13 +76,7 @@ class ExploreViewModel(
             _error.value = null
 
             try {
-                val apiSort = if (_sort.value == AuctionSort.POPULAR) {
-                    AuctionSort.ENDING_SOON
-                } else {
-                    _sort.value
-                }
-
-                allAuctions = auctionRepository.getAllAuctions(apiSort)
+                allAuctions = auctionRepository.getAllAuctions(_sort.value)
                 _auctions.value = filterAuctions(allAuctions)
 
                 true

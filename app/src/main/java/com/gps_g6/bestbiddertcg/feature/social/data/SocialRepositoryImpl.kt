@@ -18,7 +18,7 @@ class SocialRepositoryImpl(private val api: SocialApi) : SocialRepository {
         val followers = async { allPages(api::followers) }
         val auctions = async { api.feed().map { dto ->
             SocialAuction(dto.id, dto.id, dto.cardName, resolveImageUrl(dto.cardImage),
-                dto.currentBid, AuctionStatus.fromBackend(dto.status), remainingDays = dto.remainingDays)
+                dto.currentBid, AuctionStatus.fromBackend(dto.status), remainingDays = dto.remainingDays, boosted = dto.boosted)
         } }
         SocialFeed(stats.await(), following.await(), followers.await(), auctions.await())
     }
@@ -42,7 +42,7 @@ class SocialRepositoryImpl(private val api: SocialApi) : SocialRepository {
                     val status = AuctionStatus.fromBackend(dto.status)
                     SocialAuction(dto.id, dto.id, dto.cardName, resolveImageUrl(dto.cardImage),
                         if (status == AuctionStatus.UPCOMING) dto.minPrize else dto.currentBid,
-                        status, startsAt = dto.startedAt, endsAt = dto.endsAt, winner = dto.winnerUsername)
+                        status, startsAt = dto.startedAt, endsAt = dto.endsAt, winner = dto.winnerUsername, boosted = dto.boosted)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -54,7 +54,7 @@ class SocialRepositoryImpl(private val api: SocialApi) : SocialRepository {
             // Una subasta puede aparecer varias veces
             SocialAuction("${dto.auctionId}-$index", dto.auctionId, dto.cardName,
                 resolveImageUrl(dto.cardImage), dto.amount, AuctionStatus.fromBackend(dto.status),
-                isBid = true, winning = dto.iAmWinning)
+                isBid = true, winning = dto.iAmWinning, boosted = dto.boosted)
         } }
         val profile = user.await()
         val publicAuctions = auctions.await()

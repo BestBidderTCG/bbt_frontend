@@ -34,6 +34,8 @@ import com.gps_g6.bestbiddertcg.feature.notification.NotificationModule
 import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDestination
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.ProfileSetupUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.*
+import com.gps_g6.bestbiddertcg.feature.profile.presentation.edit.EditProfileRoute
+import com.gps_g6.bestbiddertcg.feature.wallet.presentation.WalletRoute
 import com.gps_g6.bestbiddertcg.feature.realtime.RealtimeModule
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
 import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
@@ -67,7 +69,7 @@ fun AppNavigation(
 
     val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
     val connectionGeneration by
-        RealtimeModule.repository.connectionGeneration.collectAsState()
+    RealtimeModule.repository.connectionGeneration.collectAsState()
 
     val invalidations = remember(sessionTokens != null) {
         RealtimeInvalidationTracker()
@@ -503,7 +505,41 @@ fun AppNavigation(
                     navController.navigate(AppDestination.SETTINGS.route) {
                         launchSingleTop = true
                     }
+                },
+                onEditProfileClick = {
+                    navController.navigate(AppDestination.EDIT_PROFILE.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onWalletClick = {
+                    navController.navigate(AppDestination.WALLET.route) {
+                        launchSingleTop = true
+                    }
                 }
+            )
+        }
+
+        // Edit profile
+        composable(AppDestination.EDIT_PROFILE.route) {
+            EditProfileRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onSaved = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // Wallet
+        composable(AppDestination.WALLET.route) {
+            WalletRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onAddBalanceClick = {},
+                onAddCardClick = {},
+                onEditCardClick = {}
             )
         }
 

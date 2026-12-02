@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.app
 
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.BoostAuctionDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,7 @@ import com.gps_g6.bestbiddertcg.feature.notification.domain.model.NotificationDe
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModel
 import com.gps_g6.bestbiddertcg.feature.favorites.presentation.FavoritesViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileRoute
+import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import com.gps_g6.bestbiddertcg.feature.social.di.SocialModule
 import com.gps_g6.bestbiddertcg.feature.social.presentation.*
 import com.gps_g6.bestbiddertcg.feature.social.presentation.components.SocialLoadState
@@ -82,6 +84,8 @@ fun BestBidderApp(
     onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onCardClick: (String) -> Unit = {},
+    onEditProfileClick: () -> Unit = {},
+    onWalletClick: () -> Unit = {},
     notificationDestination: NotificationDestination? = null,
     onNotificationHandled: () -> Unit = {}
 ) {
@@ -91,6 +95,10 @@ fun BestBidderApp(
     )
 
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        WalletModule.balanceManager.refresh()
+    }
 
     var isCreatingAuction by rememberSaveable {
         mutableStateOf(false)
@@ -187,50 +195,57 @@ fun BestBidderApp(
         )
     )
 
+    var previousExplorePage by remember { mutableStateOf(settledPage) }
+
     LaunchedEffect(settledPage, overlay, invalidations, exploreViewModel) {
-        if (
-            settledPage != AppPage.EXPLORE ||
-            overlay != null
-        ) {
+        val entering = previousExplorePage != settledPage
+        previousExplorePage = settledPage
+
+        if (settledPage != AppPage.EXPLORE || overlay != null) {
             return@LaunchedEffect
         }
 
-        snapshotFlow { invalidations.exploreRevision }
-            .collect {
-                while (true) {
-                    val revision = invalidations.pendingExplore()
-                        ?: break
-
-                    val success = exploreViewModel.loadAuctions().await()
-
-                    if (!success) break
-
-                    invalidations.confirmExplore(revision)
-                }
+        // Las revisiones no reinician el efecto mientras una carga REST está en curso.
+        snapshotFlow { invalidations.exploreRevision }.collect {
+            val pending = invalidations.pendingExplore()
+            if (pending == null) {
+                if (entering) exploreViewModel.loadAuctionsIfIdle()
+                return@collect
             }
+
+            while (true) {
+                val revision = invalidations.pendingExplore() ?: break
+                val success = exploreViewModel.loadAuctions().await()
+                if (!success) break
+                invalidations.confirmExplore(revision)
+            }
+        }
     }
 
+    var previousFavoritesPage by remember { mutableStateOf(settledPage) }
+
     LaunchedEffect(settledPage, overlay, invalidations, favoriteViewModel) {
-        if (
-            settledPage != AppPage.FAVORITES ||
-            overlay != null
-        ) {
+        val entering = previousFavoritesPage != settledPage
+        previousFavoritesPage = settledPage
+
+        if (settledPage != AppPage.FAVORITES || overlay != null) {
             return@LaunchedEffect
         }
 
-        snapshotFlow { invalidations.favoritesRevision }
-            .collect {
-                while (true) {
-                    val revision = invalidations.pendingFavorites()
-                        ?: break
-
-                    val success = favoriteViewModel.loadAuctions().await()
-
-                    if (!success) break
-
-                    invalidations.confirmFavorites(revision)
-                }
+        snapshotFlow { invalidations.favoritesRevision }.collect {
+            val pending = invalidations.pendingFavorites()
+            if (pending == null) {
+                if (entering) favoriteViewModel.loadAuctionsIfIdle()
+                return@collect
             }
+
+            while (true) {
+                val revision = invalidations.pendingFavorites() ?: break
+                val success = favoriteViewModel.loadAuctions().await()
+                if (!success) break
+                invalidations.confirmFavorites(revision)
+            }
+        }
     }
 
     val social by socialViewModel.uiState.collectAsState()
@@ -254,34 +269,30 @@ fun BestBidderApp(
 
     val socialSelected = settledPage == AppPage.SOCIAL
 
+    var previousSocialPage by remember { mutableStateOf(settledPage) }
+
     LaunchedEffect(settledPage, overlay, invalidations, socialViewModel) {
-        if (
-            settledPage != AppPage.SOCIAL ||
-            overlay != null
-        ) {
+        val entering = previousSocialPage != settledPage
+        previousSocialPage = settledPage
+
+        if (settledPage != AppPage.SOCIAL || overlay != null) {
             return@LaunchedEffect
         }
 
-        snapshotFlow { invalidations.socialRevision }
-            .collect {
-                val pendingRevision = invalidations.pendingSocial()
-
-                if (pendingRevision == null) {
-                    socialViewModel.loadFeedIfIdle()
-                    return@collect
-                }
-
-                while (true) {
-                    val revision = invalidations.pendingSocial()
-                        ?: break
-
-                    val success = socialViewModel.loadFeed().await()
-
-                    if (!success) break
-
-                    invalidations.confirmSocial(revision)
-                }
+        snapshotFlow { invalidations.socialRevision }.collect {
+            val pending = invalidations.pendingSocial()
+            if (pending == null) {
+                socialViewModel.loadFeedIfIdle(refresh = entering)
+                return@collect
             }
+
+            while (true) {
+                val revision = invalidations.pendingSocial() ?: break
+                val success = socialViewModel.loadFeed().await()
+                if (!success) break
+                invalidations.confirmSocial(revision)
+            }
+        }
     }
 
     // Muestra los errores de las acciones sociales.
@@ -493,11 +504,30 @@ fun BestBidderApp(
                                     getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase,
                                     manageFavoriteAuctionUseCase = AuctionModule.manageFavoriteAuctionUseCase,
                                     profileManager = ProfileModule.profileManager,
-                                    getAuctionBidHistoryUseCase = AuctionModule.getAuctionBidHistoryUseCase
+                                    getAuctionBidHistoryUseCase = AuctionModule.getAuctionBidHistoryUseCase,
+                                    getBoostBalanceUseCase = AuctionModule.getBoostBalanceUseCase,
+                                    boostAuctionUseCase = AuctionModule.boostAuctionUseCase
                                 )
                             )
 
                             val detailUiState by detailViewModel.uiState.collectAsState()
+                            val boostDialog by detailViewModel.boostDialog.collectAsState()
+                            val boostCompleted by detailViewModel.boostCompleted.collectAsState()
+
+                            LaunchedEffect(detailUiState.auctionId, detailUiState.boosted) {
+                                if (detailUiState.auctionId == auctionId && detailUiState.boosted) {
+                                    exploreViewModel.markAuctionBoosted(auctionId)
+                                    socialViewModel.markAuctionBoosted(auctionId)
+                                }
+                            }
+
+                            LaunchedEffect(boostCompleted) {
+                                if (boostCompleted) {
+                                    exploreViewModel.onAuctionBoosted(auctionId)
+                                    socialViewModel.markAuctionBoosted(auctionId)
+                                    detailViewModel.onBoostCompletedHandled()
+                                }
+                            }
 
                             LaunchedEffect(auctionId, connectionGeneration) {
                                 detailViewModel.loadAuction(auctionId)
@@ -549,9 +579,15 @@ fun BestBidderApp(
                                 if (bidder.bidderId == detailUiState.currentUserId) {
                                     open(MainOverlay.OwnProfile)
                                 } else {
-                                    open(MainOverlay.Collector(CollectorUiModel(
-                                        bidder.bidderId, bidder.bidderName, bidder.bidderAvatar
-                                    )))
+                                    open(
+                                        MainOverlay.Collector(
+                                            CollectorUiModel(
+                                                bidder.bidderId,
+                                                bidder.bidderName,
+                                                bidder.bidderAvatar
+                                            )
+                                        )
+                                    )
                                 }
                             }
 
@@ -627,8 +663,19 @@ fun BestBidderApp(
                                     onNotificationModeChange = detailViewModel::onNotificationModeChange,
                                     onSellerClick = sellerClick,
                                     onBidderClick = bidderClick,
-                                    onRetryHistory = { detailViewModel.loadAuction(auctionId) }
+                                    onRetryHistory = { detailViewModel.loadAuction(auctionId) },
+                                    onBoostClick = detailViewModel::openBoostDialog
                                 )
+                                boostDialog?.let { dialog ->
+                                    BoostAuctionDialog(
+                                        balance = dialog.balance,
+                                        onConfirm = detailViewModel::confirmBoost,
+                                        onDismiss = detailViewModel::dismissBoostDialog,
+                                        isLoading = dialog.isLoading,
+                                        isSubmitting = dialog.isSubmitting,
+                                        errorMessage = dialog.errorMessage
+                                    )
+                                }
                             }
                         }
 
@@ -642,7 +689,9 @@ fun BestBidderApp(
                                 )
                                 ProfileRoute(
                                     onCardClick = onCardClick,
-                                    onAuctionClick = { open(MainOverlay.Auction(it)) }
+                                    onAuctionClick = { open(MainOverlay.Auction(it)) },
+                                    onEditProfileClick = onEditProfileClick,
+                                    onWalletClick = onWalletClick
                                 )
                             }
                         }
@@ -700,6 +749,7 @@ fun BestBidderApp(
                     }
                 )
             }
+
         } else {
             HorizontalPager(
                 state = pagerState,
@@ -719,6 +769,7 @@ fun BestBidderApp(
                             }
                         )
                     }
+
                     AppPage.SOCIAL -> {
                         if (
                             social.loading ||
@@ -765,6 +816,7 @@ fun BestBidderApp(
                             )
                         }
                     }
+
                     AppPage.FAVORITES -> FavoritesScreen(
                         viewModel = favoriteViewModel,
                         onAuctionClick = { auction ->
@@ -781,7 +833,9 @@ fun BestBidderApp(
                         saveableHolder.SaveableStateProvider("main-profile") {
                             ProfileRoute(
                                 onCardClick = onCardClick,
-                                onAuctionClick = { open(MainOverlay.Auction(it)) }
+                                onAuctionClick = { open(MainOverlay.Auction(it)) },
+                                onEditProfileClick = onEditProfileClick,
+                                onWalletClick = onWalletClick
                             )
                         }
                     }

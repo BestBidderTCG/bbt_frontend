@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.components
 
 import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
@@ -43,6 +42,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.components.BidLeadingSection
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostSection
 
 @Composable
 fun AuctionBidSection(
@@ -51,7 +51,8 @@ fun AuctionBidSection(
     onHistoryClick: () -> Unit,
     modifier: Modifier = Modifier,
     onBidderClick: (BidHistoryItem) -> Unit = {},
-    onRetryHistory: () -> Unit = {}
+    onRetryHistory: () -> Unit = {},
+    onBoostClick: (() -> Unit)? = null
 ) {
     val isActive = uiState.status == AuctionStatus.ACTIVE
     val isUpcoming = uiState.status == AuctionStatus.UPCOMING
@@ -226,6 +227,8 @@ fun AuctionBidSection(
                 }
             }
         }
+
+        AuctionBoostSection(uiState = uiState, onBoostClick = onBoostClick)
     }
 }
 
@@ -369,4 +372,3 @@ private fun ActiveWinningBidPreview() {
         isWinningBid = true
     )
 }
-

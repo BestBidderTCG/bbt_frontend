@@ -111,7 +111,7 @@ class ExploreViewModelTest {
 
             // Configura las respuestas del repositorio para simular la carga inicial y posterior.
             coEvery {
-                repository.getAllAuctions(AuctionSort.ENDING_SOON)
+                repository.getAllAuctions(AuctionSort.POPULAR)
             } returns emptyList() andThen listOf(createdSummary)
 
             // Configura la respuesta del repositorio al crear la subasta.
@@ -149,7 +149,7 @@ class ExploreViewModelTest {
             }
 
             coVerify(exactly = 2) {
-                repository.getAllAuctions(AuctionSort.ENDING_SOON)
+                repository.getAllAuctions(AuctionSort.POPULAR)
             }
         }
 
@@ -161,7 +161,7 @@ class ExploreViewModelTest {
     @Test
     fun `empty auction list is handled correctly`() = runTest(testDispatcher) {
         // Simula una respuesta del repositorio sin subastas.
-        coEvery { repository.getAllAuctions(AuctionSort.ENDING_SOON) } returns emptyList()
+        coEvery { repository.getAllAuctions(AuctionSort.POPULAR) } returns emptyList()
 
         // Crea el ViewModel después de configurar el repositorio simulado.
         viewModel = ExploreViewModel(repository)
@@ -175,7 +175,7 @@ class ExploreViewModelTest {
         assertNull(viewModel.error.value)
 
         // Verifica que se ha consultado el repositorio una vez.
-        coVerify(exactly = 1) { repository.getAllAuctions(AuctionSort.ENDING_SOON) }
+        coVerify(exactly = 1) { repository.getAllAuctions(AuctionSort.POPULAR) }
     }
 
     /**
@@ -187,7 +187,7 @@ class ExploreViewModelTest {
     fun `auction loading error is handled correctly`() = runTest(testDispatcher) {
         // Simula un error al consultar el repositorio.
         coEvery {
-            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+            repository.getAllAuctions(AuctionSort.POPULAR)
         } throws RuntimeException("Connection error")
 
         // Crea el ViewModel después de configurar el repositorio simulado.
@@ -207,7 +207,7 @@ class ExploreViewModelTest {
         )
 
         // Verifica que se ha consultado el repositorio una vez.
-        coVerify(exactly = 1) { repository.getAllAuctions(AuctionSort.ENDING_SOON) }
+        coVerify(exactly = 1) { repository.getAllAuctions(AuctionSort.POPULAR) }
     }
 
     /**
@@ -237,7 +237,7 @@ class ExploreViewModelTest {
             cardCollection = CardCollection.CICLO_DE_URZA
         )
 
-        coEvery { repository.getAllAuctions(AuctionSort.ENDING_SOON) } returns listOf(pokemon, magic)
+        coEvery { repository.getAllAuctions(AuctionSort.POPULAR) } returns listOf(pokemon, magic)
         coEvery { repository.getAllAuctions(AuctionSort.PRICE_ASC) } returns listOf(magic, pokemon)
 
         viewModel = ExploreViewModel(repository)
@@ -252,9 +252,25 @@ class ExploreViewModelTest {
     }
 
     @Test
+    fun `boost refreshes popularity while preserving filters`() = runTest(testDispatcher) {
+        val auction = AuctionSummary("a", "Pikachu", null, 10.0, 2, CardCondition.NEW,
+            CardCategory.POKEMON, CardCollection.POKEMON_151, null, AuctionStatus.ACTIVE)
+        val other = auction.copy(id = "b", cardName = "Bolt", cardCategory = CardCategory.MAGIC)
+        coEvery { repository.getAllAuctions(AuctionSort.POPULAR) } returns listOf(other, auction) andThen listOf(auction.copy(boosted = true), other)
+        viewModel = ExploreViewModel(repository)
+        advanceUntilIdle()
+        viewModel.applyFilters(category = CardCategory.POKEMON.apiValue)
+        viewModel.onAuctionBoosted("a")
+        viewModel.loadAuctionsIfIdle()
+        advanceUntilIdle()
+        assertEquals(listOf(auction.copy(boosted = true)), viewModel.auctions.value)
+        coVerify(exactly = 2) { repository.getAllAuctions(AuctionSort.POPULAR) }
+    }
+
+    @Test
     fun `successful refresh returns true`() = runTest(testDispatcher) {
         coEvery {
-            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+            repository.getAllAuctions(AuctionSort.POPULAR)
         } returns emptyList()
 
         val vm = ExploreViewModel(repository)
@@ -268,21 +284,21 @@ class ExploreViewModelTest {
         assertNull(vm.error.value)
 
         coVerify(exactly = 2) {
-            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+            repository.getAllAuctions(AuctionSort.POPULAR)
         }
     }
 
     @Test
     fun `failed refresh returns false`() = runTest(testDispatcher) {
         coEvery {
-            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+            repository.getAllAuctions(AuctionSort.POPULAR)
         } returns emptyList()
 
         val vm = ExploreViewModel(repository)
         advanceUntilIdle()
 
         coEvery {
-            repository.getAllAuctions(AuctionSort.ENDING_SOON)
+            repository.getAllAuctions(AuctionSort.POPULAR)
         } throws java.io.IOException("Network error")
 
         val result = vm.loadAuctions()
@@ -292,5 +308,4 @@ class ExploreViewModelTest {
         assertFalse(vm.isLoading.value)
         assertNotNull(vm.error.value)
     }
-
 }

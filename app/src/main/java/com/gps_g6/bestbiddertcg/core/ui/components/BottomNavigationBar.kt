@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.core.ui.components
 
 import androidx.compose.foundation.Image

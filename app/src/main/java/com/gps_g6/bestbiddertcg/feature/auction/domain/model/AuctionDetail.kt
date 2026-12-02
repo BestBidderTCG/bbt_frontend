@@ -24,6 +24,6 @@ data class AuctionDetail(
     val creatorUsername: String?,
     val creatorAvatarNum: Int?,
     val isFavorite: Boolean,
+    val boosted: Boolean = false,
     val notificationMode: NotificationMode? = null
-
 )

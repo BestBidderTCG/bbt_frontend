@@ -1,4 +1,3 @@
-
 package com.gps_g6.bestbiddertcg.core.auth
 
 import kotlinx.coroutines.flow.MutableStateFlow

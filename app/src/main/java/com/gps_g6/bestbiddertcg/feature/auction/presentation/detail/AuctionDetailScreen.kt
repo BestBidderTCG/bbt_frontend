@@ -59,7 +59,8 @@ fun AuctionDetailScreen(
     modifier: Modifier = Modifier,
     onSellerClick: (() -> Unit)? = null,
     onBidderClick: (BidHistoryItem) -> Unit = {},
-    onRetryHistory: () -> Unit = {}
+    onRetryHistory: () -> Unit = {},
+    onBoostClick: (() -> Unit)? = null
 ) {
     // Controla si el cuadro de notificaciones está abierto.
     var showNotificationDialog by remember { mutableStateOf(false) }
@@ -147,6 +148,7 @@ fun AuctionDetailScreen(
                         onHistoryClick = onHistoryClick,
                         onBidderClick = onBidderClick,
                         onRetryHistory = onRetryHistory,
+                        onBoostClick = onBoostClick,
                         modifier = Modifier.padding(horizontal = AppSpacing.l)
                     )
 
