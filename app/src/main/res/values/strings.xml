@@ -263,6 +263,10 @@
     <string name="settings_password_placeholder">Introduce tu contraseña</string>
     <string name="settings_save_password">Guardar contraseña</string>
 
+    <string name="settings_current_password_error">La contraseña actual no es correcta.</string>
+    <string name="settings_new_password_error">La contraseña debe tener entre 6 y 50 caracteres.</string>
+    <string name="settings_confirm_password_error">Las contraseñas no coinciden.</string>
+
     <!-- Wallet -->
     <string name="wallet_title">Mi cartera</string>
     <string name="wallet_available_balance">Saldo disponible</string>

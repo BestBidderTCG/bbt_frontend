@@ -22,4 +22,5 @@ interface ProfileRepository {
     suspend fun getPreferences(): Set<CardCategory>
     suspend fun updatePreferences(preferences: Set<CardCategory>): Set<CardCategory>
 
+    suspend fun changePassword(currentPassword: String, newPassword: String)
 }

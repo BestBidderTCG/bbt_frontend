@@ -82,6 +82,13 @@ class ProfileManagerTest {
         override suspend fun requestAccountDeletion(): AccountDeletionStatus {
             error("Not used in ProfileManagerTest")
         }
+
+        override suspend fun changePassword(
+            currentPassword: String,
+            newPassword: String
+        ) {
+            error("Not used in ProfileManagerTest")
+        }
     }
 
     @Test

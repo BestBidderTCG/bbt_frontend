@@ -40,6 +40,7 @@ import com.gps_g6.bestbiddertcg.feature.realtime.RealtimeModule
 import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEvent
 import com.gps_g6.bestbiddertcg.feature.realtime.presentation.RealtimeInvalidationTracker
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRequestedScreen
+import com.gps_g6.bestbiddertcg.feature.settings.presentation.ChangePasswordRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import kotlinx.coroutines.CancellationException
@@ -593,6 +594,13 @@ fun AppNavigation(
                         launchSingleTop = true
                     }
                 },
+                onChangePasswordClick = {
+                    navController.navigate(
+                        AppDestination.CHANGE_PASSWORD.route
+                    ) {
+                        launchSingleTop = true
+                    }
+                },
                 onLogoutSuccess = {
                     navController.navigate(
                         AppDestination.WELCOME.route
@@ -646,6 +654,26 @@ fun AppNavigation(
                         AppDestination.DELETE_ACCOUNT_REQUESTED.route
                     ) {
                         popUpTo(AppDestination.DELETE_ACCOUNT.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(AppDestination.CHANGE_PASSWORD.route) {
+            ChangePasswordRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onChangeSucceeded = {
+                    navController.navigate(
+                        AppDestination.WELCOME.route
+                    ) {
+                        popUpTo(
+                            navController.graph.findStartDestination().id
+                        ) {
                             inclusive = true
                         }
                         launchSingleTop = true

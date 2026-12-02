@@ -1,3 +1,4 @@
+
 package com.gps_g6.bestbiddertcg.feature.wallet.presentation
 
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -12,10 +13,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
-import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.PaymentCardInput
 import com.gps_g6.bestbiddertcg.feature.wallet.presentation.components.WalletAddBalanceBottomSheet
 import com.gps_g6.bestbiddertcg.feature.wallet.presentation.components.WalletDeleteCardDialog
-
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -119,42 +118,6 @@ fun WalletRoute(
         )
     }
 
-    fun createPaymentCardInput(
-        cardNumber: String,
-        cardholder: String,
-        expiration: String,
-        cvv: String
-    ): PaymentCardInput? {
-        val parts = expiration.split("/")
-        if (parts.size != 2) return null
-
-        val month = parts[0].toIntOrNull() ?: return null
-        val shortYear = parts[1].toIntOrNull() ?: return null
-
-        if (month !in 1..12) return null
-
-        val year = if (shortYear < 100) {
-            2000 + shortYear
-        } else {
-            shortYear
-        }
-
-        val cleanCardNumber = cardNumber.filter { it.isDigit() }
-        val cleanCvv = cvv.filter { it.isDigit() }
-
-        if (cleanCardNumber.length != 16) return null
-        if (cleanCvv.length != 3) return null
-        if (cardholder.isBlank()) return null
-
-        return PaymentCardInput(
-            cardNumber = cleanCardNumber,
-            holderName = cardholder.trim(),
-            expiryMonth = month,
-            expiryYear = year,
-            cvv = cleanCvv
-        )
-    }
-
     when (destination) {
         WalletDestination.HOME -> {
             WalletScreen(
@@ -197,7 +160,7 @@ fun WalletRoute(
                     destination = WalletDestination.HOME
                 },
                 onSaveCard = { number, holder, expiration, cvv ->
-                    val input = createPaymentCardInput(
+                    val input = PaymentCardInputFactory.create(
                         number,
                         holder,
                         expiration,
@@ -225,7 +188,7 @@ fun WalletRoute(
                         destination = WalletDestination.HOME
                     },
                     onSaveChanges = { number, holder, expiration, cvv ->
-                        val input = createPaymentCardInput(
+                        val input = PaymentCardInputFactory.create(
                             number,
                             holder,
                             expiration,
@@ -253,11 +216,7 @@ fun WalletRoute(
                 .takeLast(4),
             expirationDate = expirationDate,
             onConfirm = { amount ->
-                val value = amount
-                    .replace(",", ".")
-                    .toDoubleOrNull()
-
-                if (value != null && value > 0.0) {
+                TopUpAmountParser.parse(amount)?.let { value ->
                     viewModel.topUp(value)
                 }
             },

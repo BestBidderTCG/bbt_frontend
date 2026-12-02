@@ -24,7 +24,8 @@ fun AuthPasswordField(
     label: String,
     placeholder: String,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isError: Boolean = false
 ) {
     var passwordVisible by rememberSaveable {
         mutableStateOf(false)
@@ -44,6 +45,7 @@ fun AuthPasswordField(
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,
+            isError = isError,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
@@ -96,6 +98,7 @@ fun AuthPasswordField(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Primary,
                 unfocusedBorderColor = Border,
+                errorBorderColor = MaterialTheme.colorScheme.error,
                 cursorColor = Primary,
                 focusedContainerColor = Surface,
                 unfocusedContainerColor = Surface
@@ -108,7 +111,9 @@ fun AuthPasswordField(
 @Composable
 private fun AuthPasswordFieldPreview() {
     BestBidderTCGTheme {
-        var password by remember { mutableStateOf("") }
+        var password by remember {
+            mutableStateOf("")
+        }
 
         Box(
             modifier = Modifier.padding(AppSpacing.l)

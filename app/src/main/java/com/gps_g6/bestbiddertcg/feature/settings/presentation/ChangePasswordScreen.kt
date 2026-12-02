@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -29,7 +30,10 @@ fun ChangePasswordScreen(
     onSaveClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isSaving: Boolean = false
+    isSaving: Boolean = false,
+    currentPasswordError: Boolean = false,
+    newPasswordError: Boolean = false,
+    confirmPasswordError: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -83,8 +87,20 @@ fun ChangePasswordScreen(
                 placeholder = stringResource(
                     R.string.settings_password_placeholder
                 ),
-                enabled = !isSaving
+                enabled = !isSaving,
+                isError = currentPasswordError
             )
+
+            if (currentPasswordError) {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
+                Text(
+                    text = stringResource(
+                        R.string.settings_current_password_error
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
 
             Spacer(modifier = Modifier.height(AppSpacing.l))
 
@@ -97,8 +113,20 @@ fun ChangePasswordScreen(
                 placeholder = stringResource(
                     R.string.settings_password_placeholder
                 ),
-                enabled = !isSaving
+                enabled = !isSaving,
+                isError = newPasswordError
             )
+
+            if (newPasswordError) {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
+                Text(
+                    text = stringResource(
+                        R.string.settings_new_password_error
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
 
             Spacer(modifier = Modifier.height(AppSpacing.l))
 
@@ -111,8 +139,20 @@ fun ChangePasswordScreen(
                 placeholder = stringResource(
                     R.string.settings_password_placeholder
                 ),
-                enabled = !isSaving
+                enabled = !isSaving,
+                isError = confirmPasswordError
             )
+
+            if (confirmPasswordError) {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
+                Text(
+                    text = stringResource(
+                        R.string.settings_confirm_password_error
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
 
             Spacer(modifier = Modifier.height(AppSpacing.xl))
 

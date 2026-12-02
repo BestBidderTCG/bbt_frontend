@@ -14,6 +14,8 @@ import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.RegisterPaymentCar
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.TopUpWalletUseCase
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.UpdatePaymentCardUseCase
 import com.gps_g6.bestbiddertcg.feature.wallet.session.WalletBalanceManager
+import com.gps_g6.bestbiddertcg.R
+import java.time.LocalDate
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -691,5 +693,65 @@ class WalletViewModelTest {
 
             assertEquals(1, groups.size)
             assertEquals("invalid-date", groups.first().date)
+        }
+
+    @Test
+    fun `shows Hoy for transactions from today`() =
+        runTest(testDispatcher) {
+            val today = LocalDate.now().toString()
+
+            val transactions = listOf(
+                createTransaction(date = "${today}T10:00:00")
+            )
+
+            mockInitialWallet(transactions = transactions)
+
+            val viewModel = createViewModel()
+
+            advanceUntilIdle()
+
+            val groups = viewModel.getMovementGroups()
+
+            assertEquals("Hoy", groups.first().date)
+        }
+
+    @Test
+    fun `shows Ayer for transactions from yesterday`() =
+        runTest(testDispatcher) {
+            val yesterday = LocalDate.now().minusDays(1).toString()
+
+            val transactions = listOf(
+                createTransaction(date = "${yesterday}T10:00:00")
+            )
+
+            mockInitialWallet(transactions = transactions)
+
+            val viewModel = createViewModel()
+
+            advanceUntilIdle()
+
+            val groups = viewModel.getMovementGroups()
+
+            assertEquals("Ayer", groups.first().date)
+        }
+
+    @Test
+    fun `uses default icon for unknown transaction type`() =
+        runTest(testDispatcher) {
+            val transactions = listOf(
+                createTransaction(type = "UNKNOWN_TYPE")
+            )
+
+            mockInitialWallet(transactions = transactions)
+
+            val viewModel = createViewModel()
+
+            advanceUntilIdle()
+
+            val movement = viewModel.getMovementGroups()
+                .flatMap { it.movements }
+                .first()
+
+            assertEquals(R.drawable.ic_wallet, movement.icon)
         }
 }

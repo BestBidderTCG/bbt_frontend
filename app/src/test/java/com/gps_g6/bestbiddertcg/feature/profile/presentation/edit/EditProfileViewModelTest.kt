@@ -17,6 +17,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -590,5 +592,135 @@ class EditProfileViewModelTest {
             coVerify(exactly = 2) {
                 updatePreferences(preferences)
             }
+        }
+
+    @Test
+    fun `has unsaved changes after editing a field`() =
+        runTest(testDispatcher) {
+            mockInitialData()
+
+            val viewModel = createViewModel()
+
+            advanceUntilIdle()
+
+            viewModel.onDescriptionChange("New description")
+
+            assertTrue(viewModel.uiState.value.hasUnsavedChanges)
+        }
+
+    @Test
+    fun `has no unsaved changes after reverting to original value`() =
+        runTest(testDispatcher) {
+            mockInitialData()
+
+            val viewModel = createViewModel()
+
+            advanceUntilIdle()
+
+            viewModel.onDescriptionChange("New description")
+            assertTrue(viewModel.uiState.value.hasUnsavedChanges)
+
+            viewModel.onDescriptionChange("TCG collector")
+
+            assertFalse(viewModel.uiState.value.hasUnsavedChanges)
+        }
+
+    @Test
+    fun `ignores edits while saving`() =
+        runTest(testDispatcher) {
+            val profile = createProfile()
+            val saveResult = CompletableDeferred<Profile>()
+
+            mockInitialData(profile)
+
+            coEvery {
+                updateProfile("newuser", null, null)
+            } coAnswers {
+                saveResult.await()
+            }
+
+            val viewModel = createViewModel()
+
+            advanceUntilIdle()
+
+            viewModel.onUsernameChange("newuser")
+            viewModel.save()
+
+            runCurrent()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+
+            viewModel.onDescriptionChange("Changed during save")
+
+            assertEquals(
+                "TCG collector",
+                viewModel.uiState.value.form.description
+            )
+
+            saveResult.complete(profile.copy(username = "newuser"))
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isSaving)
+            assertEquals(
+                "TCG collector",
+                viewModel.uiState.value.form.description
+            )
+        }
+
+    @Test
+    fun `does not reload profile while a load is in progress`() =
+        runTest(testDispatcher) {
+            val loadResult = CompletableDeferred<Profile>()
+
+            coEvery {
+                profileManager.loadProfile()
+            } coAnswers {
+                loadResult.await()
+            }
+
+            coEvery {
+                getPreferences()
+            } returns emptySet()
+
+            val viewModel = createViewModel()
+
+            runCurrent()
+
+            viewModel.load()
+            runCurrent()
+
+            coVerify(exactly = 1) {
+                profileManager.loadProfile()
+            }
+
+            loadResult.complete(createProfile())
+            advanceUntilIdle()
+
+            assertEquals(
+                "testuser",
+                viewModel.uiState.value.form.username
+            )
+        }
+
+    @Test
+    fun `editing username clears username error`() =
+        runTest(testDispatcher) {
+            mockInitialData()
+
+            val viewModel = createViewModel()
+
+            advanceUntilIdle()
+
+            viewModel.onUsernameChange("   ")
+            viewModel.save()
+
+            assertEquals(
+                EditProfileUsernameError.EMPTY,
+                viewModel.uiState.value.usernameError
+            )
+
+            viewModel.onUsernameChange("newuser")
+
+            assertNull(viewModel.uiState.value.usernameError)
         }
 }
