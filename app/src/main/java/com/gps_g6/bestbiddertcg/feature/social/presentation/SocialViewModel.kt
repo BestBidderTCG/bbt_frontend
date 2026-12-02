@@ -15,9 +15,10 @@ class SocialViewModel(private val repository: SocialRepository) : ViewModel() {
     val uiState = _uiState.asStateFlow()
     private var feedJob: Job? = null
     private var collectorJob: Job? = null
+    private var feedLoaded = false
 
     fun loadFeedIfIdle() {
-        if (feedJob?.isActive == true) return
+        if (feedLoaded || feedJob?.isActive == true) return
         loadFeed()
     }
 
@@ -27,6 +28,7 @@ class SocialViewModel(private val repository: SocialRepository) : ViewModel() {
         feedJob = viewModelScope.launch {
             try {
                 val feed = repository.getFeed()
+                feedLoaded = true
                 _uiState.update { it.copy(feed = feed, loading = false) }
             } catch (e: CancellationException) {
                 throw e

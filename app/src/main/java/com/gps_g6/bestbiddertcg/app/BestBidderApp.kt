@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -186,23 +187,40 @@ fun BestBidderApp(
         )
     )
 
+    var exploreDirty by remember { mutableStateOf(false) }
+    var favoritesDirty by remember { mutableStateOf(false) }
+    var socialDirty by remember { mutableStateOf(false) }
+    var lastHandledGeneration by remember {
+        mutableLongStateOf(connectionGeneration)
+    }
+
+    LaunchedEffect(connectionGeneration) {
+        if (connectionGeneration != lastHandledGeneration) {
+            lastHandledGeneration = connectionGeneration
+
+            exploreDirty = true
+            favoritesDirty = true
+            socialDirty = true
+        }
+    }
+
     LaunchedEffect(realtimeEvents) {
         realtimeEvents.collect { event ->
             when (event.type) {
                 RealtimeEventType.AUCTION_CREATED -> {
-                    exploreViewModel.loadAuctions()
+                    exploreDirty = true
                 }
 
                 RealtimeEventType.AUCTION_UPDATED,
                 RealtimeEventType.AUCTION_STARTED,
                 RealtimeEventType.AUCTION_ENDED,
                 RealtimeEventType.BID_PLACED -> {
-                    exploreViewModel.loadAuctions()
-                    favoriteViewModel.loadAuctions()
+                    exploreDirty = true
+                    favoritesDirty = true
                 }
 
                 RealtimeEventType.FOLLOWERS_CHANGED -> {
-                    socialViewModel.loadFeed()
+                    socialDirty = true
 
                     val affectedUserId =
                         event.data[RealtimePayloadKeys.USER_ID]
@@ -223,19 +241,26 @@ fun BestBidderApp(
         }
     }
 
-    LaunchedEffect(connectionGeneration) {
-        if (connectionGeneration == 0L) {
-            return@LaunchedEffect
+    LaunchedEffect(currentPage, overlay, exploreDirty) {
+        if (
+            currentPage == AppPage.EXPLORE &&
+            overlay == null &&
+            exploreDirty
+        ) {
+            exploreDirty = false
+            exploreViewModel.loadAuctions()
         }
+    }
 
-        Log.d(
-            "BestBidderSSE",
-            "Synchronizing after SSE connection $connectionGeneration"
-        )
-
-        exploreViewModel.loadAuctions()
-        favoriteViewModel.loadAuctions()
-        socialViewModel.loadFeed()
+    LaunchedEffect(currentPage, overlay, favoritesDirty) {
+        if (
+            currentPage == AppPage.FAVORITES &&
+            overlay == null &&
+            favoritesDirty
+        ) {
+            favoritesDirty = false
+            favoriteViewModel.loadAuctions()
+        }
     }
 
     val social by socialViewModel.uiState.collectAsState()
@@ -260,9 +285,14 @@ fun BestBidderApp(
     // Solo carga una vez, los datos se reutilizan para disminuir la carga
     val socialSelected = currentPage == AppPage.SOCIAL
 
-    LaunchedEffect(socialSelected) {
-        if (socialSelected) {
-            socialViewModel.loadFeedIfIdle()
+    LaunchedEffect(currentPage, overlay, socialDirty) {
+        if (currentPage == AppPage.SOCIAL && overlay == null) {
+            if (socialDirty) {
+                socialDirty = false
+                socialViewModel.loadFeed()
+            } else {
+                socialViewModel.loadFeedIfIdle()
+            }
         }
     }
 
