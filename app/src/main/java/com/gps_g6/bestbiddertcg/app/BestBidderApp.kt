@@ -573,7 +573,9 @@ fun BestBidderApp(
                                     key = "place_bid_$auctionId",
                                     factory = PlaceBidViewModelFactory(
                                         placeBidUseCase = AuctionModule.placeBidUseCase,
-                                        getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase
+                                        getAuctionDetailUseCase = AuctionModule.getAuctionDetailUseCase,
+                                        getWalletBalanceUseCase = WalletModule.getWalletBalanceUseCase,
+                                        balanceManager = WalletModule.balanceManager
                                     )
                                 )
 

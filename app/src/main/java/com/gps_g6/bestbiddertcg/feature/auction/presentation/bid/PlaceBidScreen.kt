@@ -1,3 +1,4 @@
+
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid
 
 import androidx.compose.foundation.background
@@ -36,7 +37,7 @@ fun PlaceBidScreen(
             .fillMaxSize()
             .background(Background)
     ) {
-        // Barra superior
+        // Top bar
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = AppSurface
@@ -63,7 +64,7 @@ fun PlaceBidScreen(
             }
         }
 
-        // Contenido desplazable
+        // Scrollable content
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -91,9 +92,13 @@ fun PlaceBidScreen(
                 minimumAllowedBid = uiState.minimumAllowedBid
             )
 
+            // Wallet balance and bid input in the same card
             BidInputSection(
                 bidAmount = uiState.bidAmount,
                 minimumAllowedBid = uiState.minimumAllowedBid,
+                walletBalance = uiState.walletBalance,
+                isWalletBalanceLoading = uiState.isWalletBalanceLoading,
+                walletBalanceError = uiState.walletBalanceError,
                 onBidAmountChange = onBidAmountChange
             )
 
@@ -104,7 +109,7 @@ fun PlaceBidScreen(
             }
         }
 
-        // Botón inferior fijo
+        // Fixed bottom button
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = AppSurface,
@@ -114,9 +119,7 @@ fun PlaceBidScreen(
                 onClick = {
                     showConfirmationDialog = true
                 },
-                enabled = uiState.isBidAmountValid &&
-                        !uiState.isLoading &&
-                        !uiState.isAuctionFinished,
+                enabled = uiState.canPlaceBid,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
@@ -144,7 +147,7 @@ fun PlaceBidScreen(
         }
     }
 
-    // Diálogo de confirmación
+    // Confirmation dialog
     if (showConfirmationDialog) {
         BidConfirmationDialog(
             bidAmount = uiState.parsedBidAmount ?: 0.0,
@@ -184,7 +187,10 @@ private fun PlaceBidScreenPreview() {
                 currentBid = 45.00,
                 minimumIncrement = 1.00,
                 remainingTime = "2 h 35 min",
-                bidAmount = "46,00"
+                bidAmount = "46,00",
+                walletBalance = 80.0,
+                isWalletBalanceLoading = false,
+                walletBalanceError = false
             ),
             onBackClick = {},
             onBidAmountChange = {},
