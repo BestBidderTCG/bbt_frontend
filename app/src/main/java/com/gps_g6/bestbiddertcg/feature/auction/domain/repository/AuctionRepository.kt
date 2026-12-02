@@ -5,6 +5,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionActivity
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.UpdateAuction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.NotificationMode
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,9 @@ interface AuctionRepository {
 
     // Crear una nueva subasta.
     suspend fun createAuction(request: CreateAuction): Auction
+
+    // Guardar los cambios de una subasta que aún no ha empezado.
+    suspend fun updateAuction(request: UpdateAuction)
 
     // Obtener el detalle de una subasta.
     suspend fun getAuctionById(auctionId: String): AuctionDetail

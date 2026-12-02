@@ -42,6 +42,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidRoute
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.update.UpdateAuctionRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.create.AddCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
@@ -469,6 +470,11 @@ fun BestBidderApp(
                                 mutableStateOf(false)
                             }
 
+                            // Pantalla de edición de la subasta (solo propias y próximas).
+                            var isEditingAuction by rememberSaveable(auctionId) {
+                                mutableStateOf(false)
+                            }
+
                             val detailViewModel: AuctionDetailViewModel = viewModel(
                                 key = "auction_detail_$auctionId",
                                 factory = AuctionDetailViewModelFactory(
@@ -610,6 +616,19 @@ fun BestBidderApp(
                                     }
                                 )
 
+                            } else if (isEditingAuction) {
+
+                                UpdateAuctionRoute(
+                                    auctionId = auctionId,
+                                    onBackClick = { isEditingAuction = false },
+                                    onAuctionUpdated = {
+                                        isEditingAuction = false
+                                        detailViewModel.loadAuction(auctionId)
+                                        exploreViewModel.loadAuctions()
+                                        if (socialSelected) socialViewModel.loadFeed()
+                                    }
+                                )
+
                             } else if (showingHistory) {
                                 BidHistoryScreen(
                                     uiState = detailUiState,
@@ -627,7 +646,7 @@ fun BestBidderApp(
                                         back()
                                     },
                                     onFavoriteClick = detailViewModel::onFavoriteClick,
-                                    onEditClick = {},
+                                    onEditClick = { isEditingAuction = true },
                                     onBidClick = {
                                         isPlacingBid = true
                                     },

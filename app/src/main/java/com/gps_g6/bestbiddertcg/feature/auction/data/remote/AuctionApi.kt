@@ -9,10 +9,12 @@ import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.CreateAuctionReq
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.PlaceBidRequestDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.BidResponseDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.AuctionBidHistoryDto
+import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.UpdateAuctionRequestDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.UserBidHistoryDto
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.UserAuctionDto
 import retrofit2.http.GET
 import retrofit2.http.DELETE
+import retrofit2.http.PUT
 import retrofit2.http.PATCH
 import retrofit2.http.Body
 import retrofit2.http.POST
@@ -33,6 +35,13 @@ interface AuctionApi {
     suspend fun createAuction(
         @Body request: CreateAuctionRequestDto
     ): AuctionResponseDto
+
+    // Editar una subasta que aún no ha empezado.
+    @PUT("api/auction/{id}")
+    suspend fun updateAuction(
+        @Path("id") auctionId: String,
+        @Body request: UpdateAuctionRequestDto
+    )
 
     // Obtener el detalle de una subasta.
     @GET("api/auction/{id}")
