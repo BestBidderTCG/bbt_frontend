@@ -21,6 +21,7 @@ class RegisterViewModel(
     private val repository: AuthRepository,
     private val sessionManager: SessionManager,
     private val saveProfile: suspend (String?, Int?) -> Unit,
+    private val savePreferences: suspend (Set<CardCategory>) -> Unit,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
@@ -221,15 +222,17 @@ class RegisterViewModel(
                     }
                 }
 
-                // 3. Save the initial profile
+                // 3. Save the initial profile and the selected preferences.
+                // Both calls are idempotent (PATCH/PUT), so repeating them on retry is safe.
                 withContext(ioDispatcher) {
                     saveProfile(
                         state.description,
                         state.avatarNum
                     )
+                    savePreferences(state.selectedPreferences)
                 }
 
-                // 4. Finish only after the profile is saved
+                // 4. Finish only after the profile and preferences are saved
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -244,7 +247,7 @@ class RegisterViewModel(
             } catch (e: HttpException) {
                 val message = when {
                     loggedIn ->
-                        "La cuenta se ha creado, pero no se ha podido guardar el perfil. Inténtalo de nuevo."
+                        "La cuenta se ha creado, pero no se han podido guardar el perfil y las preferencias. Inténtalo de nuevo."
 
                     created ->
                         "La cuenta se ha creado, pero no se ha podido iniciar sesión."
@@ -274,7 +277,7 @@ class RegisterViewModel(
             } catch (e: IOException) {
                 val message = when {
                     loggedIn ->
-                        "No se ha podido guardar el perfil. Comprueba la conexión e inténtalo de nuevo."
+                        "No se han podido guardar el perfil y las preferencias. Comprueba la conexión e inténtalo de nuevo."
 
                     created ->
                         "La cuenta se ha creado, pero no se ha podido iniciar sesión por un problema de conexión."
@@ -301,7 +304,7 @@ class RegisterViewModel(
                         isLoading = false,
                         errorMessage = when {
                             loggedIn ->
-                                "No se ha podido guardar el perfil. Inténtalo de nuevo."
+                                "No se han podido guardar el perfil y las preferencias. Inténtalo de nuevo."
 
                             created ->
                                 "La cuenta se ha creado, pero no se ha podido iniciar sesión."

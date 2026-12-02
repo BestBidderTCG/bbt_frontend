@@ -49,6 +49,8 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 // Representa una subasta con la información de su carta.
 @Composable
@@ -134,10 +136,18 @@ private fun AuctionItemContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            if (boosted) {
-                AuctionBoostIndicator(labelRes = R.string.auction_boost_featured)
-                Spacer(modifier = Modifier.height(AppSpacing.s))
-            }
+            AuctionBoostIndicator(
+                modifier = if (boosted) {
+                    Modifier
+                } else {
+                    Modifier
+                        .alpha(0f)
+                        .clearAndSetSemantics {}
+                },
+                labelRes = R.string.auction_boost_featured
+            )
+
+            Spacer(modifier = Modifier.height(AppSpacing.s))
 
             val imageModifier = if (showStatus) {
                 Modifier.fillMaxWidth().aspectRatio(140f / 196f)

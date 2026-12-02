@@ -2,6 +2,7 @@ package com.gps_g6.bestbiddertcg.feature.auth.presentation
 
 import com.gps_g6.bestbiddertcg.core.auth.SessionManager
 import com.gps_g6.bestbiddertcg.feature.auth.domain.repository.AuthRepository
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -32,7 +33,11 @@ class RegisterViewModelTest {
     private var savedDescription: String? = null
     private var savedAvatar: Int? = null
 
+    private var savePreferencesCalls = 0
+    private var savedPreferences: Set<CardCategory>? = null
+
     private var profileShouldFail = false
+    private var preferencesShouldFail = false
 
     private lateinit var viewModel: RegisterViewModel
 
@@ -46,7 +51,10 @@ class RegisterViewModelTest {
         saveProfileCalls = 0
         savedDescription = null
         savedAvatar = null
+        savePreferencesCalls = 0
+        savedPreferences = null
         profileShouldFail = false
+        preferencesShouldFail = false
 
         // Successful registration response.
         coEvery {
@@ -74,6 +82,15 @@ class RegisterViewModelTest {
                 savedDescription = description
                 savedAvatar = avatarNum
             },
+            savePreferences = { preferences ->
+                savePreferencesCalls++
+
+                if (preferencesShouldFail) {
+                    throw IOException("Preferences update failed")
+                }
+
+                savedPreferences = preferences
+            },
             ioDispatcher = testDispatcher
         )
 
@@ -84,6 +101,8 @@ class RegisterViewModelTest {
         viewModel.onUsernameChange("testuser")
         viewModel.onDescriptionChange("Colecciono cartas TCG")
         viewModel.onAvatarSelected(4)
+        viewModel.onPreferenceToggle(CardCategory.POKEMON)
+        viewModel.onPreferenceToggle(CardCategory.MAGIC)
     }
 
     @After
@@ -92,7 +111,7 @@ class RegisterViewModelTest {
     }
 
     @Test
-    fun `successful registration saves profile`() = runTest(
+    fun `successful registration saves profile and preferences`() = runTest(
         testDispatcher
     ) {
         viewModel.registerAndLogin()
@@ -134,7 +153,29 @@ class RegisterViewModelTest {
             savedDescription
         )
         assertEquals(4, savedAvatar)
+
+        assertEquals(1, savePreferencesCalls)
+        assertEquals(
+            setOf(CardCategory.POKEMON, CardCategory.MAGIC),
+            savedPreferences
+        )
     }
+
+    @Test
+    fun `registration with no preferences selected sends an empty set`() =
+        runTest(testDispatcher) {
+
+            // Deselect the preferences chosen in setUp.
+            viewModel.onPreferenceToggle(CardCategory.POKEMON)
+            viewModel.onPreferenceToggle(CardCategory.MAGIC)
+
+            viewModel.registerAndLogin()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isRegistered)
+            assertEquals(1, savePreferencesCalls)
+            assertEquals(emptySet<CardCategory>(), savedPreferences)
+        }
 
     @Test
     fun `registration failure does not attempt login or profile update`() =
@@ -164,6 +205,7 @@ class RegisterViewModelTest {
             }
 
             assertEquals(0, saveProfileCalls)
+            assertEquals(0, savePreferencesCalls)
         }
 
     @Test
@@ -182,6 +224,10 @@ class RegisterViewModelTest {
             assertFalse(viewModel.uiState.value.loginCompleted)
             assertFalse(viewModel.uiState.value.isRegistered)
 
+            // Neither profile nor preferences are touched before login.
+            assertEquals(0, saveProfileCalls)
+            assertEquals(0, savePreferencesCalls)
+
             // Restore successful login behavior.
             coEvery {
                 repository.login(any(), any())
@@ -190,7 +236,7 @@ class RegisterViewModelTest {
                 every { refreshToken } returns "test-refresh-token"
             }
 
-            // Second attempt: only login and profile update.
+            // Second attempt: only login, profile and preferences.
             viewModel.registerAndLogin()
             advanceUntilIdle()
 
@@ -205,10 +251,11 @@ class RegisterViewModelTest {
             }
 
             assertEquals(1, saveProfileCalls)
+            assertEquals(1, savePreferencesCalls)
         }
 
     @Test
-    fun `profile failure retries only profile update`() =
+    fun `profile failure retries profile and preferences without registering again`() =
         runTest(testDispatcher) {
 
             profileShouldFail = true
@@ -225,7 +272,11 @@ class RegisterViewModelTest {
             assertFalse(failedState.isRegistered)
             assertNotNull(failedState.errorMessage)
 
-            // Second attempt: profile update succeeds.
+            // Preferences are saved after the profile, so they were never reached.
+            assertEquals(1, saveProfileCalls)
+            assertEquals(0, savePreferencesCalls)
+
+            // Second attempt: profile and preferences succeed.
             profileShouldFail = false
 
             viewModel.registerAndLogin()
@@ -243,6 +294,62 @@ class RegisterViewModelTest {
 
             assertEquals(2, saveProfileCalls)
             assertEquals(4, savedAvatar)
+            assertEquals(1, savePreferencesCalls)
+            assertEquals(
+                setOf(CardCategory.POKEMON, CardCategory.MAGIC),
+                savedPreferences
+            )
+        }
+
+    @Test
+    fun `preferences failure retries without registering or logging in again`() =
+        runTest(testDispatcher) {
+
+            preferencesShouldFail = true
+
+            // First attempt: account, login and profile succeed,
+            // but saving the preferences fails.
+            viewModel.registerAndLogin()
+            advanceUntilIdle()
+
+            val failedState = viewModel.uiState.value
+
+            assertTrue(failedState.accountCreated)
+            assertTrue(failedState.loginCompleted)
+            assertFalse(failedState.isRegistered)
+            assertFalse(failedState.isLoading)
+            assertNotNull(failedState.errorMessage)
+
+            assertEquals(1, saveProfileCalls)
+            assertEquals(1, savePreferencesCalls)
+            assertNull(savedPreferences)
+
+            // Second attempt: preferences succeed.
+            preferencesShouldFail = false
+
+            viewModel.registerAndLogin()
+            advanceUntilIdle()
+
+            val finalState = viewModel.uiState.value
+
+            assertTrue(finalState.isRegistered)
+            assertNull(finalState.errorMessage)
+
+            coVerify(exactly = 1) {
+                repository.register(any(), any(), any())
+            }
+
+            coVerify(exactly = 1) {
+                repository.login(any(), any())
+            }
+
+            // The profile update is idempotent and is repeated on retry.
+            assertEquals(2, saveProfileCalls)
+            assertEquals(2, savePreferencesCalls)
+            assertEquals(
+                setOf(CardCategory.POKEMON, CardCategory.MAGIC),
+                savedPreferences
+            )
         }
 
     @Test
@@ -266,5 +373,6 @@ class RegisterViewModelTest {
             }
 
             assertEquals(1, saveProfileCalls)
+            assertEquals(1, savePreferencesCalls)
         }
 }

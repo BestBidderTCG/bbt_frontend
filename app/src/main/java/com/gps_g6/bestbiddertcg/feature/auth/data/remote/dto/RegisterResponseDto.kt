@@ -4,6 +4,14 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class RegisterResponseDto(
+    val accessToken: String,
+    val refreshToken: String,
+    val user: RegisteredUserDto
+)
+
+@Serializable
+data class RegisteredUserDto(
     val id: String,
-    val username: String
+    val username: String,
+    val email: String? = null
 )
