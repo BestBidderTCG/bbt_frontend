@@ -114,6 +114,7 @@ class RegisterViewModelTest {
         viewModel.onAvatarSelected(4)
         viewModel.onPreferenceToggle(CardCategory.POKEMON)
         viewModel.onPreferenceToggle(CardCategory.MAGIC)
+        viewModel.onTermsAcceptedChange(true)
     }
 
     @After
@@ -505,6 +506,72 @@ class RegisterViewModelTest {
             assertFalse(continued)
             assertFalse(viewModel.uiState.value.isCheckingAvailability)
             assertNotNull(viewModel.uiState.value.usernameAvailabilityError)
+        }
+
+    @Test
+    fun `email validation requires accepted terms`() =
+        runTest(testDispatcher) {
+
+            viewModel.onTermsAcceptedChange(false)
+
+            var continued = false
+
+            viewModel.continueWithEmail {
+                continued = true
+            }
+
+            advanceUntilIdle()
+
+            assertFalse(continued)
+            assertTrue(viewModel.uiState.value.termsError)
+
+            coVerify(exactly = 0) {
+                repository.emailExists(any())
+            }
+        }
+
+    @Test
+    fun `registration without accepted terms is rejected`() =
+        runTest(testDispatcher) {
+
+            viewModel.onTermsAcceptedChange(false)
+
+            viewModel.registerAndLogin()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+
+            assertFalse(state.accountCreated)
+            assertFalse(state.isRegistered)
+            assertTrue(state.termsError)
+
+            coVerify(exactly = 0) {
+                repository.register(any(), any(), any())
+            }
+
+            coVerify(exactly = 0) {
+                repository.login(any(), any())
+            }
+
+            assertEquals(0, saveProfileCalls)
+            assertEquals(0, savePreferencesCalls)
+        }
+
+    @Test
+    fun `accepting terms clears validation error`() =
+        runTest(testDispatcher) {
+
+            viewModel.onTermsAcceptedChange(false)
+
+            viewModel.continueWithEmail {}
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.termsError)
+
+            viewModel.onTermsAcceptedChange(true)
+
+            assertTrue(viewModel.uiState.value.termsAccepted)
+            assertFalse(viewModel.uiState.value.termsError)
         }
 
 }
