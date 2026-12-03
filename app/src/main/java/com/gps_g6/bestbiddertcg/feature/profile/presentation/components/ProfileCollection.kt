@@ -35,6 +35,7 @@ import com.gps_g6.bestbiddertcg.feature.profile.presentation.CollectionCardUiMod
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.filterByCategory
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.ProfileSampleData
 import com.gps_g6.bestbiddertcg.R
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 
 
 @Composable
@@ -127,27 +128,12 @@ private fun CollectionCard(
         color = PrimaryLight,
         border = BorderStroke(1.dp, Border)
     ) {
-        if (LocalInspectionMode.current) {
-            Image(
-                painter = painterResource(R.drawable.sample_piplup),
-                contentDescription = card.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
-            )
-        } else {
-            val context = LocalContext.current
-
-            AsyncImage(
-                model = card.imageUrl,
-                imageLoader = NetworkModule.imageLoader(context),
-                contentDescription = card.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
-                placeholder = painterResource(R.drawable.sample_piplup),
-                error = painterResource(R.drawable.sample_piplup),
-                fallback = painterResource(R.drawable.sample_piplup)
-            )
-        }
+        RemoteCardImage(
+            imageUrl = card.imageUrl,
+            contentDescription = card.name,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
     }
 }
 

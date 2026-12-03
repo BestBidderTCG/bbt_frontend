@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.gps_g6.bestbiddertcg.R
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
 import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
@@ -60,13 +61,12 @@ fun BidAuctionCard(
             val imageModifier = Modifier
                 .size(width = 100.dp, height = 140.dp)
                 .clip(RoundedCornerShape(AppCornerRadius.small))
-            if (LocalInspectionMode.current) {
-                Image(painterResource(R.drawable.sample_piplup), cardName,
-                    modifier = imageModifier, contentScale = ContentScale.Fit)
-            } else {
-                AsyncImage(model = cardImage, contentDescription = cardName,
-                    modifier = imageModifier, contentScale = ContentScale.Fit)
-            }
+            RemoteCardImage(
+                imageUrl = cardImage,
+                contentDescription = cardName,
+                modifier = imageModifier,
+                contentScale = ContentScale.Fit
+            )
 
             Column(
                 modifier = Modifier.weight(1f),

@@ -30,6 +30,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.BidOutcome
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionBoostIndicator
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionStatusBadge
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.components.AuctionDetail
@@ -155,18 +156,15 @@ private fun AuctionCardImage(
     name: String,
     imageUrl: String?
 ) {
-    val imageModifier = Modifier.width(84.dp).aspectRatio(0.72f)
-        .clip(RoundedCornerShape(AppCornerRadius.small))
-    if (imageUrl.isNullOrBlank() || LocalInspectionMode.current) {
-        Image(painterResource(R.drawable.sample_piplup), name,
-            modifier = imageModifier, contentScale = ContentScale.Fit)
-    } else {
-        AsyncImage(model = imageUrl, contentDescription = name,
-            imageLoader = NetworkModule.imageLoader(LocalContext.current),
-            modifier = imageModifier, contentScale = ContentScale.Fit,
-            placeholder = painterResource(R.drawable.sample_piplup),
-            error = painterResource(R.drawable.sample_piplup))
-    }
+    RemoteCardImage(
+        imageUrl = imageUrl,
+        contentDescription = name,
+        modifier = Modifier
+            .width(84.dp)
+            .aspectRatio(0.72f)
+            .clip(RoundedCornerShape(AppCornerRadius.small)),
+        contentScale = ContentScale.Fit
+    )
 }
 
 @Preview(showBackground = true)

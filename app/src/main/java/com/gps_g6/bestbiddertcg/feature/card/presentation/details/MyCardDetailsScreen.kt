@@ -25,6 +25,7 @@ import coil3.compose.AsyncImage
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
@@ -142,38 +143,20 @@ fun MyCardDetailsScreen(
 
 @Composable
 private fun CardDetailsImage(card: MyCardDetailsUiModel) {
-    val context = LocalContext.current
-    val isPreview = LocalInspectionMode.current
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = AppSpacing.s),
         contentAlignment = Alignment.Center
     ) {
-        if (isPreview) {
-            Image(
-                painter = painterResource(R.drawable.sample_piplup),
-                contentDescription = card.name,
-                modifier = Modifier
-                    .width(190.dp)
-                    .height(255.dp),
-                contentScale = ContentScale.Fit
-            )
-        } else {
-            AsyncImage(
-                model = card.imageUrl,
-                imageLoader = NetworkModule.imageLoader(context),
-                contentDescription = card.name,
-                modifier = Modifier
-                    .width(190.dp)
-                    .height(255.dp),
-                contentScale = ContentScale.Fit,
-                placeholder = painterResource(R.drawable.sample_piplup),
-                error = painterResource(R.drawable.sample_piplup),
-                fallback = painterResource(R.drawable.sample_piplup)
-            )
-        }
+        RemoteCardImage(
+            imageUrl = card.imageUrl,
+            contentDescription = card.name,
+            modifier = Modifier
+                .width(190.dp)
+                .height(255.dp),
+            contentScale = ContentScale.Fit
+        )
     }
 }
 

@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
 import com.gps_g6.bestbiddertcg.R
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
@@ -81,7 +83,8 @@ fun SelectionPlaceholder(
 
 @Composable
 fun SelectedCardPreview(
-    cardName: String = "Piplup"
+    cardName: String = "Piplup",
+    cardImage: String? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -93,10 +96,14 @@ fun SelectedCardPreview(
             modifier = Modifier.padding(AppSpacing.m),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = painterResource(R.drawable.sample_piplup),
-                contentDescription = "Carta de $cardName",
-                modifier = Modifier.size(width = 80.dp, height = 112.dp)
+            RemoteCardImage(
+                imageUrl = cardImage,
+                contentDescription = cardName,
+                modifier = Modifier.size(
+                    width = 80.dp,
+                    height = 112.dp
+                ),
+                contentScale = ContentScale.Fit
             )
 
             Spacer(modifier = Modifier.width(AppSpacing.l))

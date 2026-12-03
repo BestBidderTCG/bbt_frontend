@@ -31,6 +31,7 @@ import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.EmptyState
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
@@ -114,19 +115,12 @@ private fun HistoryAuctionSummary(uiState: AuctionDetailUiState) {
         ) {
             val imageModifier = Modifier.size(width = 56.dp, height = 80.dp)
                 .clip(RoundedCornerShape(AppCornerRadius.small))
-            if (LocalInspectionMode.current) {
-                androidx.compose.foundation.Image(painterResource(R.drawable.sample_piplup), uiState.cardName, imageModifier, contentScale = ContentScale.Fit)
-            } else {
-                AsyncImage(
-                    model = uiState.cardImage,
-                    imageLoader = NetworkModule.imageLoader(LocalContext.current),
-                    contentDescription = uiState.cardName,
-                    modifier = imageModifier,
-                    contentScale = ContentScale.Fit,
-                    error = painterResource(R.drawable.ic_collection_inactive),
-                    fallback = painterResource(R.drawable.ic_collection_inactive)
-                )
-            }
+            RemoteCardImage(
+                imageUrl = uiState.cardImage,
+                contentDescription = uiState.cardName,
+                modifier = imageModifier,
+                contentScale = ContentScale.Fit
+            )
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Text(uiState.cardName, color = TextPrimary, style = AppTypography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 if (uiState.boosted) AuctionBoostIndicator()

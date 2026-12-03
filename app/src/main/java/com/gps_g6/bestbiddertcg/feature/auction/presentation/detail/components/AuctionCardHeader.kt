@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.network.NetworkModule
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
 import com.gps_g6.bestbiddertcg.core.ui.theme.Background
@@ -70,9 +71,8 @@ fun AuctionCardHeader(
             .padding(horizontal = AppSpacing.l),
         verticalAlignment = Alignment.Top
     ) {
-        AsyncImage(
-            model = uiState.cardImage,
-            imageLoader = NetworkModule.imageLoader(context),
+        RemoteCardImage(
+            imageUrl = uiState.cardImage,
             contentDescription = uiState.cardName,
             modifier = Modifier
                 .width(136.dp)
@@ -81,10 +81,7 @@ fun AuctionCardHeader(
                     color = Surface,
                     shape = RoundedCornerShape(AppCornerRadius.medium)
                 ),
-            contentScale = ContentScale.Fit,
-            placeholder = painterResource(R.drawable.sample_piplup),
-            error = painterResource(R.drawable.sample_piplup),
-            fallback = painterResource(R.drawable.sample_piplup)
+            contentScale = ContentScale.Fit
         )
 
         Spacer(modifier = Modifier.width(AppSpacing.l))

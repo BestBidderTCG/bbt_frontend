@@ -51,6 +51,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.gps_g6.bestbiddertcg.core.ui.components.RemoteCardImage
 
 // Representa una subasta con la información de su carta.
 @Composable
@@ -154,25 +155,12 @@ private fun AuctionItemContent(
                     .clip(RoundedCornerShape(AppCornerRadius.small))
             } else Modifier.fillMaxWidth().height(180.dp)
 
-            if (cardImage.isNullOrBlank() || LocalInspectionMode.current) {
-                Image(
-                    painter = painterResource(R.drawable.sample_piplup),
-                    contentDescription = cardName,
-                    modifier = imageModifier,
-                    contentScale = ContentScale.Fit
-                )
-            } else {
-                AsyncImage(
-                    model = cardImage,
-                    imageLoader = NetworkModule.imageLoader(LocalContext.current),
-                    contentDescription = cardName,
-                    modifier = imageModifier,
-                    contentScale = ContentScale.Fit,
-                    placeholder = painterResource(R.drawable.sample_piplup),
-                    error = painterResource(R.drawable.sample_piplup),
-                    fallback = painterResource(R.drawable.sample_piplup)
-                )
-            }
+            RemoteCardImage(
+                imageUrl = cardImage,
+                contentDescription = cardName,
+                modifier = imageModifier,
+                contentScale = ContentScale.Fit
+            )
 
             Spacer(modifier = Modifier.height(AppSpacing.s))
 
