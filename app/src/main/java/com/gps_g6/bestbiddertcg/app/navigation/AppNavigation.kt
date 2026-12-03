@@ -44,11 +44,13 @@ import com.gps_g6.bestbiddertcg.feature.settings.presentation.ChangePasswordRout
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
+import com.gps_g6.bestbiddertcg.feature.realtime.domain.model.RealtimeEventType
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.PrivacyPolicyScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.TermsAndConditionsScreen
 import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 
 /**
  * Coordinates navigation between authentication,
@@ -75,170 +77,6 @@ fun AppNavigation(
     val context = LocalContext.current
 
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
-
-    /**
-     * Sincroniza el saldo con el estado de autenticación.
-     *
-     * Carga el saldo inicial al autenticarse y elimina el valor
-     * almacenado al cerrar sesión.
-     */
-    LaunchedEffect(sessionTokens != null) {
-        if (sessionTokens == null) {
-            WalletModule.balanceManager.clear()
-            return@LaunchedEffect
-        }
-
-        try {
-            WalletModule.balanceManager.refresh()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(
-                "BestBidderWallet",
-                "Error al cargar el saldo inicial",
-                e
-            )
-        }
-    }
-
-    /**
-     * Registra el dispositivo al establecer una sesión autenticada.
-     *
-     * Las renovaciones de tokens y la navegación entre pantallas
-     * no provocan registros adicionales.
-     */
-    LaunchedEffect(sessionTokens != null) {
-        if (sessionTokens == null) {
-            return@LaunchedEffect
-        }
-
-        val preferences =
-            NotificationModule.notificationPreferences(context)
-
-        if (!preferences.isEnabled()) {
-            return@LaunchedEffect
-        }
-
-        onRequestNotificationPermission()
-
-        try {
-            NotificationModule.registerDeviceUseCase()
-
-            Log.d(
-                "BestBidderFCM",
-                "Dispositivo registrado correctamente en FCM"
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(
-                "BestBidderFCM",
-                "No se ha podido registrar el dispositivo en FCM",
-                e
-            )
-        }
-    }
-
-    val connectionGeneration by
-    RealtimeModule.repository.connectionGeneration.collectAsState()
-
-    val invalidations = remember(sessionTokens != null) {
-        RealtimeInvalidationTracker()
-    }
-
-    val authenticatedSessionGeneration =
-        if (sessionTokens != null) {
-            NetworkModule.sessionManager.getSessionGeneration()
-        } else {
-            null
-        }
-
-    LaunchedEffect(
-        authenticatedSessionGeneration,
-        lifecycleOwner
-    ) {
-        if (sessionTokens == null) {
-            Log.d(
-                "BestBidderSSE",
-                "No active session; SSE disabled"
-            )
-            return@LaunchedEffect
-        }
-
-        lifecycleOwner.lifecycle.repeatOnLifecycle(
-            Lifecycle.State.STARTED
-        ) {
-            Log.d(
-                "BestBidderSSE",
-                "Starting SSE observation"
-            )
-
-            try {
-                RealtimeModule.repository.observeEvents().collect { event ->
-                    Log.d(
-                        "BestBidderSSE",
-                        "Received ${event.type}: ${event.data}"
-                    )
-
-                    invalidations.onEvent(event.type)
-
-                    realtimeEvents.emit(event)
-                }
-            } finally {
-                Log.d(
-                    "BestBidderSSE",
-                    "SSE observation stopped"
-                )
-            }
-        }
-    }
-
-    var lastObservedConnectionGeneration by remember(invalidations) {
-        mutableLongStateOf(connectionGeneration)
-    }
-
-    var initialConnectionPending by remember(invalidations) {
-        mutableStateOf(true)
-    }
-
-    /**
-     * Gestiona las invalidaciones tras conexiones SSE.
-     *
-     * Ignora la primera conexión de la sesión, ya que las pantallas
-     * realizan sus propias cargas iniciales. Las reconexiones
-     * posteriores invalidan los datos para recuperar los cambios
-     * que pudieran haberse producido durante la desconexión.
-     */
-    LaunchedEffect(connectionGeneration, invalidations) {
-        if (
-            sessionTokens == null ||
-            connectionGeneration <= lastObservedConnectionGeneration
-        ) {
-            return@LaunchedEffect
-        }
-
-        lastObservedConnectionGeneration = connectionGeneration
-
-        if (initialConnectionPending) {
-            initialConnectionPending = false
-
-            Log.d(
-                "BestBidderSSE",
-                "Primera conexión SSE de la sesión; sin invalidación"
-            )
-
-            return@LaunchedEffect
-        }
-
-        invalidations.invalidateAll()
-
-        Log.d(
-            "BestBidderSSE",
-            "Datos invalidados tras reconexión SSE: $connectionGeneration"
-        )
-    }
 
     val registerFactory = remember {
         object : ViewModelProvider.Factory {
@@ -381,6 +219,182 @@ fun AppNavigation(
 
         StartupUiState.Authenticated,
         StartupUiState.Unauthenticated -> Unit
+    }
+
+    val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
+
+    /**
+     * Sincroniza el saldo con el estado de autenticación.
+     *
+     * Carga el saldo inicial al autenticarse y elimina el valor
+     * almacenado al cerrar sesión.
+     */
+    LaunchedEffect(sessionTokens != null) {
+        if (sessionTokens == null) {
+            WalletModule.balanceManager.clear()
+            return@LaunchedEffect
+        }
+
+        try {
+            WalletModule.balanceManager.refresh()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(
+                "BestBidderWallet",
+                "Error al cargar el saldo inicial",
+                e
+            )
+        }
+    }
+
+    /**
+     * Registra el dispositivo al establecer una sesión autenticada.
+     *
+     * Las renovaciones de tokens y la navegación entre pantallas
+     * no provocan registros adicionales.
+     */
+    LaunchedEffect(sessionTokens != null) {
+        if (sessionTokens == null) {
+            return@LaunchedEffect
+        }
+
+        val preferences =
+            NotificationModule.notificationPreferences(context)
+
+        if (!preferences.isEnabled()) {
+            return@LaunchedEffect
+        }
+
+        onRequestNotificationPermission()
+
+        try {
+            NotificationModule.registerDeviceUseCase()
+
+            Log.d(
+                "BestBidderFCM",
+                "Dispositivo registrado correctamente en FCM"
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(
+                "BestBidderFCM",
+                "No se ha podido registrar el dispositivo en FCM",
+                e
+            )
+        }
+    }
+
+    val connectionGeneration by
+    RealtimeModule.repository.connectionGeneration.collectAsState()
+
+    val invalidations = remember(sessionTokens != null) {
+        RealtimeInvalidationTracker()
+    }
+
+    val authenticatedSessionGeneration =
+        if (sessionTokens != null) {
+            NetworkModule.sessionManager.getSessionGeneration()
+        } else {
+            null
+        }
+
+    LaunchedEffect(
+        authenticatedSessionGeneration,
+        lifecycleOwner
+    ) {
+        if (sessionTokens == null) {
+            Log.d(
+                "BestBidderSSE",
+                "No active session; SSE disabled"
+            )
+            return@LaunchedEffect
+        }
+
+        lifecycleOwner.lifecycle.repeatOnLifecycle(
+            Lifecycle.State.STARTED
+        ) {
+            Log.d(
+                "BestBidderSSE",
+                "Starting SSE observation"
+            )
+
+            try {
+                RealtimeModule.repository.observeEvents().collect { event ->
+                    Log.d(
+                        "BestBidderSSE",
+                        "Received ${event.type}: ${event.data}"
+                    )
+
+                    invalidations.onEvent(event.type)
+
+                    if (event.type == RealtimeEventType.BALANCE_CHANGED) {
+                        /**
+                         * Actualiza el saldo y las pujas propias cuando
+                         * el servidor notifica un cambio externo.
+                         */
+                        ProfileModule.invalidateBids()
+
+                        launch {
+                            WalletModule.balanceManager.refresh()
+                        }
+                    }
+
+                    realtimeEvents.emit(event)
+                }
+            } finally {
+                Log.d(
+                    "BestBidderSSE",
+                    "SSE observation stopped"
+                )
+            }
+        }
+    }
+
+    var lastObservedConnectionGeneration by remember(invalidations) {
+        mutableLongStateOf(connectionGeneration)
+    }
+
+    var initialConnectionPending by remember(invalidations) {
+        mutableStateOf(true)
+    }
+
+    /**
+     * Gestiona las invalidaciones tras conexiones SSE.
+     *
+     * Ignora la primera conexión de la sesión, ya que las pantallas
+     * realizan sus propias cargas iniciales. Las reconexiones
+     * posteriores invalidan los datos para recuperar los cambios
+     * que pudieran haberse producido durante la desconexión.
+     */
+    LaunchedEffect(connectionGeneration, invalidations) {
+        if (
+            sessionTokens == null ||
+            connectionGeneration <= lastObservedConnectionGeneration
+        ) {
+            return@LaunchedEffect
+        }
+
+        lastObservedConnectionGeneration = connectionGeneration
+
+        if (initialConnectionPending) {
+            initialConnectionPending = false
+
+            Log.d(
+                "BestBidderSSE",
+                "Primera conexión SSE de la sesión; sin invalidación"
+            )
+
+            return@LaunchedEffect
+        }
+
+        invalidations.invalidateAll()
+
+        Log.d(
+            "BestBidderSSE",
+            "Datos invalidados tras reconexión SSE: $connectionGeneration"
+        )
     }
 
     val initialDestination = when (startupState) {
@@ -720,7 +734,8 @@ fun AppNavigation(
                         navController.popBackStack()
                     },
                     onAuctionCreated = {
-                        // Hace que el detalle recargue y muestre "en subasta"
+                        ProfileModule.invalidateAuctions()
+
                         navController.previousBackStackEntry
                             ?.savedStateHandle
                             ?.set("card_updated", true)

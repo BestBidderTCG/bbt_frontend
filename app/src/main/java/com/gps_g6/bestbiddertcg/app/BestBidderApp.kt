@@ -617,6 +617,7 @@ fun BestBidderApp(
                                     onBackClick = closeBidScreen,
                                     onBidSuccessful = {
                                         isPlacingBid = false
+                                        ProfileModule.invalidateBids()
                                         detailViewModel.loadAuction(auctionId, force = true)
                                         if (socialSelected) socialViewModel.loadFeed()
                                     }
@@ -629,6 +630,7 @@ fun BestBidderApp(
                                     onBackClick = { isEditingAuction = false },
                                     onAuctionUpdated = {
                                         isEditingAuction = false
+                                        ProfileModule.invalidateAuctions()
                                         detailViewModel.loadAuction(auctionId, force = true)
                                         exploreViewModel.loadAuctions()
                                         if (socialSelected) socialViewModel.loadFeed()
@@ -726,6 +728,7 @@ fun BestBidderApp(
                     },
                     onAuctionCreated = {
                         isCreatingAuction = false
+                        ProfileModule.invalidateAuctions()
                         exploreViewModel.loadAuctions()
                         if (socialSelected) socialViewModel.loadFeed()
                     }

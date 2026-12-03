@@ -22,7 +22,9 @@ class ProfileViewModel(
     private val getMyCardsUseCase: GetMyCardsUseCase,
     private val getMyAuctionsUseCase: GetMyAuctionsUseCase,
     private val getMyBidsUseCase: GetMyBidsUseCase,
-    private val initialCardsRevision: Long = 0L
+    private val initialCardsRevision: Long = 0L,
+    private val initialAuctionsRevision: Long = 0L,
+    private val initialBidsRevision: Long = 0L
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -37,6 +39,28 @@ class ProfileViewModel(
     private var lastCardsRevision = initialCardsRevision
     private var cardsRefreshPending = false
 
+    private var lastAuctionsRevision = initialAuctionsRevision
+    private var auctionsRefreshPending = false
+
+    private var lastBidsRevision = initialBidsRevision
+    private var bidsRefreshPending = false
+
+    /**
+     * Actualiza las subastas propias cuando se detectan cambios
+     * posteriores a la última revisión conocida.
+     */
+    fun onAuctionsRevisionChanged(revision: Long) {
+        if (revision <= lastAuctionsRevision) return
+
+        lastAuctionsRevision = revision
+
+        if (_uiState.value.isLoadingAuctions) {
+            auctionsRefreshPending = true
+        } else {
+            loadMyAuctions()
+        }
+    }
+
     /**
      * Actualiza la colección cuando se detectan cambios posteriores
      * a la última revisión conocida.
@@ -50,6 +74,22 @@ class ProfileViewModel(
             cardsRefreshPending = true
         } else {
             loadMyCards()
+        }
+    }
+
+    /**
+     * Actualiza las pujas propias cuando se detecta
+     * una modificación posterior a la última revisión conocida.
+     */
+    fun onBidsRevisionChanged(revision: Long) {
+        if (revision <= lastBidsRevision) return
+
+        lastBidsRevision = revision
+
+        if (_uiState.value.isLoadingBids) {
+            bidsRefreshPending = true
+        } else {
+            loadMyBids()
         }
     }
 
@@ -214,30 +254,82 @@ class ProfileViewModel(
 
     fun loadMyAuctions() {
         if (_uiState.value.isLoadingAuctions) return
-        _uiState.update { it.copy(isLoadingAuctions = true, auctionsLoadError = false) }
+
+        _uiState.update {
+            it.copy(
+                isLoadingAuctions = true,
+                auctionsLoadError = false
+            )
+        }
+
         viewModelScope.launch {
             try {
-                val auctions = getMyAuctionsUseCase().map { it.toActivityUi() }
-                _uiState.update { it.copy(auctions = auctions, auctionsCount = auctions.size, isLoadingAuctions = false) }
+                val auctions = getMyAuctionsUseCase()
+                    .map { it.toActivityUi() }
+
+                _uiState.update {
+                    it.copy(
+                        auctions = auctions,
+                        auctionsCount = auctions.size,
+                        isLoadingAuctions = false,
+                        auctionsLoadError = false
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoadingAuctions = false, auctionsLoadError = true) }
+                _uiState.update {
+                    it.copy(
+                        isLoadingAuctions = false,
+                        auctionsLoadError = true
+                    )
+                }
+            } finally {
+                if (auctionsRefreshPending) {
+                    auctionsRefreshPending = false
+                    loadMyAuctions()
+                }
             }
         }
     }
 
     fun loadMyBids() {
         if (_uiState.value.isLoadingBids) return
-        _uiState.update { it.copy(isLoadingBids = true, bidsLoadError = false) }
+
+        _uiState.update {
+            it.copy(
+                isLoadingBids = true,
+                bidsLoadError = false
+            )
+        }
+
         viewModelScope.launch {
             try {
-                val bids = getMyBidsUseCase().map { it.toActivityUi() }
-                _uiState.update { it.copy(bids = bids, bidsCount = bids.size, isLoadingBids = false) }
+                val bids = getMyBidsUseCase()
+                    .map { it.toActivityUi() }
+
+                _uiState.update {
+                    it.copy(
+                        bids = bids,
+                        bidsCount = bids.size,
+                        isLoadingBids = false,
+                        bidsLoadError = false
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoadingBids = false, bidsLoadError = true) }
+                _uiState.update {
+                    it.copy(
+                        isLoadingBids = false,
+                        bidsLoadError = true
+                    )
+                }
+            } finally {
+                if (bidsRefreshPending) {
+                    bidsRefreshPending = false
+                    loadMyBids()
+                }
             }
         }
     }

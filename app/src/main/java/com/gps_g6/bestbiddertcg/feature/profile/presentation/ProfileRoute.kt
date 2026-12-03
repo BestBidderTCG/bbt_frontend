@@ -41,7 +41,9 @@ fun ProfileRoute(
                     getMyCardsUseCase = CardModule.getMyCardsUseCase,
                     getMyAuctionsUseCase = AuctionModule.getMyAuctionsUseCase,
                     getMyBidsUseCase = AuctionModule.getMyBidsUseCase,
-                    initialCardsRevision = ProfileModule.cardsRevision.value
+                    initialCardsRevision = ProfileModule.cardsRevision.value,
+                    initialAuctionsRevision = ProfileModule.auctionsRevision.value,
+                    initialBidsRevision = ProfileModule.bidsRevision.value
                 ) as T
             }
         }
@@ -55,6 +57,18 @@ fun ProfileRoute(
 
     LaunchedEffect(viewModel, cardsRevision) {
         viewModel.onCardsRevisionChanged(cardsRevision)
+    }
+
+    val auctionsRevision by ProfileModule.auctionsRevision.collectAsState()
+
+    LaunchedEffect(viewModel, auctionsRevision) {
+        viewModel.onAuctionsRevisionChanged(auctionsRevision)
+    }
+
+    val bidsRevision by ProfileModule.bidsRevision.collectAsState()
+
+    LaunchedEffect(viewModel, bidsRevision) {
+        viewModel.onBidsRevisionChanged(bidsRevision)
     }
 
     val uiState by viewModel.uiState.collectAsState()

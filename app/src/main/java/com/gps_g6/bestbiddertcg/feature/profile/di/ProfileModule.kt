@@ -43,4 +43,24 @@ object ProfileModule {
         _cardsRevision.update { it + 1 }
     }
 
+    private val _auctionsRevision = MutableStateFlow(0L)
+    val auctionsRevision = _auctionsRevision.asStateFlow()
+
+    /**
+     * Notifica que las subastas propias del usuario han cambiado.
+     */
+    fun invalidateAuctions() {
+        _auctionsRevision.update { it + 1 }
+    }
+
+    private val _bidsRevision = MutableStateFlow(0L)
+    val bidsRevision = _bidsRevision.asStateFlow()
+
+    /**
+     * Notifica que las pujas del usuario autenticado han cambiado.
+     */
+    fun invalidateBids() {
+        _bidsRevision.update { it + 1 }
+    }
+
 }
