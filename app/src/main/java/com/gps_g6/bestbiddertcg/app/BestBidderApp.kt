@@ -512,6 +512,8 @@ fun BestBidderApp(
 
                             LaunchedEffect(realtimeEvents, auctionId, detailViewModel) {
                                 realtimeEvents.collect { event ->
+                                    if (isEditingAuction) return@collect
+
                                     val affectsAuction = when (event.type) {
                                         RealtimeEventType.AUCTION_UPDATED,
                                         RealtimeEventType.AUCTION_STARTED,
@@ -524,7 +526,7 @@ fun BestBidderApp(
                                     }
 
                                     if (affectsAuction) {
-                                        detailViewModel.loadAuction(auctionId)
+                                        detailViewModel.loadAuction(auctionId, force = true)
                                     }
                                 }
                             }
@@ -597,7 +599,7 @@ fun BestBidderApp(
                                         bidState.hasOutbid ||
                                         bidState.isAuctionFinished
                                     ) {
-                                        detailViewModel.loadAuction(auctionId)
+                                        detailViewModel.loadAuction(auctionId, force = true)
                                     }
                                 }
 
@@ -611,7 +613,7 @@ fun BestBidderApp(
                                     onBackClick = closeBidScreen,
                                     onBidSuccessful = {
                                         isPlacingBid = false
-                                        detailViewModel.loadAuction(auctionId)
+                                        detailViewModel.loadAuction(auctionId, force = true)
                                         if (socialSelected) socialViewModel.loadFeed()
                                     }
                                 )
@@ -623,7 +625,7 @@ fun BestBidderApp(
                                     onBackClick = { isEditingAuction = false },
                                     onAuctionUpdated = {
                                         isEditingAuction = false
-                                        detailViewModel.loadAuction(auctionId)
+                                        detailViewModel.loadAuction(auctionId, force = true)
                                         exploreViewModel.loadAuctions()
                                         if (socialSelected) socialViewModel.loadFeed()
                                     }

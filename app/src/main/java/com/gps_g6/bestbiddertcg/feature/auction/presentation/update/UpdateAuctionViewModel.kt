@@ -151,7 +151,9 @@ class UpdateAuctionViewModel(
                 updateAuctionUseCase(
                     UpdateAuction(
                         auctionId = auctionId,
-                        description = state.description.trim().ifBlank { null },
+                        // Cadena vacía (no null): con null el campo se omite del JSON y el
+                        // backend interpreta "no tocar la descripción".
+                        description = state.description.trim(),
                         minPrize = price,
                         startedAt = startInstant.toString(),
                         durationInDays = state.durationInDays

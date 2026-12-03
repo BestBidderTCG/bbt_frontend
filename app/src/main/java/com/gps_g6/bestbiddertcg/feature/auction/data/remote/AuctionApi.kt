@@ -37,7 +37,7 @@ interface AuctionApi {
     ): AuctionResponseDto
 
     // Editar una subasta que aún no ha empezado.
-    @PUT("api/auction/{id}")
+    @PATCH("api/auction/{id}")
     suspend fun updateAuction(
         @Path("id") auctionId: String,
         @Body request: UpdateAuctionRequestDto

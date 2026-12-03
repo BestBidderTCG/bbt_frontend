@@ -2,7 +2,16 @@ package com.gps_g6.bestbiddertcg.feature.auction.presentation.update
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -10,26 +19,31 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.R
-import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.components.form.FormCard
 import com.gps_g6.bestbiddertcg.core.ui.components.form.FormInput
 import com.gps_g6.bestbiddertcg.core.ui.components.form.SectionTitle
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
+import com.gps_g6.bestbiddertcg.core.ui.theme.AppTypography
 import com.gps_g6.bestbiddertcg.core.ui.theme.Background
 import com.gps_g6.bestbiddertcg.core.ui.theme.BestBidderTCGTheme
 import com.gps_g6.bestbiddertcg.core.ui.theme.Error as ErrorColor
@@ -62,26 +76,47 @@ fun UpdateAuctionScreen(
     onDescriptionChange: (String) -> Unit,
     onDurationSelected: (Int) -> Unit,
     onStartDateTimeChange: (LocalDate, LocalTime) -> Unit,
-    onSaveChanges: () -> Unit
+    onSaveChanges: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-
     // Selector de fecha y hora (primero fecha, luego hora).
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(Background)
     ) {
+        // Top bar (mismo armado que AuctionDetailScreen)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = AppSurface
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AppSpacing.xxl + AppSpacing.xl),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = "Volver",
+                        tint = Color.Unspecified
+                    )
+                }
 
-        AppTopBar(
-            title = "Editar subasta",
-            navigationIcon = R.drawable.ic_arrow_back,
-            navigationDescription = stringResource(R.string.common_back),
-            onNavigationClick = onBackClick
-        )
+                Text(
+                    text = "Editar subasta",
+                    style = AppTypography.headlineMedium,
+                    color = TextPrimary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(AppSpacing.l))
 
         when {
             uiState.isLoading -> {
@@ -132,16 +167,11 @@ fun UpdateAuctionScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(
-                            horizontal = AppSpacing.l,
-                            vertical = AppSpacing.l
-                        ),
+                        .padding(horizontal = AppSpacing.l),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xl)
                 ) {
-
                     // Card (ya seleccionada, no se puede cambiar)
                     FormCard {
-
                         SectionTitle("Carta a subastar")
 
                         Spacer(modifier = Modifier.height(AppSpacing.m))
@@ -163,7 +193,6 @@ fun UpdateAuctionScreen(
 
                     // Auction details
                     FormCard {
-
                         SectionTitle("Detalles de la subasta")
 
                         Spacer(modifier = Modifier.height(AppSpacing.m))
@@ -187,7 +216,6 @@ fun UpdateAuctionScreen(
 
                     // Auction schedule
                     FormCard {
-
                         SectionTitle("Programación")
 
                         Spacer(modifier = Modifier.height(AppSpacing.m))
@@ -220,6 +248,8 @@ fun UpdateAuctionScreen(
                             )
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(AppSpacing.s))
                 }
 
                 // Fixed bottom area
@@ -234,7 +264,6 @@ fun UpdateAuctionScreen(
                             vertical = AppSpacing.m
                         )
                     ) {
-
                         uiState.errorMessage?.let { message ->
                             Text(
                                 text = message,
@@ -350,7 +379,7 @@ private fun DateTimeField(
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(showBackground = true, showSystemUi = false)
 @Composable
 private fun UpdateAuctionScreenPreview() {
     BestBidderTCGTheme {
