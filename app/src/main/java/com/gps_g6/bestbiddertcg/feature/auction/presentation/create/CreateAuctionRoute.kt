@@ -6,9 +6,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gps_g6.bestbiddertcg.feature.auction.data.AuctionModule
 import com.gps_g6.bestbiddertcg.feature.card.data.CardModule
+import com.gps_g6.bestbiddertcg.feature.card.data.local.CardImageReader
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 
 @Composable
@@ -16,11 +18,17 @@ fun CreateAuctionRoute(
     onBackClick: () -> Unit,
     onAuctionCreated: () -> Unit
 ) {
-    val factory = remember {
+    val context = LocalContext.current
+
+    val factory = remember(context) {
         CreateAuctionViewModelFactory(
             createAuctionUseCase = AuctionModule.createAuctionUseCase,
             getMyCardsUseCase = CardModule.getMyCardsUseCase,
-            profileManager = ProfileModule.profileManager
+            profileManager = ProfileModule.profileManager,
+            createCardUseCase = CardModule.createCardUseCase,
+            imageReader = CardImageReader(
+                context.applicationContext.contentResolver
+            )
         )
     }
 
@@ -58,7 +66,9 @@ fun CreateAuctionRoute(
         onDescriptionChange = viewModel::updateDescription,
         onDurationSelected = viewModel::updateDuration,
         onStartDateTimeChange = viewModel::updateStartDateTime,
-        onCreateAuction = viewModel::createAuction,
+        onCreateAuction = { newCard ->
+            viewModel.createAuction(newCard)
+        },
         onShowError = viewModel::showError
     )
 }

@@ -1,19 +1,27 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.create
 
+import android.net.Uri
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.Auction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.CreateAuctionUseCase
+import com.gps_g6.bestbiddertcg.feature.card.data.local.CardImageReader
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.Card
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardImageUpload
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardSummary
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
+import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.CreateCardUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.GetMyCardsUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.Profile
 import com.gps_g6.bestbiddertcg.feature.profile.session.ProfileManager
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -45,6 +53,8 @@ class CreateAuctionViewModelTest {
     private lateinit var createAuctionUseCase: CreateAuctionUseCase
     private lateinit var getMyCardsUseCase: GetMyCardsUseCase
     private lateinit var profileManager: ProfileManager
+    private lateinit var createCardUseCase: CreateCardUseCase
+    private lateinit var imageReader: CardImageReader
     private lateinit var viewModel: CreateAuctionViewModel
 
     private val testCard = CardSummary(
@@ -89,12 +99,22 @@ class CreateAuctionViewModelTest {
         createAuctionUseCase = mockk()
         getMyCardsUseCase = mockk()
         profileManager = mockk()
+        createCardUseCase = mockk()
+        imageReader = mockk()
 
         viewModel = CreateAuctionViewModel(
-            createAuctionUseCase,
-            getMyCardsUseCase,
-            profileManager
+            createAuctionUseCase = createAuctionUseCase,
+            getMyCardsUseCase = getMyCardsUseCase,
+            profileManager = profileManager,
+            createCardUseCase = createCardUseCase,
+            imageReader = imageReader
         )
+
+        mockkStatic(Uri::class)
+
+        every {
+            Uri.parse("content://test/card")
+        } returns mockk<Uri>()
     }
 
     /**
@@ -102,6 +122,7 @@ class CreateAuctionViewModelTest {
      */
     @After
     fun tearDown() {
+        unmockkStatic(Uri::class)
         Dispatchers.resetMain()
     }
 
@@ -115,6 +136,53 @@ class CreateAuctionViewModelTest {
 
         viewModel.loadCards()
         advanceUntilIdle()
+    }
+
+    private fun newCardInput(
+        imageUri: String? = "content://test/card",
+        name: String = "Charizard",
+        category: CardCategory? = CardCategory.POKEMON,
+        condition: CardCondition? = CardCondition.NEAR_MINT,
+        number: String = "25"
+    ): NewAuctionCardInput {
+        return NewAuctionCardInput(
+            imageUri = imageUri,
+            name = name,
+            category = category,
+            collection = CardCollection.POKEMON_151,
+            number = number,
+            condition = condition,
+            description = "Carta de prueba"
+        )
+    }
+
+    private fun configureNewCardCreation(): CardImageUpload {
+        val image = mockk<CardImageUpload>()
+        val createdCard = mockk<Card>()
+
+        every { createdCard.id } returns "new-card-1"
+
+        coEvery {
+            imageReader.read(any())
+        } returns image
+
+        coEvery {
+            createCardUseCase(any(), image)
+        } returns createdCard
+
+        coEvery {
+            profileManager.loadProfile()
+        } returns testProfile
+
+        return image
+    }
+
+    private fun prepareValidAuction() {
+        viewModel.updateStartingPrice("10")
+        viewModel.updateStartDateTime(
+            LocalDate.now().plusDays(1),
+            LocalTime.NOON
+        )
     }
 
 
@@ -405,6 +473,223 @@ class CreateAuctionViewModelTest {
 
             coVerify(exactly = 2) {
                 getMyCardsUseCase()
+            }
+        }
+
+    @Test
+    fun `new card is created before auction`() = runTest(testDispatcher) {
+        configureNewCardCreation()
+
+        coEvery {
+            createAuctionUseCase(any())
+        } returns testAuction
+
+        prepareValidAuction()
+
+        viewModel.createAuction(newCardInput())
+        advanceUntilIdle()
+
+        assertEquals(
+            testAuction,
+            viewModel.uiState.value.createdAuction
+        )
+
+        assertEquals(
+            "new-card-1",
+            viewModel.uiState.value.savedNewCardId
+        )
+
+        assertFalse(viewModel.uiState.value.isCreating)
+        assertNull(viewModel.uiState.value.errorMessage)
+
+        coVerify(exactly = 1) {
+            createCardUseCase(
+                match {
+                    it.name == "Charizard" &&
+                            it.category == CardCategory.POKEMON &&
+                            it.num == 25
+                },
+                any()
+            )
+        }
+
+        coVerify(exactly = 1) {
+            createAuctionUseCase(
+                match {
+                    it.cardId == "new-card-1" &&
+                            it.minPrize == 10.0
+                }
+            )
+        }
+    }
+
+    @Test
+    fun `auction is not created when new card creation fails`() =
+        runTest(testDispatcher) {
+            val image = mockk<CardImageUpload>()
+
+            coEvery {
+                profileManager.loadProfile()
+            } returns testProfile
+
+            coEvery {
+                imageReader.read(any())
+            } returns image
+
+            coEvery {
+                createCardUseCase(any(), any())
+            } throws RuntimeException("Card creation failed")
+
+            prepareValidAuction()
+
+            viewModel.createAuction(newCardInput())
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.createdAuction)
+            assertNull(viewModel.uiState.value.savedNewCardId)
+            assertFalse(viewModel.uiState.value.isCreating)
+
+            coVerify(exactly = 1) {
+                createCardUseCase(any(), any())
+            }
+
+            coVerify(exactly = 0) {
+                createAuctionUseCase(any())
+            }
+        }
+
+    @Test
+    fun `created card is preserved when auction creation fails`() =
+        runTest(testDispatcher) {
+            configureNewCardCreation()
+
+            coEvery {
+                createAuctionUseCase(any())
+            } throws RuntimeException("Auction creation failed")
+
+            prepareValidAuction()
+
+            viewModel.createAuction(newCardInput())
+            advanceUntilIdle()
+
+            assertEquals(
+                "new-card-1",
+                viewModel.uiState.value.savedNewCardId
+            )
+
+            assertNull(viewModel.uiState.value.createdAuction)
+            assertFalse(viewModel.uiState.value.isCreating)
+
+            assertEquals(
+                "La carta se ha guardado, pero no se ha podido crear " +
+                        "la subasta. Puedes reintentarlo sin duplicar la carta.",
+                viewModel.uiState.value.errorMessage
+            )
+
+            coVerify(exactly = 1) {
+                createCardUseCase(any(), any())
+            }
+
+            coVerify(exactly = 1) {
+                createAuctionUseCase(any())
+            }
+        }
+
+    @Test
+    fun `retrying auction creation does not duplicate new card`() =
+        runTest(testDispatcher) {
+            configureNewCardCreation()
+
+            coEvery {
+                createAuctionUseCase(any())
+            } throws RuntimeException("Temporary error") andThen testAuction
+
+            prepareValidAuction()
+
+            val cardInput = newCardInput()
+
+            // Primer intento: se crea la carta, pero falla la subasta.
+            viewModel.createAuction(cardInput)
+            advanceUntilIdle()
+
+            assertEquals(
+                "new-card-1",
+                viewModel.uiState.value.savedNewCardId
+            )
+
+            assertNull(viewModel.uiState.value.createdAuction)
+
+            // Segundo intento: se reutiliza la carta existente.
+            viewModel.createAuction(cardInput)
+            advanceUntilIdle()
+
+            assertEquals(
+                testAuction,
+                viewModel.uiState.value.createdAuction
+            )
+
+            assertNull(viewModel.uiState.value.errorMessage)
+
+            coVerify(exactly = 1) {
+                createCardUseCase(any(), any())
+            }
+
+            coVerify(exactly = 2) {
+                createAuctionUseCase(
+                    match { it.cardId == "new-card-1" }
+                )
+            }
+        }
+
+    @Test
+    fun `new card without required fields is rejected`() =
+        runTest(testDispatcher) {
+            prepareValidAuction()
+
+            viewModel.createAuction(
+                newCardInput(imageUri = null)
+            )
+
+            assertEquals(
+                "Debes seleccionar una imagen.",
+                viewModel.uiState.value.errorMessage
+            )
+
+            viewModel.createAuction(
+                newCardInput(name = "")
+            )
+
+            assertEquals(
+                "Introduce el nombre de la carta.",
+                viewModel.uiState.value.errorMessage
+            )
+
+            viewModel.createAuction(
+                newCardInput(category = null)
+            )
+
+            assertEquals(
+                "Selecciona una categoría.",
+                viewModel.uiState.value.errorMessage
+            )
+
+            viewModel.createAuction(
+                newCardInput(condition = null)
+            )
+
+            assertEquals(
+                "Selecciona el estado de conservación.",
+                viewModel.uiState.value.errorMessage
+            )
+
+            assertFalse(viewModel.uiState.value.isCreating)
+
+            coVerify(exactly = 0) {
+                createCardUseCase(any(), any())
+            }
+
+            coVerify(exactly = 0) {
+                createAuctionUseCase(any())
             }
         }
 

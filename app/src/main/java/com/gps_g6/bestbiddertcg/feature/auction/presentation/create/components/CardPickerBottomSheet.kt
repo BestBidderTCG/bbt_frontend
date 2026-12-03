@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -288,8 +289,13 @@ private fun CardPickerItem(
         enabled = isAvailable,
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (isAvailable) 1f else 0.45f)
             .semantics {
-                contentDescription = selectionDescription
+                contentDescription = if (isAvailable) {
+                    selectionDescription
+                } else {
+                    "${card.name}, en subasta, no disponible"
+                }
             },
         shape = RoundedCornerShape(
             AppCornerRadius.medium
@@ -346,6 +352,15 @@ private fun CardPickerItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
+
+                if (!isAvailable) {
+                    Text(
+                        text = "En subasta",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
 
             Checkbox(
