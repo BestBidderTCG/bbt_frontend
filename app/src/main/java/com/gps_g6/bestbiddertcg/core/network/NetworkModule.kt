@@ -3,7 +3,9 @@ package com.gps_g6.bestbiddertcg.core.network
 import android.content.Context
 import android.util.Log
 import coil3.ImageLoader
+import coil3.intercept.Interceptor
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.ImageResult
 import com.gps_g6.bestbiddertcg.BuildConfig
 import com.gps_g6.bestbiddertcg.core.auth.EncryptedTokenStorage
 import com.gps_g6.bestbiddertcg.core.auth.SessionManager
@@ -18,7 +20,18 @@ import java.util.concurrent.TimeUnit
 
 object NetworkModule {
 
+
     private const val BASE_URL = "http://10.0.2.2:8080/"
+
+    private const val CONNECT_TIMEOUT_SECONDS = 30L
+    private const val WRITE_TIMEOUT_SECONDS = 60L
+    private const val READ_TIMEOUT_SECONDS = 60L
+
+    private const val CLOUDINARY_PREFIX =
+        "https://res.cloudinary.com/ee6azugw/image/upload/"
+
+    private const val IMAGE_WIDTH = 600
+
     lateinit var sessionManager: SessionManager
         private set
 
@@ -49,6 +62,9 @@ object NetworkModule {
     // Independent client: no bearer interceptor or authenticator.
     private val refreshClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(loggingInterceptor)
             .build()
     }
@@ -68,6 +84,9 @@ object NetworkModule {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(AuthInterceptor(sessionManager))
             .authenticator(
                 TokenAuthenticator(
@@ -79,6 +98,25 @@ object NetworkModule {
             .build()
     }
 
+    // Cliente para imágenes
+    private val imageClient: OkHttpClient by lazy {
+        val authInterceptor = AuthInterceptor(sessionManager)
+
+        OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                if (chain.request().url.host.endsWith("cloudinary.com")) {
+                    chain.proceed(chain.request())
+                } else {
+                    authInterceptor.intercept(chain)
+                }
+            }
+            .addInterceptor(loggingInterceptor)
+            .build()
+    }
+
+    // SSE: la conexión se queda abierta, así que sin timeout de lectura.
     val sseClient: OkHttpClient by lazy {
         okHttpClient.newBuilder()
             .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -113,27 +151,27 @@ object NetworkModule {
     fun createImageLoader(context: Context): ImageLoader {
         return ImageLoader.Builder(context.applicationContext)
             .components {
+                add(CloudinaryResizeInterceptor(IMAGE_WIDTH))
                 add(
                     OkHttpNetworkFetcherFactory(
-                        callFactory = { okHttpClient }
+                        callFactory = { imageClient }
                     )
                 )
             }
             .build()
     }
 
+    /**
+     * Valida la referencia de imagen y devuelve la URL original
+     * (sin redimensionar). El tamaño lo gestiona Coil.
+     */
     fun resolveImageUrl(image: String?): String? {
         if (image.isNullOrBlank()) return null
 
         val baseUrl = BASE_URL.trimEnd('/')
 
-        // Imágenes almacenadas en Cloudinary
-        val cloudinaryPrefix =
-            "https://res.cloudinary.com/ee6azugw/image/upload/"
-
-        if (image.startsWith(cloudinaryPrefix)) {
-            return image
-        }
+        // Imágenes almacenadas en Cloudinary (solo nuestra cuenta)
+        if (image.startsWith(CLOUDINARY_PREFIX)) return image
 
         // Compatibilidad con imágenes locales del backend
         val path = when {
@@ -155,4 +193,34 @@ object NetworkModule {
         return baseUrl + path
     }
 
+    private fun cloudinaryResized(url: String, width: Int): String {
+        val start = CLOUDINARY_PREFIX.length
+        val rest = url.substring(start)
+
+        // Si ya lleva transformación, no la duplicamos
+        if (Regex("^(f_|q_|w_|c_)").containsMatchIn(rest)) return url
+
+        return url.substring(0, start) +
+                "f_auto,q_auto,c_limit,w_$width/" +
+                rest
+    }
+
+    /**
+     * Pide a Cloudinary una versión reducida de cada imagen que pase
+     * por el ImageLoader, sin tocar la URL que guardan los ViewModels.
+     */
+    private class CloudinaryResizeInterceptor(
+        private val width: Int
+    ) : Interceptor {
+        override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+            val data = chain.request.data
+            if (data is String && data.startsWith(CLOUDINARY_PREFIX)) {
+                val resized = chain.request.newBuilder()
+                    .data(cloudinaryResized(data, width))
+                    .build()
+                return chain.withRequest(resized).proceed()
+            }
+            return chain.proceed()
+        }
+    }
 }
