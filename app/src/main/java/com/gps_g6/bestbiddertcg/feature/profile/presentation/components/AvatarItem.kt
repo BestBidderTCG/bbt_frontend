@@ -30,7 +30,7 @@ fun AvatarItem(
         shape = RoundedCornerShape(AppCornerRadius.medium),
         color = if (selected) PrimaryLight else Surface,
         border = BorderStroke(
-            width = 1.dp,
+            width = if (selected) 4.dp else 1.dp,
             color = if (selected) Primary else Border
         )
     ) {

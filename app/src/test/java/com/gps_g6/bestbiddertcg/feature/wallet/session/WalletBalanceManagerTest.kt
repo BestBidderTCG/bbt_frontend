@@ -1,11 +1,14 @@
 package com.gps_g6.bestbiddertcg.feature.wallet.session
 
+import com.gps_g6.bestbiddertcg.core.auth.SessionManager
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.HeldBalance
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.PaymentCard
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.PaymentCardInput
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.WalletBalance
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.model.WalletTransaction
 import com.gps_g6.bestbiddertcg.feature.wallet.domain.repository.WalletRepository
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -55,10 +58,29 @@ class WalletBalanceManagerTest {
         }
     }
 
+    /**
+     * Crea un gestor de saldo asociado a una sesión autenticada de prueba.
+     */
+    private fun createManager(
+        repository: WalletRepository,
+        authenticated: Boolean = true,
+        sessionGeneration: Long = 1L
+    ): WalletBalanceManager {
+        val sessionManager = mockk<SessionManager>()
+
+        every { sessionManager.isAuthenticated() } returns authenticated
+        every { sessionManager.getSessionGeneration() } returns sessionGeneration
+
+        return WalletBalanceManager(
+            repository = repository,
+            sessionManager = sessionManager
+        )
+    }
+
     @Test
     fun `initial balance is null`() {
         val repository = FakeWalletRepository()
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         assertNull(manager.balance.value)
         assertEquals(0, repository.getBalanceCalls)
@@ -69,7 +91,7 @@ class WalletBalanceManagerTest {
         val repository = FakeWalletRepository()
         repository.balance = WalletBalance(250.0)
 
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         manager.refresh()
 
@@ -80,7 +102,7 @@ class WalletBalanceManagerTest {
     @Test
     fun `refresh updates existing balance`() = runBlocking {
         val repository = FakeWalletRepository()
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         manager.update(100.0)
 
@@ -94,7 +116,7 @@ class WalletBalanceManagerTest {
     @Test
     fun `refresh keeps previous balance when repository fails`() = runBlocking {
         val repository = FakeWalletRepository()
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         manager.update(150.0)
         repository.balanceError = IllegalStateException("Network error")
@@ -108,7 +130,7 @@ class WalletBalanceManagerTest {
     @Test
     fun `refresh propagates cancellation`() = runBlocking {
         val repository = FakeWalletRepository()
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         repository.balanceError = CancellationException("Request cancelled")
 
@@ -124,7 +146,7 @@ class WalletBalanceManagerTest {
     @Test
     fun `update changes current balance`() {
         val repository = FakeWalletRepository()
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         manager.update(450.0)
 
@@ -135,7 +157,7 @@ class WalletBalanceManagerTest {
     @Test
     fun `clear resets balance to null`() {
         val repository = FakeWalletRepository()
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         manager.update(450.0)
         manager.clear()
@@ -146,7 +168,7 @@ class WalletBalanceManagerTest {
     @Test
     fun `refresh can load balance after clear`() = runBlocking {
         val repository = FakeWalletRepository()
-        val manager = WalletBalanceManager(repository)
+        val manager = createManager(repository)
 
         manager.update(450.0)
         manager.clear()
@@ -156,5 +178,34 @@ class WalletBalanceManagerTest {
 
         assertEquals(200.0, manager.balance.value!!, 0.0)
         assertEquals(1, repository.getBalanceCalls)
+    }
+
+    @Test
+    fun `refresh without authenticated session does not request balance`() =
+        runBlocking {
+            val repository = FakeWalletRepository()
+            val manager = createManager(
+                repository = repository,
+                authenticated = false
+            )
+
+            manager.refresh()
+
+            assertNull(manager.balance.value)
+            assertEquals(0, repository.getBalanceCalls)
+        }
+
+    @Test
+    fun `clear removes previously cached balance`() {
+        val repository = FakeWalletRepository()
+        val manager = createManager(repository)
+
+        manager.update(350.0)
+
+        assertEquals(350.0, manager.balance.value!!, 0.0)
+
+        manager.clear()
+
+        assertNull(manager.balance.value)
     }
 }

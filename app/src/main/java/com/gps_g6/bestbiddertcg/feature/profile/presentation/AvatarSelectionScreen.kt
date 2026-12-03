@@ -16,7 +16,7 @@ import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.feature.profile.presentation.components.AvatarItem
 
-private val availableAvatars = (1..9).toList()
+private val availableAvatars = (1..12).toList()
 
 @Composable
 fun AvatarSelectionScreen(

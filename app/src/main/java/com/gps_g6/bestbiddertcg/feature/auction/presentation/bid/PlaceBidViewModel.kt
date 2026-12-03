@@ -59,6 +59,8 @@ class PlaceBidViewModel(
             )
         }
 
+        _uiState.update { it.copy(bidAmount = it.minimumAllowedBidText) }
+
         loadWalletBalance()
     }
 
@@ -303,13 +305,14 @@ private fun PlaceBidUiState.withLatestAuction(
 
     val hasChanged = latestBid != currentBid || latestHasBids != hasBids
 
-    return copy(
+    val updated = copy(
         currentBid = latestBid,
         boosted = latest.boosted,
         hasBids = latestHasBids,
         minimumIncrement = latest.increment,
         isAuctionFinished = isFinished,
-        hasOutbid = hasChanged && !isFinished,
-        bidAmount = if (hasChanged) "" else bidAmount
+        hasOutbid = hasChanged && !isFinished
     )
+
+    return if (hasChanged) updated.copy(bidAmount = updated.minimumAllowedBidText) else updated
 }

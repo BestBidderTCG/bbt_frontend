@@ -35,8 +35,8 @@ class LogoutUseCaseTest {
             email: String,
             username: String,
             password: String
-        ): RegisteredUser {
-            error("Not used in this test")
+        ): AuthSession {
+            error("Not implemented")
         }
 
         override suspend fun login(
@@ -59,6 +59,15 @@ class LogoutUseCaseTest {
                 throw IOException("Network unavailable")
             }
         }
+
+        override suspend fun emailExists(email: String): Boolean {
+            error("Not implemented")
+        }
+
+        override suspend fun usernameExists(username: String): Boolean {
+            error("Not implemented")
+        }
+
     }
 
     @Test

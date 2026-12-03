@@ -17,6 +17,7 @@ class AuthValidatorTest {
         assertFalse(AuthValidator.isValidEmail("bestbidder@gmail"))
         assertFalse(AuthValidator.isValidEmail("bestbidder@.com"))
         assertFalse(AuthValidator.isValidEmail("bestbidder@gmail."))
+        assertFalse(AuthValidator.isValidEmail("bbt@c.g"))
     }
 
     @Test

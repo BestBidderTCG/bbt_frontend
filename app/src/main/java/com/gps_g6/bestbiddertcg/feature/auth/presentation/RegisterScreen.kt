@@ -5,13 +5,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.R
@@ -32,7 +37,14 @@ fun RegisterScreen(
     onBackClick: () -> Unit,
     emailError: Boolean = false,
     passwordError: Boolean = false,
-    confirmPasswordError: Boolean = false
+    confirmPasswordError: Boolean = false,
+    emailAvailabilityError: String? = null,
+    isCheckingAvailability: Boolean = false,
+    termsAccepted: Boolean = false,
+    termsError: Boolean = false,
+    onTermsAcceptedChange: (Boolean) -> Unit = {},
+    onTermsClick: () -> Unit = {},
+    onPrivacyClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -96,7 +108,7 @@ fun RegisterScreen(
                     .height(52.dp),
                 placeholder = {
                     Text(
-                        text = stringResource(R.string.auth_email_hint),
+                        text = stringResource(R.string.auth_email_label),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -105,7 +117,7 @@ fun RegisterScreen(
                     color = TextPrimary
                 ),
                 singleLine = true,
-                isError = emailError,
+                isError = emailError || emailAvailabilityError != null,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email
                 ),
@@ -124,6 +136,16 @@ fun RegisterScreen(
 
                 Text(
                     text = stringResource(R.string.register_email_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            if (emailAvailabilityError != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
+
+                Text(
+                    text = emailAvailabilityError,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -173,9 +195,139 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(AppSpacing.xxl))
 
+            // Terms and conditions
+            val termsText = stringResource(R.string.register_accept_terms)
+            val termsLink = stringResource(R.string.register_terms_link)
+
+            val annotatedTerms = buildAnnotatedString {
+                val start = termsText.indexOf(termsLink)
+
+                if (start >= 0) {
+                    append(termsText.substring(0, start))
+
+                    pushStringAnnotation(
+                        tag = "TERMS",
+                        annotation = "terms"
+                    )
+
+                    withStyle(
+                        SpanStyle(
+                            color = Primary,
+                            textDecoration = TextDecoration.Underline
+                        )
+                    ) {
+                        append(termsLink)
+                    }
+
+                    pop()
+
+                    append(termsText.substring(start + termsLink.length))
+                } else {
+                    append(termsText)
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+            ) {
+                Checkbox(
+                    checked = termsAccepted,
+                    onCheckedChange = onTermsAcceptedChange,
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = Primary,
+                        uncheckedColor = TextSecondary
+                    )
+                )
+
+                ClickableText(
+                    text = annotatedTerms,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = TextPrimary
+                    ),
+                    onClick = { offset ->
+                        annotatedTerms
+                            .getStringAnnotations(
+                                tag = "TERMS",
+                                start = offset,
+                                end = offset
+                            )
+                            .firstOrNull()
+                            ?.let { onTermsClick() }
+                    }
+                )
+            }
+
+            if (termsError) {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
+
+                Text(
+                    text = stringResource(R.string.register_terms_required),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            Spacer(modifier = Modifier.height(AppSpacing.m))
+
+            // Política de privacidad
+            val privacyText = stringResource(R.string.register_privacy_info)
+            val privacyLink = stringResource(R.string.settings_privacy_policy)
+
+            val annotatedPrivacy = buildAnnotatedString {
+                val start = privacyText.indexOf(privacyLink)
+
+                if (start >= 0) {
+                    append(privacyText.substring(0, start))
+
+                    pushStringAnnotation(
+                        tag = "PRIVACY",
+                        annotation = "privacy"
+                    )
+
+                    withStyle(
+                        SpanStyle(
+                            color = Primary,
+                            textDecoration = TextDecoration.Underline
+                        )
+                    ) {
+                        append(privacyLink)
+                    }
+
+                    pop()
+
+                    append(privacyText.substring(start + privacyLink.length))
+                } else {
+                    append(privacyText)
+                }
+            }
+
+            ClickableText(
+                text = annotatedPrivacy,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = TextSecondary
+                ),
+                onClick = { offset ->
+                    annotatedPrivacy
+                        .getStringAnnotations(
+                            tag = "PRIVACY",
+                            start = offset,
+                            end = offset
+                        )
+                        .firstOrNull()
+                        ?.let { onPrivacyClick() }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(AppSpacing.xxl))
+
             // Continue
             Button(
                 onClick = onContinueClick,
+                enabled = !isCheckingAvailability,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -185,10 +337,18 @@ fun RegisterScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
-                Text(
-                    text = stringResource(R.string.auth_continue),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                if (isCheckingAvailability) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.common_continue),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.m))

@@ -45,6 +45,21 @@ data class PlaceBidUiState(
         )
 
     /**
+     * Importe mínimo como texto editable ("12,50") para rellenar el campo automáticamente.
+     */
+    val minimumAllowedBidText: String
+        get() = BigDecimal.valueOf(minimumAllowedBid)
+            .setScale(2, RoundingMode.HALF_UP)
+            .toPlainString()
+            .replace('.', ',')
+
+    /**
+     * Hay un importe escrito pero es inferior al mínimo permitido.
+     */
+    val isBelowMinimum: Boolean
+        get() = parsedBidAmount?.let { it < minimumAllowedBid } ?: false
+
+    /**
      * Convierte el importe introducido a Double.
      */
     val parsedBidAmount: Double?

@@ -1,10 +1,14 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.create
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.CreateAuction
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.CreateAuctionUseCase
+import com.gps_g6.bestbiddertcg.feature.card.data.local.CardImageReader
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardSummary
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CreateCard
+import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.CreateCardUseCase
 import com.gps_g6.bestbiddertcg.feature.card.domain.usecase.GetMyCardsUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.session.ProfileManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +21,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * ViewModel para la creación de subastas.
@@ -24,7 +29,9 @@ import java.time.ZoneId
 class CreateAuctionViewModel(
     private val createAuctionUseCase: CreateAuctionUseCase,
     private val getMyCardsUseCase: GetMyCardsUseCase,
-    private val profileManager: ProfileManager
+    private val profileManager: ProfileManager,
+    private val createCardUseCase: CreateCardUseCase? = null,
+    private val imageReader: CardImageReader? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateAuctionUiState())
@@ -34,13 +41,17 @@ class CreateAuctionViewModel(
      * Reinicia el formulario y carga las cartas del usuario.
      * Se llama cada vez que se abre la pantalla.
      */
-    fun start() {
-        _uiState.value = CreateAuctionUiState(isLoadingCards = true)
+    fun start(lockedCardId: String? = null) {
+        _uiState.value = CreateAuctionUiState(
+            isLoadingCards = true,
+            lockedCardId = lockedCardId
+        )
         loadCards()
     }
 
     /**
      * Carga las cartas de la colección del usuario.
+     * Si hay una carta fijada, la deja seleccionada automáticamente.
      */
     fun loadCards() {
         viewModelScope.launch {
@@ -48,7 +59,31 @@ class CreateAuctionViewModel(
 
             try {
                 val cards = getMyCardsUseCase()
-                _uiState.update { it.copy(cards = cards, isLoadingCards = false) }
+
+                _uiState.update { state ->
+                    val lockedId = state.lockedCardId
+
+                    if (lockedId == null) {
+                        state.copy(cards = cards, isLoadingCards = false)
+                    } else {
+                        val lockedCard = cards.firstOrNull { it.id == lockedId }
+
+                        state.copy(
+                            cards = cards,
+                            isLoadingCards = false,
+                            selectedCard = lockedCard?.takeIf { !it.inAuction },
+                            cardsError = when {
+                                lockedCard == null ->
+                                    "No se ha encontrado la carta."
+
+                                lockedCard.inAuction ->
+                                    "Esta carta ya está en una subasta."
+
+                                else -> null
+                            }
+                        )
+                    }
+                }
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
@@ -61,7 +96,7 @@ class CreateAuctionViewModel(
     }
 
     fun selectCard(card: CardSummary) {
-        if (card.inAuction) return
+        if (card.inAuction || _uiState.value.lockedCardId != null) return
 
         _uiState.update {
             it.copy(
@@ -103,63 +138,167 @@ class CreateAuctionViewModel(
      * Valida el formulario y crea la subasta.
      * La fecha de inicio se envía en UTC.
      */
-    fun createAuction() {
+    fun createAuction(newCard: NewAuctionCardInput? = null) {
         val state = _uiState.value
         if (state.isCreating) return
 
-        val card = state.selectedCard
-        val price = state.startingPrice.replace(',', '.').toDoubleOrNull()
-        val startInstant = state.startDateTime
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-
-        if (card == null) {
+        if (newCard == null && state.selectedCard == null) {
             showError("Selecciona una carta.")
             return
         }
 
-        // Comprobación extra por si se ha actualizado el listado de cartas
-        // (mediante sse) y la carta deja de estar disponible
-        val latestCard = state.cards.firstOrNull { it.id == card.id }
+        val price = state.startingPrice
+            .replace(',', '.')
+            .toDoubleOrNull()
 
-        if (latestCard == null || latestCard.inAuction) {
-            showError("La carta seleccionada ya no está disponible para subastar.")
-            return
-        }
+        val startInstant = state.startDateTime
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
 
-        if (price == null || price <= 0.0) {
+        if (price == null || !price.isFinite() || price <= 0.0) {
             showError("Introduce un precio inicial válido.")
             return
         }
+
         if (startInstant.isBefore(Instant.now())) {
             showError("La fecha de inicio ya ha pasado. Elige otra.")
             return
         }
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isCreating = true, errorMessage = null) }
+        if (newCard == null) {
+            val selectedCard = state.selectedCard
 
+            if (selectedCard == null) {
+                showError("Selecciona una carta.")
+                return
+            }
+
+            val latestCard = state.cards.firstOrNull {
+                it.id == selectedCard.id
+            }
+
+            if (latestCard == null || latestCard.inAuction) {
+                showError(
+                    "La carta seleccionada ya no está disponible para subastar."
+                )
+                return
+            }
+        } else if (state.savedNewCardId == null) {
+            if (newCard.imageUri == null) {
+                showError("Debes seleccionar una imagen.")
+                return
+            }
+
+            if (newCard.name.isBlank()) {
+                showError("Introduce el nombre de la carta.")
+                return
+            }
+
+            if (newCard.category == null) {
+                showError("Selecciona una categoría.")
+                return
+            }
+
+            if (newCard.condition == null) {
+                showError("Selecciona el estado de conservación.")
+                return
+            }
+
+            if (newCard.number.isNotBlank() &&
+                newCard.number.trim().toIntOrNull() == null
+            ) {
+                showError("La numeración debe ser un número entero válido.")
+                return
+            }
+        }
+
+        _uiState.update {
+            it.copy(
+                isCreating = true,
+                errorMessage = null
+            )
+        }
+
+        viewModelScope.launch {
             try {
                 val profile = profileManager.loadProfile()
+
+                val cardId = if (newCard == null) {
+                    state.selectedCard!!.id
+                } else {
+                    state.savedNewCardId ?: run {
+                        val category = requireNotNull(newCard.category)
+                        val condition = requireNotNull(newCard.condition)
+                        val imageUri = requireNotNull(newCard.imageUri)
+
+                        val cardUseCase = requireNotNull(createCardUseCase)
+                        val reader = requireNotNull(imageReader)
+
+                        val createdCard = cardUseCase(
+                            card = CreateCard(
+                                name = newCard.name,
+                                category = category,
+                                collection = newCard.collection,
+                                num = newCard.number.trim()
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.toInt(),
+                                state = condition,
+                                description = newCard.description
+                                    .trim()
+                                    .takeIf { it.isNotEmpty() }
+                            ),
+                            image = reader.read(Uri.parse(imageUri))
+                        )
+
+                        // La carta ya existe en el backend
+                        // Conservar su ID evita duplicados si falla la subasta
+                        _uiState.update {
+                            it.copy(savedNewCardId = createdCard.id)
+                        }
+
+                        createdCard.id
+                    }
+                }
 
                 val auction = createAuctionUseCase(
                     CreateAuction(
                         creatorId = profile.id,
                         creatorUsername = profile.username,
-                        cardId = card.id,
-                        description = state.description.trim().ifBlank { null },
+                        cardId = cardId,
+                        description = state.description
+                            .trim()
+                            .ifBlank { null },
                         minPrize = price,
                         startedAt = startInstant.toString(),
                         durationInDays = state.durationInDays
                     )
                 )
 
-                _uiState.update { it.copy(isCreating = false, createdAuction = auction) }
+                _uiState.update {
+                    it.copy(
+                        isCreating = false,
+                        createdAuction = auction
+                    )
+                }
+
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
                         isCreating = false,
-                        errorMessage = "No se ha podido crear la subasta."
+                        errorMessage = when {
+                            newCard != null &&
+                                    it.savedNewCardId != null ->
+                                "La carta se ha guardado, pero no se ha podido crear " +
+                                        "la subasta. Puedes reintentarlo sin duplicar la carta."
+
+                            exception is IllegalArgumentException ->
+                                exception.message ?: "Datos no válidos."
+
+                            else ->
+                                "No se ha podido crear la subasta."
+                        }
                     )
                 }
             }

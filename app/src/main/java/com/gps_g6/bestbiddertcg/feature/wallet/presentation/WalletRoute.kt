@@ -150,7 +150,7 @@ fun WalletRoute(
                     showDeleteCardDialog = true
                 },
                 isLoading = uiState.isLoading,
-                errorMessage = uiState.error
+                errorMessage = null
             )
         }
 

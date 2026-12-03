@@ -34,8 +34,6 @@ fun BidAmountSection(
     minimumAllowedBid: Double,
     modifier: Modifier = Modifier
 ) {
-    val minimumAllowedBid = currentBid + minimumIncrement
-
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = AppSurface,
@@ -88,7 +86,7 @@ fun BidAmountSection(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Puja mínima permitida",
+                    text = if (hasBids) "Puja mínima permitida" else "Puja mínima (primera puja)",
                     color = TextPrimary,
                     style = AppTypography.labelMedium
                 )

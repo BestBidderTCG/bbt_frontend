@@ -35,6 +35,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
@@ -56,6 +60,7 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.*
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
 import com.gps_g6.bestbiddertcg.R
 import androidx.compose.ui.res.stringResource
+import kotlin.math.roundToInt
 
 /**
  * Filtros de estado de subastas en la pantalla explore (Activo o Próximas).
@@ -65,7 +70,29 @@ enum class AuctionStatusFilter {
     UPCOMING
 }
 
-private const val MAX_PRICE_SLIDER_VALUE = 250f
+private const val MAX_PRICE_SLIDER_VALUE = 300f
+private const val PRICE_BREAKPOINT = 25f
+private const val BREAKPOINT_POSITION = 0.5f
+
+private fun priceToPosition(price: Float): Float =
+    if (price <= PRICE_BREAKPOINT) {
+        price / PRICE_BREAKPOINT * BREAKPOINT_POSITION
+    } else {
+        BREAKPOINT_POSITION +
+                (price - PRICE_BREAKPOINT) / (MAX_PRICE_SLIDER_VALUE - PRICE_BREAKPOINT) *
+                (1f - BREAKPOINT_POSITION)
+    }
+
+private fun positionToPrice(position: Float): Float {
+    val raw = if (position <= BREAKPOINT_POSITION) {
+        position / BREAKPOINT_POSITION * PRICE_BREAKPOINT
+    } else {
+        PRICE_BREAKPOINT +
+                (position - BREAKPOINT_POSITION) / (1f - BREAKPOINT_POSITION) *
+                (MAX_PRICE_SLIDER_VALUE - PRICE_BREAKPOINT)
+    }
+    return raw.roundToInt().toFloat()
+}
 
 /**
  * Opciones de filtros en la pantalla explore.
@@ -75,7 +102,7 @@ data class AuctionFilterOptions(
     val minPrice: Double = 0.0,
     val maxPrice: Double? = null,
     val condition: CardCondition? = null,
-    val endingWithinDays: Int? = 3
+    val endingWithinDays: Int? = null
 )
 
 /**
@@ -104,12 +131,15 @@ fun AuctionFilterSheet(
     }
 
     var minPrice by remember {
-        mutableFloatStateOf(initialFilters.minPrice.toFloat())
+        mutableFloatStateOf(
+            initialFilters.minPrice.toFloat().coerceIn(0f, MAX_PRICE_SLIDER_VALUE)
+        )
     }
 
     var maxPrice by remember {
         mutableFloatStateOf(
-            initialFilters.maxPrice?.toFloat() ?: MAX_PRICE_SLIDER_VALUE
+            (initialFilters.maxPrice?.toFloat() ?: MAX_PRICE_SLIDER_VALUE)
+                .coerceIn(0f, MAX_PRICE_SLIDER_VALUE)
         )
     }
 
@@ -133,9 +163,13 @@ fun AuctionFilterSheet(
         }
     }
 
+    // Mientras se toca la barra de precio, la hoja no debe poder arrastrarse hacia abajo.
+    var isTouchingSlider by remember { mutableStateOf(false) }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        sheetGesturesEnabled = !isTouchingSlider,
         containerColor = Surface,
         contentColor = TextPrimary,
         dragHandle = {
@@ -258,22 +292,22 @@ fun AuctionFilterSheet(
                 }
 
                 val sliderState = rememberRangeSliderState(
-                    activeRangeStart = minPrice,
-                    activeRangeEnd = maxPrice,
-                    valueRange = 0f..MAX_PRICE_SLIDER_VALUE
+                    activeRangeStart = priceToPosition(minPrice),
+                    activeRangeEnd = priceToPosition(maxPrice),
+                    valueRange = 0f..1f
                 )
 
                 LaunchedEffect(minPrice, maxPrice) {
-                    sliderState.activeRangeStart = minPrice
-                    sliderState.activeRangeEnd = maxPrice
+                    sliderState.activeRangeStart = priceToPosition(minPrice)
+                    sliderState.activeRangeEnd = priceToPosition(maxPrice)
                 }
 
                 LaunchedEffect(sliderState) {
                     snapshotFlow {
                         sliderState.activeRangeStart..sliderState.activeRangeEnd
                     }.collect { range ->
-                        minPrice = range.start
-                        maxPrice = range.endInclusive
+                        minPrice = positionToPrice(range.start)
+                        maxPrice = positionToPrice(range.endInclusive)
                     }
                 }
 
@@ -281,7 +315,23 @@ fun AuctionFilterSheet(
                     state = sliderState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = AppSpacing.s),
+                        .padding(top = AppSpacing.s)
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial
+                                )
+                                isTouchingSlider = true
+                                try {
+                                    do {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    } while (event.changes.any { it.pressed })
+                                } finally {
+                                    isTouchingSlider = false
+                                }
+                            }
+                        },
                     startThumb = {
                         Box(
                             modifier = Modifier

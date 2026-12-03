@@ -89,7 +89,7 @@ class ProfileRepositoryImpl(
             username = username,
             email = email,
             description = description,
-            avatarNum = avatarNum?.takeIf { it in 1..9 } ?: 1,
+            avatarNum = avatarNum?.takeIf { it in 1..12 } ?: 1,
             createdAt = createdAt
         )
     }

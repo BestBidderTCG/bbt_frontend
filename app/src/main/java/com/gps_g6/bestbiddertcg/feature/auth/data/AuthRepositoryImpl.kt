@@ -6,7 +6,6 @@ import com.gps_g6.bestbiddertcg.feature.auth.data.remote.dto.LogoutRequestDto
 import com.gps_g6.bestbiddertcg.feature.auth.data.remote.dto.RefreshRequestDto
 import com.gps_g6.bestbiddertcg.feature.auth.data.remote.dto.RegisterRequestDto
 import com.gps_g6.bestbiddertcg.feature.auth.domain.model.AuthSession
-import com.gps_g6.bestbiddertcg.feature.auth.domain.model.RegisteredUser
 import com.gps_g6.bestbiddertcg.feature.auth.domain.repository.AuthRepository
 
 class AuthRepositoryImpl(
@@ -17,7 +16,7 @@ class AuthRepositoryImpl(
         email: String,
         username: String,
         password: String
-    ): RegisteredUser {
+    ): AuthSession {
 
         val response = api.register(
             RegisterRequestDto(
@@ -27,9 +26,9 @@ class AuthRepositoryImpl(
             )
         )
 
-        return RegisteredUser(
-            id = response.user.id,
-            username = response.user.username
+        return AuthSession(
+            accessToken = response.accessToken,
+            refreshToken = response.refreshToken
         )
     }
 
@@ -73,6 +72,14 @@ class AuthRepositoryImpl(
                 refreshToken = refreshToken
             )
         )
+    }
+
+    override suspend fun emailExists(email: String): Boolean {
+        return api.checkEmail(email).exists
+    }
+
+    override suspend fun usernameExists(username: String): Boolean {
+        return api.checkUsername(username).exists
     }
 
 }

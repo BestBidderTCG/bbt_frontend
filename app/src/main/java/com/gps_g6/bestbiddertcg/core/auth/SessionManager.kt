@@ -10,6 +10,13 @@ class SessionManager(
     private val _session = MutableStateFlow<SessionTokens?>(null)
 
     val session = _session.asStateFlow()
+    private var sessionGeneration = 0L
+
+    // Identifica la sesión autenticada actual.
+    // Se mantiene durante las renovaciones de tokens y cambia cuando se inicia,
+    // restaura o elimina una sesión.
+    @Synchronized
+    fun getSessionGeneration(): Long = sessionGeneration
 
     override fun getAccessToken(): String? {
         return _session.value?.accessToken
@@ -41,6 +48,7 @@ class SessionManager(
         tokenStorage.saveTokens(tokens)
 
         _session.value = tokens
+        sessionGeneration++
     }
 
     @Synchronized
@@ -53,10 +61,21 @@ class SessionManager(
             return false
         }
 
-        saveSession(
+        require(accessToken.isNotBlank()) {
+            "Access token cannot be empty"
+        }
+
+        require(refreshToken.isNotBlank()) {
+            "Refresh token cannot be empty"
+        }
+
+        val tokens = SessionTokens(
             accessToken = accessToken,
             refreshToken = refreshToken
         )
+
+        tokenStorage.saveTokens(tokens)
+        _session.value = tokens
 
         return true
     }
@@ -71,10 +90,12 @@ class SessionManager(
             tokens.refreshToken.isBlank()
         ) {
             _session.value = null
+            sessionGeneration++
             return false
         }
 
         _session.value = tokens
+        sessionGeneration++
         return true
     }
 
@@ -86,5 +107,6 @@ class SessionManager(
     fun clearSession() {
         tokenStorage.clearTokens()
         _session.value = null
+        sessionGeneration++
     }
 }

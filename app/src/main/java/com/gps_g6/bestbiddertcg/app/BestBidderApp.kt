@@ -42,6 +42,7 @@ import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidRoute
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModel
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.bid.PlaceBidViewModelFactory
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.update.UpdateAuctionRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.create.AddCardRoute
 import com.gps_g6.bestbiddertcg.feature.card.presentation.details.MyCardDetailsRoute
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.ExploreScreen
@@ -81,13 +82,14 @@ fun BestBidderApp(
     invalidations: RealtimeInvalidationTracker,
     realtimeEvents: Flow<RealtimeEvent>,
     connectionGeneration: Long,
-    onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onCardClick: (String) -> Unit = {},
     onEditProfileClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
     notificationDestination: NotificationDestination? = null,
-    onNotificationHandled: () -> Unit = {}
+    onNotificationHandled: () -> Unit = {},
+    pendingAuctionId: String? = null,
+    onPendingAuctionHandled: () -> Unit = {}
 ) {
     val pagerState = rememberPagerState(
         initialPage = AppPage.EXPLORE.ordinal,
@@ -95,10 +97,6 @@ fun BestBidderApp(
     )
 
     val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        WalletModule.balanceManager.refresh()
-    }
 
     var isCreatingAuction by rememberSaveable {
         mutableStateOf(false)
@@ -135,6 +133,13 @@ fun BestBidderApp(
     fun back() {
         saveableHolder.removeState("overlay-${overlays.size}")
         overlays = overlays.dropLast(1)
+    }
+
+    LaunchedEffect(pendingAuctionId) {
+        pendingAuctionId?.let { auctionId ->
+            open(MainOverlay.Auction(auctionId))
+            onPendingAuctionHandled()
+        }
     }
 
     LaunchedEffect(notificationDestination) {
@@ -292,7 +297,6 @@ fun BestBidderApp(
             ) {
                 MainTopBar(
                     title = topBarTitle,
-                    onNotificationsClick = onNotificationsClick,
                     onSettingsClick = onSettingsClick
                 )
             }
@@ -469,6 +473,11 @@ fun BestBidderApp(
                                 mutableStateOf(false)
                             }
 
+                            // Pantalla de edición de la subasta (solo propias y próximas).
+                            var isEditingAuction by rememberSaveable(auctionId) {
+                                mutableStateOf(false)
+                            }
+
                             val detailViewModel: AuctionDetailViewModel = viewModel(
                                 key = "auction_detail_$auctionId",
                                 factory = AuctionDetailViewModelFactory(
@@ -496,6 +505,7 @@ fun BestBidderApp(
                                 if (boostCompleted) {
                                     exploreViewModel.onAuctionBoosted(auctionId)
                                     socialViewModel.markAuctionBoosted(auctionId)
+                                    WalletModule.balanceManager.refresh()
                                     detailViewModel.onBoostCompletedHandled()
                                 }
                             }
@@ -506,6 +516,8 @@ fun BestBidderApp(
 
                             LaunchedEffect(realtimeEvents, auctionId, detailViewModel) {
                                 realtimeEvents.collect { event ->
+                                    if (isEditingAuction) return@collect
+
                                     val affectsAuction = when (event.type) {
                                         RealtimeEventType.AUCTION_UPDATED,
                                         RealtimeEventType.AUCTION_STARTED,
@@ -518,7 +530,7 @@ fun BestBidderApp(
                                     }
 
                                     if (affectsAuction) {
-                                        detailViewModel.loadAuction(auctionId)
+                                        detailViewModel.loadAuction(auctionId, force = true)
                                     }
                                 }
                             }
@@ -591,7 +603,7 @@ fun BestBidderApp(
                                         bidState.hasOutbid ||
                                         bidState.isAuctionFinished
                                     ) {
-                                        detailViewModel.loadAuction(auctionId)
+                                        detailViewModel.loadAuction(auctionId, force = true)
                                     }
                                 }
 
@@ -605,7 +617,20 @@ fun BestBidderApp(
                                     onBackClick = closeBidScreen,
                                     onBidSuccessful = {
                                         isPlacingBid = false
-                                        detailViewModel.loadAuction(auctionId)
+                                        detailViewModel.loadAuction(auctionId, force = true)
+                                        if (socialSelected) socialViewModel.loadFeed()
+                                    }
+                                )
+
+                            } else if (isEditingAuction) {
+
+                                UpdateAuctionRoute(
+                                    auctionId = auctionId,
+                                    onBackClick = { isEditingAuction = false },
+                                    onAuctionUpdated = {
+                                        isEditingAuction = false
+                                        detailViewModel.loadAuction(auctionId, force = true)
+                                        exploreViewModel.loadAuctions()
                                         if (socialSelected) socialViewModel.loadFeed()
                                     }
                                 )
@@ -627,7 +652,7 @@ fun BestBidderApp(
                                         back()
                                     },
                                     onFavoriteClick = detailViewModel::onFavoriteClick,
-                                    onEditClick = {},
+                                    onEditClick = { isEditingAuction = true },
                                     onBidClick = {
                                         isPlacingBid = true
                                     },
@@ -637,7 +662,8 @@ fun BestBidderApp(
                                     onSellerClick = sellerClick,
                                     onBidderClick = bidderClick,
                                     onRetryHistory = { detailViewModel.loadAuction(auctionId) },
-                                    onBoostClick = detailViewModel::openBoostDialog
+                                    onBoostClick = detailViewModel::openBoostDialog,
+                                    onCountdownFinished = detailViewModel::onCountdownFinished
                                 )
                                 boostDialog?.let { dialog ->
                                     BoostAuctionDialog(
@@ -718,6 +744,7 @@ fun BestBidderApp(
                     },
                     onCardCreated = {
                         isAddingCard = false
+                        ProfileModule.invalidateCards()
                         exploreViewModel.loadAuctions()
                     }
                 )

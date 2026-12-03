@@ -83,7 +83,7 @@ class EditProfileViewModel(
         edit { it.copy(description = value.take(ProfileValidator.DESCRIPTION_MAX_LENGTH)) }
 
     fun onAvatarSelected(avatarNum: Int) {
-        require(avatarNum in 1..9)
+        require(avatarNum in 1..12)
         edit { it.copy(avatarNum = avatarNum) }
     }
 

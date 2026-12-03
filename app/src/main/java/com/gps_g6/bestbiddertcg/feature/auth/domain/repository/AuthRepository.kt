@@ -1,7 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auth.domain.repository
 
 import com.gps_g6.bestbiddertcg.feature.auth.domain.model.AuthSession
-import com.gps_g6.bestbiddertcg.feature.auth.domain.model.RegisteredUser
 
 interface AuthRepository {
 
@@ -9,7 +8,7 @@ interface AuthRepository {
         email: String,
         username: String,
         password: String
-    ): RegisteredUser
+    ): AuthSession
 
     suspend fun login(
         identifier: String,
@@ -23,5 +22,9 @@ interface AuthRepository {
     suspend fun logout(
         refreshToken: String
     )
+
+    suspend fun emailExists(email: String): Boolean
+
+    suspend fun usernameExists(username: String): Boolean
 
 }

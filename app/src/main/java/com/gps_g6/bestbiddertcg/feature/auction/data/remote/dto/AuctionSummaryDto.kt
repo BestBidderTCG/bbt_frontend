@@ -15,5 +15,7 @@ data class AuctionSummaryDto(
     val cardNumber: Int? = null,
     val status: String,
     val notificationMode: String? = null,
-    val boosted: Boolean = false
+    val boosted: Boolean = false,
+    val startedAt: Long? = null,
+    val endsAt: Long? = null
 )

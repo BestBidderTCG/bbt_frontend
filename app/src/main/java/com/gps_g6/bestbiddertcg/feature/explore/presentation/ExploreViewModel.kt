@@ -7,6 +7,9 @@ import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSort
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionSummary
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
+import com.gps_g6.bestbiddertcg.feature.explore.presentation.components.AuctionFilterOptions
+import com.gps_g6.bestbiddertcg.feature.explore.presentation.components.AuctionStatusFilter
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +29,16 @@ private data class ExploreFilters(
     val collection: String? = null,
     val category: String? = null,
     val active: Boolean? = null
+)
+
+/**
+ * Estado de los filtros tal y como los ve la pantalla (búsqueda, categoría y opciones del sheet).
+ * Vive en el ViewModel para no perderse al cambiar de pestaña.
+ */
+data class ExploreUiFilters(
+    val query: String = "",
+    val category: CardCategory? = null,
+    val options: AuctionFilterOptions = AuctionFilterOptions()
 )
 
 // Gestiona los datos y estados de la pantalla Explore.
@@ -48,6 +61,32 @@ class ExploreViewModel(
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    private val _uiFilters = MutableStateFlow(ExploreUiFilters())
+    val uiFilters: StateFlow<ExploreUiFilters> = _uiFilters.asStateFlow()
+
+    /**
+     * Actualiza el estado de la UI y reaplica todos los filtros de una sola vez.
+     */
+    fun updateUiFilters(transform: (ExploreUiFilters) -> ExploreUiFilters) {
+        val f = transform(_uiFilters.value)
+        _uiFilters.value = f
+
+        applyFilters(
+            query = f.query,
+            active = when (f.options.status) {
+                AuctionStatusFilter.ACTIVE -> true
+                AuctionStatusFilter.UPCOMING -> false
+                null -> null
+            },
+            endingWithinDays = f.options.endingWithinDays,
+            minPrice = f.options.minPrice.takeIf { it > 0.0 },
+            maxPrice = f.options.maxPrice,
+            condition = f.options.condition?.apiValue,
+            collection = null,
+            category = f.category?.apiValue
+        )
+    }
 
     init {
         loadAuctions()
@@ -129,6 +168,7 @@ class ExploreViewModel(
     }
 
     fun clearFilters() {
+        _uiFilters.value = ExploreUiFilters()
         filters = ExploreFilters()
         _auctions.value = filterAuctions(allAuctions)
     }

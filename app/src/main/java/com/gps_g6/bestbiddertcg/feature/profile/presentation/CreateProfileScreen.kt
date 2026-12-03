@@ -32,7 +32,9 @@ fun CreateProfileScreen(
     onAvatarClick: () -> Unit,
     onContinueClick: () -> Unit,
     onBackClick: () -> Unit,
-    usernameError: Boolean = false
+    usernameError: Boolean = false,
+    usernameAvailabilityError: String? = null,
+    isCheckingAvailability: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -139,7 +141,7 @@ fun CreateProfileScreen(
                     color = TextPrimary
                 ),
                 singleLine = true,
-                isError = usernameError,
+                isError = usernameError || usernameAvailabilityError != null,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text
                 ),
@@ -160,6 +162,17 @@ fun CreateProfileScreen(
 
                 Text(
                     text = stringResource(R.string.register_username_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+
+            }
+
+            if (usernameAvailabilityError != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
+
+                Text(
+                    text = usernameAvailabilityError,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -223,6 +236,7 @@ fun CreateProfileScreen(
             // Continue button
             Button(
                 onClick = onContinueClick,
+                enabled = !isCheckingAvailability,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -234,10 +248,18 @@ fun CreateProfileScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
-                Text(
-                    text = stringResource(R.string.auth_continue),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                if (isCheckingAvailability) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.common_continue),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.xl))

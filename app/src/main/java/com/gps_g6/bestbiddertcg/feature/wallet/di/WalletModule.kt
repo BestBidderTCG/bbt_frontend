@@ -33,7 +33,10 @@ object WalletModule {
     }
 
     val balanceManager: WalletBalanceManager by lazy {
-        WalletBalanceManager(walletRepository)
+        WalletBalanceManager(
+            repository = walletRepository,
+            sessionManager = NetworkModule.sessionManager
+        )
     }
 
     val getWalletBalanceUseCase by lazy {

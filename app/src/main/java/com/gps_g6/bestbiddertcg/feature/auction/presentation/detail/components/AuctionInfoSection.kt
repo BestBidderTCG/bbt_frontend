@@ -104,33 +104,35 @@ fun AuctionInfoSection(
         }
 
         // Descripcion de la subasta
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = Surface,
-                    shape = RoundedCornerShape(AppCornerRadius.medium)
+        if (uiState.description.isNotBlank()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        color = Surface,
+                        shape = RoundedCornerShape(AppCornerRadius.medium)
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = Border,
+                        shape = RoundedCornerShape(AppCornerRadius.medium)
+                    )
+                    .padding(AppSpacing.l),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.s)
+            ) {
+                Text(
+                    text = "Descripción",
+                    style = AppTypography.bodyLarge,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold
                 )
-                .border(
-                    width = 1.dp,
-                    color = Border,
-                    shape = RoundedCornerShape(AppCornerRadius.medium)
-                )
-                .padding(AppSpacing.l),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.s)
-        ) {
-            Text(
-                text = "Descripción",
-                style = AppTypography.bodyLarge,
-                color = TextPrimary,
-                fontWeight = FontWeight.SemiBold
-            )
 
-            Text(
-                text = uiState.description,
-                style = AppTypography.bodyLarge,
-                color = TextPrimary
-            )
+                Text(
+                    text = uiState.description,
+                    style = AppTypography.bodyLarge,
+                    color = TextPrimary
+                )
+            }
         }
     }
 }

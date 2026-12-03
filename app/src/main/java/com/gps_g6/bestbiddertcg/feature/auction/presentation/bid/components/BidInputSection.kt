@@ -48,12 +48,16 @@ fun BidInputSection(
     walletBalance: Double?,
     isWalletBalanceLoading: Boolean,
     walletBalanceError: Boolean,
+    hasBids: Boolean,
     onBidAmountChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hasInsufficientBalance = walletBalance != null &&
             bidAmount.replace(',', '.').toDoubleOrNull()
                 ?.let { it > walletBalance } == true
+
+    val parsedAmount = bidAmount.replace(',', '.').toDoubleOrNull()
+    val isBelowMinimum = parsedAmount != null && parsedAmount < minimumAllowedBid
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -141,7 +145,7 @@ fun BidInputSection(
                     )
                 },
                 singleLine = true,
-                isError = hasInsufficientBalance || walletBalanceError,
+                isError = hasInsufficientBalance || walletBalanceError || isBelowMinimum,
                 colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Primary,
                     unfocusedBorderColor = Border,
@@ -172,9 +176,21 @@ fun BidInputSection(
                     )
                 }
 
+                isBelowMinimum -> {
+                    Text(
+                        text = "La puja mínima es ${formatEuro(minimumAllowedBid)}.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = AppTypography.bodyMedium
+                    )
+                }
+
                 else -> {
                     Text(
-                        text = "Introduce un importe igual o superior a ${formatEuro(minimumAllowedBid)}.",
+                        text = if (hasBids) {
+                            "Introduce un importe igual o superior a ${formatEuro(minimumAllowedBid)}."
+                        } else {
+                            "Eres el primero en pujar: puedes pujar desde el precio de salida (${formatEuro(minimumAllowedBid)})."
+                        },
                         color = TextSecondary,
                         style = AppTypography.bodyMedium
                     )
@@ -194,6 +210,7 @@ private fun BidInputSectionPreview() {
             walletBalance = 80.0,
             isWalletBalanceLoading = false,
             walletBalanceError = false,
+            hasBids = true,
             onBidAmountChange = {}
         )
     }
