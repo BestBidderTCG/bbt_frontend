@@ -75,6 +75,9 @@ class ProfileViewModel(
         } else {
             loadMyCards()
         }
+
+        // Crear una subasta bloquea la carta y añade una subasta al perfil
+        loadMyAuctions()
     }
 
     /**

@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
@@ -43,10 +42,22 @@ fun ProfileCollection(
     cards: List<CollectionCardUiModel>,
     modifier: Modifier = Modifier,
     onCardClick: (CollectionCardUiModel) -> Unit = {},
-    @StringRes emptyMessageRes: Int = R.string.profile_empty_collection
+    onAddCardClick: () -> Unit = {}
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf<CardCategory?>(null) }
     val visibleCards = cards.filterByCategory(selectedCategory)
+
+    if (cards.isEmpty()) {
+        ProfileEmptyState(
+            modifier = modifier,
+            iconRes = R.drawable.ic_collection_none,
+            title = stringResource(R.string.profile_empty_collection_title),
+            description = stringResource(R.string.profile_empty_collection_description),
+            actionLabel = stringResource(R.string.profile_empty_collection_action),
+            onActionClick = onAddCardClick
+        )
+        return
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -82,19 +93,21 @@ fun ProfileCollection(
         }
 
         if (visibleCards.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxWidth().weight(1f).padding(AppSpacing.l),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(
-                        if (selectedCategory == null) emptyMessageRes
-                        else R.string.profile_collection_filter_empty
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-            }
+            val categoryName = stringResource(
+                requireNotNull(selectedCategory).labelRes
+            )
+
+            ProfileEmptyState(
+                modifier = Modifier.weight(1f),
+                iconRes = R.drawable.ic_search_x,
+                title = stringResource(R.string.profile_empty_category_title),
+                description = stringResource(
+                    R.string.profile_empty_category_description,
+                    categoryName
+                ),
+                actionLabel = stringResource(R.string.profile_empty_collection_action),
+                onActionClick = onAddCardClick
+            )
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),

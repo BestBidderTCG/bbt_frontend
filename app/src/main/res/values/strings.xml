@@ -78,6 +78,25 @@
     <string name="profile_wallet_title">Mi cartera</string>
     <string name="profile_wallet_sample_balance">125,50 €</string>
 
+    <!-- Collection: empty -->
+    <string name="profile_empty_collection_title">Tu colección está vacía</string>
+    <string name="profile_empty_collection_description">Añade tus cartas y empieza a construir tu colección.</string>
+    <string name="profile_empty_collection_action">Añadir carta</string>
+
+    <!-- Collection -->
+    <string name="profile_empty_category_title">No hay cartas de esta categoría</string>
+    <string name="profile_empty_category_description">Añade tus cartas y empieza a construir tu colección %1$s.</string>
+
+    <!-- My auctions -->
+    <string name="profile_empty_auctions_title">Todavía no has creado subastas</string>
+    <string name="profile_empty_auctions_description">Crea tu primera subasta y pon tus cartas a la venta.</string>
+    <string name="profile_empty_auctions_action">Crear subasta</string>
+
+    <!-- My bids -->
+    <string name="profile_empty_bids_title">Todavía no has realizado pujas</string>
+    <string name="profile_empty_bids_description">Explora las subastas y puja por tus cartas favoritas.</string>
+    <string name="profile_empty_bids_action">Explorar subastas</string>
+
     <string name="profile_collection_load_error">No se han podido cargar tus cartas.</string>
 
     <!-- Profile tabs -->
@@ -237,6 +256,15 @@
     <string name="auction_notification_basic_description">Recibe un aviso cuando la subasta comience o termine.</string>
     <string name="auction_notification_all">Toda la actividad</string>
     <string name="auction_notification_all_description">Recibe avisos de inicio, finalización y nuevas pujas.</string>
+    <string name="favorites_empty_title">Todavía no tienes favoritos</string>
+    <string name="favorites_empty_description">Guarda las subastas que te interesan para seguir su actividad y recibir notificaciones.</string>
+
+    <!-- Favorites: none in the selected category -->
+    <string name="favorites_empty_category_title">No tienes favoritos de esta categoría</string>
+    <string name="favorites_empty_category_description">Explora las subastas de %1$s y guarda las que te interesen.</string>
+
+    <!-- Shared CTA -->
+    <string name="favorites_empty_action">Explorar subastas</string>
 
     <!-- Common strings -->
     <string name="common_cancel">Cancelar</string>

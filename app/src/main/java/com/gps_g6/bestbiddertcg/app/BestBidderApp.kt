@@ -135,6 +135,26 @@ fun BestBidderApp(
         overlays = overlays.dropLast(1)
     }
 
+    // Acciones de los estados vacíos del perfil. Si el perfil está abierto como
+    // overlay hay que cerrarlo primero, porque los formularios solo se muestran
+    // cuando no hay overlay.
+    fun startAddCard() {
+        overlays = emptyList()
+        isAddingCard = true
+    }
+
+    fun startCreateAuction() {
+        overlays = emptyList()
+        isCreatingAuction = true
+    }
+
+    fun goToExplore() {
+        overlays = emptyList()
+        scope.launch {
+            pagerState.animateScrollToPage(AppPage.EXPLORE.ordinal)
+        }
+    }
+
     LaunchedEffect(pendingAuctionId) {
         pendingAuctionId?.let { auctionId ->
             open(MainOverlay.Auction(auctionId))
@@ -692,7 +712,10 @@ fun BestBidderApp(
                                     onCardClick = onCardClick,
                                     onAuctionClick = { open(MainOverlay.Auction(it)) },
                                     onEditProfileClick = onEditProfileClick,
-                                    onWalletClick = onWalletClick
+                                    onWalletClick = onWalletClick,
+                                    onAddCardClick = ::startAddCard,
+                                    onCreateAuctionClick = ::startCreateAuction,
+                                    onExploreAuctionsClick = ::goToExplore
                                 )
                             }
                         }
@@ -728,6 +751,8 @@ fun BestBidderApp(
                     },
                     onAuctionCreated = {
                         isCreatingAuction = false
+                        // Refresca el perfil (subastas y estado de la carta)
+                        ProfileModule.invalidateCards()
                         ProfileModule.invalidateAuctions()
                         exploreViewModel.loadAuctions()
                         if (socialSelected) socialViewModel.loadFeed()
@@ -838,7 +863,10 @@ fun BestBidderApp(
                                 onCardClick = onCardClick,
                                 onAuctionClick = { open(MainOverlay.Auction(it)) },
                                 onEditProfileClick = onEditProfileClick,
-                                onWalletClick = onWalletClick
+                                onWalletClick = onWalletClick,
+                                onAddCardClick = ::startAddCard,
+                                onCreateAuctionClick = ::startCreateAuction,
+                                onExploreAuctionsClick = ::goToExplore
                             )
                         }
                     }
