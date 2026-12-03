@@ -35,12 +35,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import com.gps_g6.bestbiddertcg.core.ui.format.formatEuro
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.AuctionUiModel
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults.buttonColors
+import java.time.Instant
+import java.time.ZoneId
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -58,9 +64,8 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.PrimaryLight
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
-import com.gps_g6.bestbiddertcg.feature.explore.presentation.components.AuctionFilterOptions
 import com.gps_g6.bestbiddertcg.feature.explore.presentation.components.AuctionFilterSheet
-import com.gps_g6.bestbiddertcg.feature.explore.presentation.components.AuctionStatusFilter
+import kotlinx.coroutines.delay
 
 /**
  * Pantalla explore de la aplicacion. Agregado el AuctionRepository para pruebas.
@@ -421,6 +426,13 @@ private fun ExploreContent(
     onCategorySelected: (CardCategory?) -> Unit,
     onAuctionClick: (AuctionSummary) -> Unit
 ) {
+    // Reloj para que "Inicio en…" avance y las subastas pasen a activas al llegar a 0.
+    val now by produceState(initialValue = System.currentTimeMillis()) {
+        while (true) {
+            delay(10_000)
+            value = System.currentTimeMillis()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -495,11 +507,7 @@ private fun ExploreContent(
                             key = { auction -> auction.id }
                         ) { auction ->
                             AuctionItem(
-                                cardName = auction.cardName,
-                                cardImage = auction.cardImage,
-                                currentBid = auction.currentBid,
-                                boosted = auction.boosted,
-                                remainingTime = formatRemainingDays(auction.remainingDays),
+                                auction = auction.toExploreUi(now),
                                 onClick = { onAuctionClick(auction) }
                             )
                         }
@@ -516,6 +524,51 @@ private fun formatRemainingDays(days: Int): String = when {
     days <= 0 -> "Finalizada"
     days == 1 -> "1 día"
     else -> "$days días"
+}
+
+private fun formatStartsIn(millisUntilStart: Long): String {
+    val days = millisUntilStart / 86_400_000
+    val hours = millisUntilStart / 3_600_000
+    val minutes = (millisUntilStart / 60_000).coerceAtLeast(1)
+
+    return when {
+        days == 1L -> "Inicio en 1 día"
+        days > 1L -> "Inicio en $days días"
+        hours >= 1L -> "Inicio en $hours h"
+        else -> "Inicio en $minutes min"
+    }
+}
+
+private fun isToday(epochMillis: Long, now: Long): Boolean {
+    val zone = ZoneId.systemDefault()
+    return Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate() ==
+            Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+}
+
+private fun AuctionSummary.toExploreUi(now: Long): AuctionUiModel {
+    val start = startsAt
+    val end = endsAt
+    val effectiveStatus =
+        if (status == AuctionStatus.UPCOMING && start != null && start <= now) {
+            AuctionStatus.ACTIVE
+        } else {
+            status
+        }
+
+    return AuctionUiModel(
+        id = id,
+        cardName = cardName,
+        price = formatEuro(currentBid),
+        status = effectiveStatus,
+        detail = when (effectiveStatus) {
+            AuctionStatus.UPCOMING -> start?.let { formatStartsIn(it - now) } ?: "Próximamente"
+            AuctionStatus.ACTIVE ->
+                if (end != null && isToday(end, now)) "Acaba hoy" else formatRemainingDays(remainingDays)
+            AuctionStatus.FINISHED -> "Finalizada"
+        },
+        imageUrl = cardImage,
+        boosted = boosted
+    )
 }
 
 /**

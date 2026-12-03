@@ -56,7 +56,9 @@ class AuctionRepositoryImpl(
                     ?.let(CardCollection::fromApi),
                 cardNumber = dto.cardNumber,
                 status = AuctionStatus.fromBackend(dto.status),
-                boosted = dto.boosted
+                boosted = dto.boosted,
+                startsAt = dto.startedAt,
+                endsAt = dto.endsAt
             )
         }
 
