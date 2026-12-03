@@ -98,10 +98,6 @@ fun BestBidderApp(
 
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        WalletModule.balanceManager.refresh()
-    }
-
     var isCreatingAuction by rememberSaveable {
         mutableStateOf(false)
     }
@@ -748,6 +744,7 @@ fun BestBidderApp(
                     },
                     onCardCreated = {
                         isAddingCard = false
+                        ProfileModule.invalidateCards()
                         exploreViewModel.loadAuctions()
                     }
                 )

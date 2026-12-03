@@ -8,6 +8,9 @@ import com.gps_g6.bestbiddertcg.feature.profile.session.ProfileManager
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.GetPreferencesUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.UpdatePreferencesUseCase
 import com.gps_g6.bestbiddertcg.feature.profile.domain.usecase.UpdateProfileUseCase
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 object ProfileModule {
 
@@ -29,4 +32,15 @@ object ProfileModule {
     val getPreferencesUseCase by lazy { GetPreferencesUseCase(profileRepository) }
     val updatePreferencesUseCase by lazy { UpdatePreferencesUseCase(profileRepository) }
     val updateProfileUseCase by lazy { UpdateProfileUseCase(profileManager) }
+
+    private val _cardsRevision = MutableStateFlow(0L)
+    val cardsRevision = _cardsRevision.asStateFlow()
+
+    /**
+     * Notifica que la colección del usuario autenticado ha cambiado.
+     */
+    fun invalidateCards() {
+        _cardsRevision.update { it + 1 }
+    }
+
 }

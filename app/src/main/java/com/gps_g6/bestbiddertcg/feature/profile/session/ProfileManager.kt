@@ -8,6 +8,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/**
+ * Gestiona el perfil del usuario autenticado y su caché en memoria.
+ *
+ * La caché permanece válida durante las renovaciones de tokens,
+ * pero se invalida cuando cambia la sesión autenticada.
+ */
 class ProfileManager(
     private val repository: ProfileRepository,
     private val sessionManager: SessionManager
@@ -16,47 +22,55 @@ class ProfileManager(
     private val mutex = Mutex()
 
     private val _profile = MutableStateFlow<Profile?>(null)
-
     val profile = _profile.asStateFlow()
 
-    private var cachedAccessToken: String? = null
+    private var cachedSessionGeneration: Long? = null
 
+    /**
+     * Obtiene el perfil actual y reutiliza la caché cuando es válida.
+     *
+     * @param forceRefresh Fuerza la consulta al servidor aunque
+     * exista un perfil almacenado para la sesión actual.
+     * @return Perfil correspondiente al usuario autenticado.
+     */
     suspend fun loadProfile(
         forceRefresh: Boolean = false
     ): Profile = mutex.withLock {
 
-        val currentToken = requireAccessToken()
+        val currentSession = requireSession()
+
+        if (cachedSessionGeneration != currentSession) {
+            clearCache()
+        }
 
         val cachedProfile = _profile.value
 
-        if (
-            !forceRefresh &&
-            cachedProfile != null &&
-            cachedAccessToken == currentToken
-        ) {
+        if (!forceRefresh && cachedProfile != null) {
             return@withLock cachedProfile
         }
 
-        // Never expose data cached for another session.
-        clearCache()
-
         val loadedProfile = repository.getCurrentProfile()
 
-        checkSessionUnchanged(currentToken)
+        checkSessionUnchanged(currentSession)
 
-        cachedAccessToken = currentToken
+        cachedSessionGeneration = currentSession
         _profile.value = loadedProfile
 
         loadedProfile
     }
 
+    /**
+     * Actualiza el perfil en el servidor y publica el resultado.
+     *
+     * @return Perfil actualizado devuelto por el servidor.
+     */
     suspend fun updateProfile(
         username: String? = null,
         description: String? = null,
         avatarNum: Int? = null
     ): Profile = mutex.withLock {
 
-        val currentToken = requireAccessToken()
+        val currentSession = requireSession()
 
         require(
             username != null ||
@@ -66,8 +80,7 @@ class ProfileManager(
             "At least one field must be provided"
         }
 
-        // Do not retain another account's cached data.
-        if (cachedAccessToken != currentToken) {
+        if (cachedSessionGeneration != currentSession) {
             clearCache()
         }
 
@@ -77,29 +90,44 @@ class ProfileManager(
             avatarNum = avatarNum
         )
 
-        checkSessionUnchanged(currentToken)
+        checkSessionUnchanged(currentSession)
 
-        cachedAccessToken = currentToken
+        cachedSessionGeneration = currentSession
         _profile.value = updatedProfile
 
         updatedProfile
     }
 
+    /**
+     * Elimina el perfil almacenado en memoria.
+     */
     suspend fun clearProfile() = mutex.withLock {
         clearCache()
     }
 
-    private fun requireAccessToken(): String {
-        return sessionManager.getAccessToken()
-            ?: throw IllegalStateException(
-                "No authenticated session"
-            )
+    /**
+     * Comprueba que existe una sesión autenticada.
+     *
+     * @return Generación de la sesión actual.
+     */
+    private fun requireSession(): Long {
+        check(sessionManager.isAuthenticated()) {
+            "No authenticated session"
+        }
+
+        return sessionManager.getSessionGeneration()
     }
 
+    /**
+     * Impide publicar datos obtenidos para una sesión anterior.
+     */
     private fun checkSessionUnchanged(
-        expectedToken: String
+        expectedSession: Long
     ) {
-        if (sessionManager.getAccessToken() != expectedToken) {
+        if (
+            !sessionManager.isAuthenticated() ||
+            sessionManager.getSessionGeneration() != expectedSession
+        ) {
             clearCache()
 
             throw IllegalStateException(
@@ -108,8 +136,11 @@ class ProfileManager(
         }
     }
 
+    /**
+     * Invalida los datos compartidos del perfil.
+     */
     private fun clearCache() {
-        cachedAccessToken = null
+        cachedSessionGeneration = null
         _profile.value = null
     }
 }

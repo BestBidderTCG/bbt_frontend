@@ -21,7 +21,8 @@ class ProfileViewModel(
     private val profileManager: ProfileManager,
     private val getMyCardsUseCase: GetMyCardsUseCase,
     private val getMyAuctionsUseCase: GetMyAuctionsUseCase,
-    private val getMyBidsUseCase: GetMyBidsUseCase
+    private val getMyBidsUseCase: GetMyBidsUseCase,
+    private val initialCardsRevision: Long = 0L
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -32,6 +33,25 @@ class ProfileViewModel(
 
     private var loadInProgress = false
     private var cardsLoadInProgress = false
+
+    private var lastCardsRevision = initialCardsRevision
+    private var cardsRefreshPending = false
+
+    /**
+     * Actualiza la colección cuando se detectan cambios posteriores
+     * a la última revisión conocida.
+     */
+    fun onCardsRevisionChanged(revision: Long) {
+        if (revision <= lastCardsRevision) return
+
+        lastCardsRevision = revision
+
+        if (cardsLoadInProgress) {
+            cardsRefreshPending = true
+        } else {
+            loadMyCards()
+        }
+    }
 
     init {
         observeProfile()
@@ -183,6 +203,11 @@ class ProfileViewModel(
                 }
             } finally {
                 cardsLoadInProgress = false
+
+                if (cardsRefreshPending) {
+                    cardsRefreshPending = false
+                    loadMyCards()
+                }
             }
         }
     }

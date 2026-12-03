@@ -46,6 +46,7 @@ import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.PrivacyPolicyScreen
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.TermsAndConditionsScreen
+import com.gps_g6.bestbiddertcg.feature.wallet.di.WalletModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -76,6 +77,70 @@ fun AppNavigation(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val sessionTokens by NetworkModule.sessionManager.session.collectAsState()
+
+    /**
+     * Sincroniza el saldo con el estado de autenticación.
+     *
+     * Carga el saldo inicial al autenticarse y elimina el valor
+     * almacenado al cerrar sesión.
+     */
+    LaunchedEffect(sessionTokens != null) {
+        if (sessionTokens == null) {
+            WalletModule.balanceManager.clear()
+            return@LaunchedEffect
+        }
+
+        try {
+            WalletModule.balanceManager.refresh()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(
+                "BestBidderWallet",
+                "Error al cargar el saldo inicial",
+                e
+            )
+        }
+    }
+
+    /**
+     * Registra el dispositivo al establecer una sesión autenticada.
+     *
+     * Las renovaciones de tokens y la navegación entre pantallas
+     * no provocan registros adicionales.
+     */
+    LaunchedEffect(sessionTokens != null) {
+        if (sessionTokens == null) {
+            return@LaunchedEffect
+        }
+
+        val preferences =
+            NotificationModule.notificationPreferences(context)
+
+        if (!preferences.isEnabled()) {
+            return@LaunchedEffect
+        }
+
+        onRequestNotificationPermission()
+
+        try {
+            NotificationModule.registerDeviceUseCase()
+
+            Log.d(
+                "BestBidderFCM",
+                "Dispositivo registrado correctamente en FCM"
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(
+                "BestBidderFCM",
+                "No se ha podido registrar el dispositivo en FCM",
+                e
+            )
+        }
+    }
+
     val connectionGeneration by
     RealtimeModule.repository.connectionGeneration.collectAsState()
 
@@ -83,8 +148,15 @@ fun AppNavigation(
         RealtimeInvalidationTracker()
     }
 
+    val authenticatedSessionGeneration =
+        if (sessionTokens != null) {
+            NetworkModule.sessionManager.getSessionGeneration()
+        } else {
+            null
+        }
+
     LaunchedEffect(
-        sessionTokens?.accessToken,
+        authenticatedSessionGeneration,
         lifecycleOwner
     ) {
         if (sessionTokens == null) {
@@ -123,18 +195,49 @@ fun AppNavigation(
         }
     }
 
+    var lastObservedConnectionGeneration by remember(invalidations) {
+        mutableLongStateOf(connectionGeneration)
+    }
+
+    var initialConnectionPending by remember(invalidations) {
+        mutableStateOf(true)
+    }
+
+    /**
+     * Gestiona las invalidaciones tras conexiones SSE.
+     *
+     * Ignora la primera conexión de la sesión, ya que las pantallas
+     * realizan sus propias cargas iniciales. Las reconexiones
+     * posteriores invalidan los datos para recuperar los cambios
+     * que pudieran haberse producido durante la desconexión.
+     */
     LaunchedEffect(connectionGeneration, invalidations) {
         if (
-            sessionTokens != null &&
-            connectionGeneration > 0L
+            sessionTokens == null ||
+            connectionGeneration <= lastObservedConnectionGeneration
         ) {
-            invalidations.invalidateAll()
+            return@LaunchedEffect
+        }
+
+        lastObservedConnectionGeneration = connectionGeneration
+
+        if (initialConnectionPending) {
+            initialConnectionPending = false
 
             Log.d(
                 "BestBidderSSE",
-                "Data invalidated after connection $connectionGeneration"
+                "Primera conexión SSE de la sesión; sin invalidación"
             )
+
+            return@LaunchedEffect
         }
+
+        invalidations.invalidateAll()
+
+        Log.d(
+            "BestBidderSSE",
+            "Datos invalidados tras reconexión SSE: $connectionGeneration"
+        )
     }
 
     val registerFactory = remember {
@@ -491,35 +594,6 @@ fun AppNavigation(
         // Main application
         composable(AppDestination.MAIN.route) {
 
-            LaunchedEffect(Unit) {
-                if (NetworkModule.sessionManager.isAuthenticated()) {
-
-                    val preferences =
-                        NotificationModule.notificationPreferences(context)
-
-                    if (preferences.isEnabled()) {
-                        onRequestNotificationPermission()
-
-                        try {
-                            NotificationModule.registerDeviceUseCase()
-
-                            Log.d(
-                                "BestBidderFCM",
-                                "FCM device registered successfully"
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Log.e(
-                                "BestBidderFCM",
-                                "Unable to register FCM device",
-                                e
-                            )
-                        }
-                    }
-                }
-            }
-
             BestBidderApp(
                 invalidations = invalidations,
                 connectionGeneration = connectionGeneration,
@@ -616,8 +690,9 @@ fun AppNavigation(
                     }
                 },
                 onDeleteCardClick = {
+                    ProfileModule.invalidateCards()
                     navController.popBackStack()
-                },
+                }
             )
         }
 
@@ -720,6 +795,8 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onCardUpdated = {
+                    ProfileModule.invalidateCards()
+
                     navController.previousBackStackEntry
                         ?.savedStateHandle
                         ?.set("card_updated", true)
