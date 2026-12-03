@@ -502,6 +502,7 @@ fun BestBidderApp(
                                 if (boostCompleted) {
                                     exploreViewModel.onAuctionBoosted(auctionId)
                                     socialViewModel.markAuctionBoosted(auctionId)
+                                    WalletModule.balanceManager.refresh()
                                     detailViewModel.onBoostCompletedHandled()
                                 }
                             }

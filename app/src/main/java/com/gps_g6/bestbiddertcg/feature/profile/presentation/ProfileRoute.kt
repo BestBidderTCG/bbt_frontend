@@ -11,6 +11,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.gps_g6.bestbiddertcg.feature.auction.data.AuctionModule
 import com.gps_g6.bestbiddertcg.feature.card.data.CardModule
 import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
@@ -55,12 +57,15 @@ fun ProfileRoute(
 
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    val scope = rememberCoroutineScope()
+
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.loadMyCards()
                 viewModel.loadMyAuctions()
                 viewModel.loadMyBids()
+                scope.launch { WalletModule.balanceManager.refresh() }
             }
         }
 
