@@ -23,6 +23,11 @@ data class PlaceBidUiState(
     // Datos del formulario
     val bidAmount: String = "",
 
+    // Información de cartera
+    val walletBalance: Double? = null,
+    val isWalletBalanceLoading: Boolean = true,
+    val walletBalanceError: Boolean = false,
+
     // Estados de la interfaz
     val hasOutbid: Boolean = false,
     val isAuctionFinished: Boolean = false,
@@ -50,6 +55,19 @@ data class PlaceBidUiState(
      */
     val isBidAmountValid: Boolean
         get() = parsedBidAmount?.let { it >= minimumAllowedBid } ?: false
+
+    val hasSufficientBalance: Boolean
+        get() = parsedBidAmount?.let {
+            walletBalance != null && it <= walletBalance
+        } ?: false
+
+    val canPlaceBid: Boolean
+        get() = isBidAmountValid &&
+                hasSufficientBalance &&
+                !isWalletBalanceLoading &&
+                !walletBalanceError &&
+                !isLoading &&
+                !isAuctionFinished
 }
 
 private fun roundToCents(value: Double): Double =

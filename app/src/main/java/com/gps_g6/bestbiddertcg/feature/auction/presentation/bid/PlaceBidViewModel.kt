@@ -1,26 +1,31 @@
+
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.bid
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.PlaceBidUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.detail.AuctionDetailUiState
+import com.gps_g6.bestbiddertcg.feature.wallet.domain.usecase.GetWalletBalanceUseCase
+import com.gps_g6.bestbiddertcg.feature.wallet.session.WalletBalanceManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
-import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionDetail
-import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
-import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailUseCase
-import kotlinx.coroutines.CancellationException
 
 /**
  * ViewModel para la realización de pujas.
  */
 class PlaceBidViewModel(
     private val placeBidUseCase: PlaceBidUseCase,
-    private val getAuctionDetailUseCase: GetAuctionDetailUseCase
+    private val getAuctionDetailUseCase: GetAuctionDetailUseCase,
+    private val getWalletBalanceUseCase: GetWalletBalanceUseCase,
+    private val balanceManager: WalletBalanceManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaceBidUiState())
@@ -47,9 +52,14 @@ class PlaceBidViewModel(
                 bidAmount = "",
                 hasOutbid = false,
                 isLoading = false,
+                walletBalance = null,
+                isWalletBalanceLoading = true,
+                walletBalanceError = false,
                 isBidSuccessful = false
             )
         }
+
+        loadWalletBalance()
     }
 
     /**
@@ -87,13 +97,33 @@ class PlaceBidViewModel(
 
         if (state.auctionId.isBlank()) {
             _uiState.update {
-                it.copy(errorMessage = "No se ha podido identificar la subasta.")
+                it.copy(
+                    errorMessage = "No se ha podido identificar la subasta."
+                )
             }
             return
         }
 
-        // Se marca "cargando" ANTES de lanzar la corrutina para que una
-        // segunda pulsación inmediata no envíe la puja dos veces.
+        // Comprueba que el saldo esté disponible.
+        if (state.isWalletBalanceLoading || state.walletBalance == null) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = "No se ha podido consultar tu saldo."
+                )
+            }
+            return
+        }
+
+        // Comprueba que el usuario tenga saldo suficiente.
+        if (amount > state.walletBalance) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = "No tienes saldo suficiente para realizar esta puja."
+                )
+            }
+            return
+        }
+
         _uiState.update {
             it.copy(
                 isLoading = true,
@@ -109,16 +139,33 @@ class PlaceBidViewModel(
                     amount = amount
                 )
 
+                // Actualiza el saldo después de una puja aceptada.
+                val updatedBalance = try {
+                    getWalletBalanceUseCase().also {
+                        balanceManager.update(it.amount)
+                    }
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (exception: Exception) {
+                    null
+                }
+
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        isBidSuccessful = true
+                        isBidSuccessful = true,
+                        walletBalance = updatedBalance?.amount ?: it.walletBalance,
+                        isWalletBalanceLoading = false,
+                        walletBalanceError = updatedBalance == null
                     )
                 }
+
             } catch (exception: CancellationException) {
                 throw exception
+
             } catch (exception: HttpException) {
                 handleHttpError(state.auctionId, exception)
+
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
@@ -139,11 +186,14 @@ class PlaceBidViewModel(
         }
     }
 
+    /**
+     * Gestiona los errores HTTP devueltos por el backend.
+     */
     private suspend fun handleHttpError(
         auctionId: String,
         exception: HttpException
     ) {
-        // Un 5xx no trae un mensaje apto para el usuario.
+        // Un error 5xx no trae un mensaje apto para el usuario.
         val backendMessage = if (exception.code() in 400..499) {
             parseBidErrorMessage(readErrorBody(exception))
         } else {
@@ -152,16 +202,33 @@ class PlaceBidViewModel(
 
         val latestAuction = fetchLatestAuction(auctionId)
 
+        // Actualiza el saldo por si ha cambiado en el servidor.
+        val latestBalance = try {
+            getWalletBalanceUseCase().also {
+                balanceManager.update(it.amount)
+            }.amount
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            null
+        }
+
         _uiState.update { current ->
             current
                 .withLatestAuction(latestAuction)
                 .copy(
                     isLoading = false,
+                    walletBalance = latestBalance ?: current.walletBalance,
+                    isWalletBalanceLoading = false,
+                    walletBalanceError = latestBalance == null,
                     errorMessage = backendMessage ?: GENERIC_ERROR_MESSAGE
                 )
         }
     }
 
+    /**
+     * Obtiene el cuerpo del error HTTP.
+     */
     private fun readErrorBody(exception: HttpException): String? =
         try {
             exception.response()?.errorBody()?.string()
@@ -169,7 +236,12 @@ class PlaceBidViewModel(
             null
         }
 
-    private suspend fun fetchLatestAuction(auctionId: String): AuctionDetail? =
+    /**
+     * Consulta los datos actualizados de la subasta.
+     */
+    private suspend fun fetchLatestAuction(
+        auctionId: String
+    ): AuctionDetail? =
         try {
             getAuctionDetailUseCase(auctionId)
         } catch (exception: CancellationException) {
@@ -178,12 +250,48 @@ class PlaceBidViewModel(
             null
         }
 
+    /**
+     * Consulta el saldo disponible del usuario.
+     */
+    private fun loadWalletBalance() {
+        viewModelScope.launch {
+            try {
+                val balance = getWalletBalanceUseCase()
+
+                balanceManager.update(balance.amount)
+
+                _uiState.update {
+                    it.copy(
+                        walletBalance = balance.amount,
+                        isWalletBalanceLoading = false,
+                        walletBalanceError = false
+                    )
+                }
+
+            } catch (exception: CancellationException) {
+                throw exception
+
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(
+                        walletBalance = null,
+                        isWalletBalanceLoading = false,
+                        walletBalanceError = true
+                    )
+                }
+            }
+        }
+    }
+
     private companion object {
         const val GENERIC_ERROR_MESSAGE =
             "No se ha podido realizar la puja. Inténtalo de nuevo."
     }
 }
 
+/**
+ * Actualiza la información de la subasta con los últimos datos del servidor.
+ */
 private fun PlaceBidUiState.withLatestAuction(
     latest: AuctionDetail?
 ): PlaceBidUiState {
@@ -192,6 +300,7 @@ private fun PlaceBidUiState.withLatestAuction(
     val latestBid = latest.lastBid ?: latest.minPrize
     val latestHasBids = latest.bidCount > 0
     val isFinished = latest.status == AuctionStatus.FINISHED
+
     val hasChanged = latestBid != currentBid || latestHasBids != hasBids
 
     return copy(

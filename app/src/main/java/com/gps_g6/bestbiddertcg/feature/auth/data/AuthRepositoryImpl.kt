@@ -28,8 +28,8 @@ class AuthRepositoryImpl(
         )
 
         return RegisteredUser(
-            id = response.id,
-            username = response.username
+            id = response.user.id,
+            username = response.user.username
         )
     }
 

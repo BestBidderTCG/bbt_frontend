@@ -7,6 +7,7 @@ import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.AuctionApi
 import com.gps_g6.bestbiddertcg.feature.auction.domain.repository.AuctionRepository
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.CreateAuctionUseCase
+import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.UpdateAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.GetAuctionDetailUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.ManageFavoriteAuctionUseCase
 import com.gps_g6.bestbiddertcg.feature.auction.domain.usecase.PlaceBidUseCase
@@ -31,6 +32,12 @@ object AuctionModule {
     val createAuctionUseCase: CreateAuctionUseCase by lazy {
         CreateAuctionUseCase(auctionRepository)
     }
+
+    // Crea el caso de uso para editar una subasta.
+    val updateAuctionUseCase: UpdateAuctionUseCase by lazy {
+        UpdateAuctionUseCase(auctionRepository)
+    }
+
 
     // Crea el caso de uso para consultar el detalle de una subasta.
     val getAuctionDetailUseCase: GetAuctionDetailUseCase by lazy {

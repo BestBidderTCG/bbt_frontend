@@ -76,6 +76,13 @@ class ProfileSetupUseCaseTest {
         override suspend fun requestAccountDeletion(): AccountDeletionStatus {
             error("Not used in ProfileSetupUseCaseTest")
         }
+
+        override suspend fun changePassword(
+            currentPassword: String,
+            newPassword: String
+        ) {
+            // No action required for this test.
+        }
     }
 
     private fun createManager(

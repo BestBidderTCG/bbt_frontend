@@ -9,6 +9,7 @@ import com.gps_g6.bestbiddertcg.feature.profile.domain.model.AccountDeletionChec
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.AccountDeletionStatus
 import com.gps_g6.bestbiddertcg.feature.profile.domain.model.Profile
 import com.gps_g6.bestbiddertcg.feature.profile.domain.repository.ProfileRepository
+import com.gps_g6.bestbiddertcg.feature.settings.data.remote.dto.ChangePasswordRequestDto
 
 class ProfileRepositoryImpl(
     private val api: ProfileApi
@@ -63,6 +64,18 @@ class ProfileRepositoryImpl(
             magic = CardCategory.MAGIC in preferences
         )
     ).toDomain()
+
+    override suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String
+    ) {
+        api.changePassword(
+            ChangePasswordRequestDto(
+                currentPassword = currentPassword,
+                newPassword = newPassword
+            )
+        )
+    }
 
     private fun PreferencesDto.toDomain(): Set<CardCategory> = buildSet {
         if (pokemon) add(CardCategory.POKEMON)

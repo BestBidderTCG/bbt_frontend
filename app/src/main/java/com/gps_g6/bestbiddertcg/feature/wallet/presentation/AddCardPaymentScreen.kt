@@ -53,161 +53,168 @@ fun AddCardPaymentScreen(
             .fillMaxSize()
             .background(Background)
     ) {
-    AppTopBar(
-        title = stringResource(R.string.add_card_title),
-        navigationIcon = R.drawable.ic_arrow_back,
-        navigationDescription = stringResource(R.string.common_back),
-        onNavigationClick = { if (!isLoading) onBackClick() }
-    )
-
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppSpacing.l),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(AppSpacing.xl))
-
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .background(PrimaryLight, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_card),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(AppSpacing.l))
-
-        Text(
-            text = stringResource(R.string.wallet_add_card_description),
-            style = AppTypography.bodySmall,
-            color = TextSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = AppSpacing.l)
+        AppTopBar(
+            title = stringResource(R.string.add_card_title),
+            navigationIcon = R.drawable.ic_arrow_back,
+            navigationDescription = stringResource(R.string.common_back),
+            onNavigationClick = { if (!isLoading) onBackClick() }
         )
 
-        Spacer(modifier = Modifier.height(AppSpacing.xl))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(AppCornerRadius.medium),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Border),
-            colors = CardDefaults.cardColors(containerColor = Surface)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppSpacing.l),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.padding(AppSpacing.m),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.m)
+            Spacer(modifier = Modifier.height(AppSpacing.xl))
+
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .background(PrimaryLight, CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = stringResource(R.string.add_card_form_title),
-                    style = AppTypography.labelMedium,
-                    color = TextPrimary
+                Image(
+                    painter = painterResource(R.drawable.ic_card),
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp)
                 )
+            }
 
-                CardPaymentField(
-                    label = stringResource(R.string.add_card_number),
-                    value = cardNumber,
-                    placeholder = "0000 0000 0000 0000",
-                    keyboardType = KeyboardType.Number,
-                    visualTransformation = CardNumberTransformation(),
-                    onValueChange = { value ->
-                        cardNumber = value.filter { it.isDigit() }.take(16)
-                    }
-                )
+            Spacer(modifier = Modifier.height(AppSpacing.l))
 
-                CardPaymentField(
-                    label = stringResource(R.string.add_card_holder),
-                    value = cardholder,
-                    placeholder = stringResource(R.string.add_card_holder_hint),
-                    keyboardType = KeyboardType.Text,
-                    onValueChange = { cardholder = it }
-                )
+            Text(
+                text = stringResource(R.string.wallet_add_card_description),
+                style = AppTypography.bodySmall,
+                color = TextSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = AppSpacing.l)
+            )
 
-                CardPaymentField(
-                    label = stringResource(R.string.add_card_expiration),
-                    value = expirationDate,
-                    placeholder = "MM/AA",
-                    keyboardType = KeyboardType.Number,
-                    visualTransformation = ExpiryTransformation(),
-                    onValueChange = { value ->
-                        expirationDate = value.filter { it.isDigit() }.take(4)
-                    }
-                )
+            Spacer(modifier = Modifier.height(AppSpacing.xl))
 
-                    Box(modifier = Modifier.weight(1f)) {
-                        CardPaymentField(
-                            label = stringResource(R.string.add_card_cvv),
-                            value = cvv,
-                            placeholder = "123",
-                            keyboardType = KeyboardType.Number,
-                            onValueChange = { value ->
-                                cvv = value.filter { it.isDigit() }.take(3)
-                            }
-                        )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(AppCornerRadius.medium),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Border),
+                colors = CardDefaults.cardColors(containerColor = Surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(AppSpacing.m),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.m)
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_card_form_title),
+                        style = AppTypography.labelMedium,
+                        color = TextPrimary
+                    )
+
+                    CardPaymentField(
+                        label = stringResource(R.string.add_card_number),
+                        value = cardNumber,
+                        placeholder = "0000 0000 0000 0000",
+                        keyboardType = KeyboardType.Number,
+                        visualTransformation = CardNumberTransformation(),
+                        onValueChange = { value ->
+                            cardNumber = value.filter { it.isDigit() }.take(16)
+                        }
+                    )
+
+                    CardPaymentField(
+                        label = stringResource(R.string.add_card_holder),
+                        value = cardholder,
+                        placeholder = stringResource(R.string.add_card_holder_hint),
+                        keyboardType = KeyboardType.Text,
+                        onValueChange = { cardholder = it }
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.m)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            CardPaymentField(
+                                label = stringResource(R.string.add_card_expiration),
+                                value = expirationDate,
+                                placeholder = "MM/AA",
+                                keyboardType = KeyboardType.Number,
+                                visualTransformation = ExpiryTransformation(),
+                                onValueChange = { value ->
+                                    expirationDate = value.filter { it.isDigit() }.take(4)
+                                }
+                            )
+                        }
+
+                        Box(modifier = Modifier.weight(1f)) {
+                            CardPaymentField(
+                                label = stringResource(R.string.add_card_cvv),
+                                value = cvv,
+                                placeholder = "123",
+                                keyboardType = KeyboardType.Number,
+                                onValueChange = { value ->
+                                    cvv = value.filter { it.isDigit() }.take(3)
+                                }
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(AppSpacing.m))
-
-        CardPaymentInfoMessage()
-
-        if (errorMessage != null) {
             Spacer(modifier = Modifier.height(AppSpacing.m))
 
-            Text(
-                text = errorMessage,
-                style = AppTypography.bodySmall,
-                color = Error,
-                modifier = Modifier.fillMaxWidth()
-            )
+            CardPaymentInfoMessage()
+
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.m))
+
+                Text(
+                    text = errorMessage,
+                    style = AppTypography.bodySmall,
+                    color = Error,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(modifier = Modifier.height(AppSpacing.l))
         }
 
-        Spacer(modifier = Modifier.height(AppSpacing.l))
-    }
-
-    Button(
-        onClick = {
-            onSaveCard(
-                cardNumber,
-                cardholder,
-                formattedExpirationDate,
-                cvv
+        Button(
+            onClick = {
+                onSaveCard(
+                    cardNumber,
+                    cardholder,
+                    formattedExpirationDate,
+                    cvv
+                )
+            },
+            enabled = !isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = AppSpacing.l,
+                    vertical = AppSpacing.l
+                )
+                .height(48.dp),
+            shape = RoundedCornerShape(AppCornerRadius.medium),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Primary,
+                contentColor = Surface
             )
-        },
-        enabled = !isLoading,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = AppSpacing.l,
-                vertical = AppSpacing.l
-            )
-            .height(48.dp),
-        shape = RoundedCornerShape(AppCornerRadius.medium),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Primary,
-            contentColor = Surface
-        )
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = Surface,
-                strokeWidth = 2.dp
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.add_card_save),
-                style = AppTypography.labelMedium
-            )
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = Surface,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.add_card_save),
+                    style = AppTypography.labelMedium
+                )
+            }
         }
     }
 }

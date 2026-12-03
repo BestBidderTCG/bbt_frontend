@@ -35,7 +35,6 @@ class AuctionDetailViewModel(
 
     private val _uiState = MutableStateFlow(AuctionDetailUiState(isLoading = true))
     val uiState: StateFlow<AuctionDetailUiState> = _uiState.asStateFlow()
-
     private var loadJob: Job? = null
     private var balanceJob: Job? = null
 
@@ -118,10 +117,13 @@ class AuctionDetailViewModel(
         }
     }
 
-    fun loadAuction(auctionId: String) {
+    fun loadAuction(auctionId: String, force: Boolean = false) {
         if (_boostDialog.value?.isSubmitting == true) return
+        if (!force && loadJob?.isActive == true) return
+
         dismissBoostDialog()
         loadJob?.cancel()
+
         if (auctionId.isBlank()) {
             _uiState.update {
                 it.copy(

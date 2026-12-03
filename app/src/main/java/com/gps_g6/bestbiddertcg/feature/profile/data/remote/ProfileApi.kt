@@ -5,6 +5,7 @@ import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.AccountDeletionS
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.PreferencesDto
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.ProfileDto
 import com.gps_g6.bestbiddertcg.feature.profile.data.remote.dto.UpdateProfileRequestDto
+import com.gps_g6.bestbiddertcg.feature.settings.data.remote.dto.ChangePasswordRequestDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -33,4 +34,8 @@ interface ProfileApi {
     @PUT("api/users/me/preferences")
     suspend fun updatePreferences(@Body request: PreferencesDto): PreferencesDto
 
+    @PATCH("api/users/me/password")
+    suspend fun changePassword(
+        @Body request: ChangePasswordRequestDto
+    )
 }

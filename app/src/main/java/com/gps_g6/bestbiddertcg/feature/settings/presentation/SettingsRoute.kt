@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 fun SettingsRoute(
     onBackClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
+    onChangePasswordClick: () -> Unit,
     onLogoutSuccess: () -> Unit
 ) {
     val context = LocalContext.current
@@ -235,7 +236,7 @@ fun SettingsRoute(
             }
         },
         onChangePasswordClick = {
-            showNotAvailable()
+            onChangePasswordClick()
         },
         onPrivacyClick = {
             showNotAvailable()
