@@ -23,6 +23,11 @@ class ProfileRemainingUseCasesTest {
         sessionManager = sessionManager
     )
 
+    init {
+        every { sessionManager.isAuthenticated() } returns true
+        every { sessionManager.getSessionGeneration() } returns 1L
+    }
+
     private val profile = Profile(
         id = "user-1",
         username = "TestUser",
@@ -74,9 +79,6 @@ class ProfileRemainingUseCasesTest {
 
     @Test
     fun `update profile trims fields before saving`() = runBlocking {
-        every {
-            sessionManager.getAccessToken()
-        } returns "access-token"
 
         coEvery {
             repository.updateProfile(
@@ -111,9 +113,6 @@ class ProfileRemainingUseCasesTest {
 
     @Test
     fun `update profile preserves null fields`() = runBlocking {
-        every {
-            sessionManager.getAccessToken()
-        } returns "access-token"
 
         coEvery {
             repository.updateProfile(
