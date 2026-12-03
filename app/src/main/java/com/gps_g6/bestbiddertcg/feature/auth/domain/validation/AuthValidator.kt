@@ -3,7 +3,7 @@ package com.gps_g6.bestbiddertcg.feature.auth.domain.validation
 object AuthValidator {
 
     private val emailRegex = Regex(
-        "^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$"
+        "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[a-zA-Z]{2,}$"
     )
 
     private val usernameRegex = Regex(
