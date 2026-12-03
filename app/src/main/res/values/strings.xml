@@ -13,7 +13,6 @@
     <string name="auth_identifier_hint">Introduce tu email o nombre de usuario</string>
     <string name="auth_password_label">Contraseña</string>
     <string name="login_password_hint">Introduce tu contraseña</string>
-    <string name="auth_forgot_password">¿Has olvidado tu contraseña?</string>
     <string name="auth_no_account">¿No tienes cuenta?</string>
     <string name="auth_register_link">Regístrate</string>
 
@@ -368,7 +367,7 @@
     <string name="privacy_section_1_title">1. Introducción</string>
     <string name="privacy_section_1_body">BestBidder TCG es una aplicación desarrollada como parte de un proyecto universitario cuyo objetivo es simular una plataforma de coleccionismo e intercambio de cartas mediante subastas virtuales.\n\nLa presente política de privacidad informa sobre los datos personales tratados durante el uso de la aplicación, sus finalidades y los derechos de las personas usuarias.</string>
     <string name="privacy_section_2_title">2. Responsable del tratamiento</string>
-    <string name="privacy_section_2_body">El responsable del tratamiento es el equipo de estudiantes encargado del desarrollo y mantenimiento de BestBidder TCG.\n\nIdentificación: [Identificación de los responsables del proyecto].\n\nContacto: [Correo electrónico de contacto].</string>
+    <string name="privacy_section_2_body">El responsable del tratamiento es el equipo de estudiantes encargado del desarrollo y mantenimiento de BestBidder TCG.\n\nIdentificación: [Identificación de los responsables del proyecto].\n\nContacto: 901808@unizar.es</string>
     <string name="privacy_section_3_title">3. Datos que tratamos</string>
     <string name="privacy_section_3_body">Durante el registro y el uso de la aplicación se pueden tratar los siguientes datos:\n\n• Datos de cuenta: correo electrónico, nombre de usuario y contraseña almacenada mediante hash.\n• Datos de perfil: avatar, descripción y preferencias de coleccionismo.\n• Datos de actividad: cartas, imágenes, subastas, pujas, favoritos y relaciones de seguimiento.\n• Datos de cartera: saldo virtual, historial de movimientos y datos de tarjetas ficticias.\n• Datos técnicos necesarios para el funcionamiento del servicio, incluyendo identificadores utilizados para el envío de notificaciones push.</string>
     <string name="privacy_section_4_title">4. Finalidad del tratamiento</string>
@@ -378,7 +377,7 @@
     <string name="privacy_section_6_title">6. Visibilidad de la información</string>
     <string name="privacy_section_6_body">El nombre de usuario, el avatar, la descripción del perfil, las colecciones, las subastas, las pujas y las relaciones de seguimiento pueden ser consultados por otras personas registradas en la aplicación.\n\nEl correo electrónico, las credenciales de acceso, el saldo de la cartera y los datos de las tarjetas ficticias no se muestran en los perfiles de otros usuarios.</string>
     <string name="privacy_section_7_title">7. Servicios de terceros</string>
-    <string name="privacy_section_7_body">Para proporcionar determinadas funcionalidades, BestBidder TCG utiliza servicios externos:\n\n• Cloudinary: almacenamiento y distribución de imágenes.\n• Firebase Cloud Messaging: envío de notificaciones push.\n• [Proveedor de alojamiento]: alojamiento del servidor y de la base de datos.\n\nEstos servicios pueden tratar determinados datos técnicos o personales necesarios para prestar sus respectivas funcionalidades.\n\n[Información sobre la ubicación del tratamiento y las garantías aplicables a posibles transferencias internacionales de datos].</string>
+    <string name="privacy_section_7_body">Para proporcionar determinadas funcionalidades, BestBidder TCG utiliza servicios externos:\n\n• Cloudinary: almacenamiento y distribución de imágenes.\n• Firebase Cloud Messaging: envío de notificaciones push.\n• Render: alojamiento del servidor y de la base de datos.\n\nEstos servicios pueden tratar determinados datos técnicos o personales necesarios para prestar sus respectivas funcionalidades.</string>
     <string name="privacy_section_8_title">8. Cartera y datos bancarios ficticios</string>
     <string name="privacy_section_8_body">Todas las operaciones económicas realizadas en BestBidder TCG son simuladas.\n\nLa aplicación no procesa pagos reales ni realiza operaciones con entidades bancarias. Los datos solicitados para registrar una tarjeta deben ser exclusivamente ficticios.\n\nNo deben introducirse datos bancarios reales ni información financiera perteneciente a otras personas.</string>
     <string name="privacy_section_9_title">9. Notificaciones</string>

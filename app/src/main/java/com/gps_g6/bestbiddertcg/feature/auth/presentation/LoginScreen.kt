@@ -144,28 +144,7 @@ fun LoginScreen(
                 enabled = !isLoading
             )
 
-            // Forgot password
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                TextButton(
-                    onClick = onForgotPasswordClick,
-                    contentPadding = PaddingValues(
-                        horizontal = 0.dp
-                    )
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.auth_forgot_password
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Primary
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(AppSpacing.m))
+            Spacer(modifier = Modifier.height(AppSpacing.xxl))
 
 
             if (errorMessage != null) {

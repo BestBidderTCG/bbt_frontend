@@ -38,7 +38,7 @@ class SocialRepositoryImpl(private val api: SocialApi) : SocialRepository {
         }
         val auctions = async {
             try {
-                api.auctions(id).filterNot { it.status == "CANCELLED" }.map { dto ->
+                api.auctions(id).map { dto ->
                     val status = AuctionStatus.fromBackend(dto.status)
                     SocialAuction(dto.id, dto.id, dto.cardName, resolveImageUrl(dto.cardImage),
                         if (status == AuctionStatus.UPCOMING) dto.minPrize else dto.currentBid,
