@@ -164,4 +164,16 @@ class PaymentCardInputFactoryTest {
 
         assertNull(result)
     }
+
+    @Test
+    fun `returns null when expiration year is incomplete`() {
+        val input = PaymentCardInputFactory.create(
+            cardNumber = "4111111111111111",
+            cardholder = "Test User",
+            expiration = "12/2",
+            cvv = "123"
+        )
+
+        assertNull(input)
+    }
 }

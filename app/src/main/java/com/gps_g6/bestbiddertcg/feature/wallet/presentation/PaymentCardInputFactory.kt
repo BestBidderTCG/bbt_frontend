@@ -17,6 +17,7 @@ object PaymentCardInputFactory {
         val shortYear = parts[1].toIntOrNull() ?: return null
 
         if (month !in 1..12) return null
+        if (parts[1].length != 2 && parts[1].length != 4) return null
 
         val year = if (shortYear < 100) {
             2000 + shortYear
