@@ -10,5 +10,6 @@ data class WalletMovementUiModel(
     val amount: String,
     @param:DrawableRes val icon: Int,
     val iconTint: Color,
-    val isPositive: Boolean
+    val isPositive: Boolean,
+    val isMuted: Boolean = false
 )

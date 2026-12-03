@@ -51,17 +51,23 @@ fun WalletMovementItem(
                 color = TextPrimary
             )
 
-            Text(
-                text = movement.description,
-                style = AppTypography.bodySmall,
-                color = TextSecondary
-            )
+            if (movement.description.isNotBlank()) {
+                Text(
+                    text = movement.description,
+                    style = AppTypography.bodySmall,
+                    color = TextSecondary
+                )
+            }
         }
 
         Text(
             text = movement.amount,
             style = AppTypography.labelMedium,
-            color = if (movement.isPositive) Success else TextPrimary
+            color = when {
+                movement.isPositive -> Success
+                movement.isMuted -> TextSecondary
+                else -> TextPrimary
+            }
         )
     }
 }
