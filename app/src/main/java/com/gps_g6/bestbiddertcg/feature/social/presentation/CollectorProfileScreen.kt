@@ -45,8 +45,14 @@ fun CollectorProfileScreen(
     var tab by rememberSaveable(collector.id) { mutableStateOf(CollectorTab.COLLECTION) }
     val shownProfile = profile.copy(username = collector.username, avatarNum = collector.avatarNum, email = "")
     Column(modifier.fillMaxSize().background(Background)) {
-        AppTopBar(title = collector.username, navigationIcon = R.drawable.ic_arrow_back,
-            navigationDescription = stringResource(R.string.common_back), onNavigationClick = onBackClick)
+        AppTopBar(
+            title = collector.username,
+            applyTopInset = false,
+            navigationIcon = R.drawable.ic_arrow_back,
+            navigationDescription = stringResource(R.string.common_back),
+            onNavigationClick = onBackClick
+        )
+
         ProfileHeader(profile = shownProfile, onEditClick = {}, showEmail = false,
             modifier = Modifier.padding(AppSpacing.l), auctionsCountAvailable = !auctionsUnavailable, actionContent = {
                 val shape = RoundedCornerShape(AppCornerRadius.medium)

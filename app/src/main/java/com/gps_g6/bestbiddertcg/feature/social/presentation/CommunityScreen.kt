@@ -52,6 +52,7 @@ fun CommunityScreen(
     val visibleCollectors = visibleIds.mapNotNull { collectorsById[it] }
     Column(modifier.fillMaxSize().background(Background)) {
         AppTopBar(title = stringResource(R.string.social_community),
+            applyTopInset = false,
             navigationIcon = R.drawable.ic_arrow_back,
             navigationDescription = stringResource(R.string.common_back),
             onNavigationClick = onBackClick)

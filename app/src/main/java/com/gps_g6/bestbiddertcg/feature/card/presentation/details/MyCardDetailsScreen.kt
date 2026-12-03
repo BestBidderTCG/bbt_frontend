@@ -49,10 +49,14 @@ fun MyCardDetailsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Background)
-            .windowInsetsPadding(WindowInsets.displayCutout)
+            .then(
+                if (readOnly) Modifier
+                else Modifier.windowInsetsPadding(WindowInsets.displayCutout)
+            )
     ) {
         AppTopBar(
             title = stringResource(R.string.card_details_title),
+            applyTopInset = !readOnly,
             navigationIcon = R.drawable.ic_arrow_back,
             navigationDescription = stringResource(R.string.common_back),
             onNavigationClick = onBackClick
