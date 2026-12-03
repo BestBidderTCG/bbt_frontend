@@ -59,6 +59,10 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
 
+    var pendingAuctionId by remember {
+        mutableStateOf<String?>(null)
+    }
+
     val realtimeEvents = remember {
         MutableSharedFlow<RealtimeEvent>(
             extraBufferCapacity = 64
@@ -505,6 +509,10 @@ fun AppNavigation(
                 realtimeEvents = realtimeEvents,
                 notificationDestination = notificationDestination,
                 onNotificationHandled = onNotificationHandled,
+                pendingAuctionId = pendingAuctionId,
+                onPendingAuctionHandled = {
+                    pendingAuctionId = null
+                },
                 onCardClick = { cardId ->
                     navController.navigate("card_details/$cardId") {
                         launchSingleTop = true
@@ -576,7 +584,10 @@ fun AppNavigation(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onAuctionClick = {},
+                onAuctionClick = { auctionId ->
+                    pendingAuctionId = auctionId
+                    navController.popBackStack()
+                },
                 onEditCardClick = { id ->
                     navController.navigate("edit_card/$id") {
                         launchSingleTop = true
