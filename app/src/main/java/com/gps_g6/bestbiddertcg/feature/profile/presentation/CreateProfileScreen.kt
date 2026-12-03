@@ -256,7 +256,7 @@ fun CreateProfileScreen(
                     )
                 } else {
                     Text(
-                        text = stringResource(R.string.auth_continue),
+                        text = stringResource(R.string.common_continue),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }

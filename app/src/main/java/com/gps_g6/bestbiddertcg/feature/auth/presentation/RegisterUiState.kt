@@ -25,6 +25,9 @@ data class RegisterUiState(
     val accountCreated: Boolean = false,
     val loginCompleted: Boolean = false,
     val isRegistered: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+
+    val termsAccepted: Boolean = false,
+    val termsError: Boolean = false
 
 )

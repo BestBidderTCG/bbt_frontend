@@ -44,6 +44,8 @@ import com.gps_g6.bestbiddertcg.feature.settings.presentation.ChangePasswordRout
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
+import com.gps_g6.bestbiddertcg.feature.settings.presentation.PrivacyPolicyScreen
+import com.gps_g6.bestbiddertcg.feature.settings.presentation.TermsAndConditionsScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -350,7 +352,6 @@ fun AppNavigation(
                 onConfirmPasswordChange =
                     registerViewModel::onConfirmPasswordChange,
 
-
                 onContinueClick = {
                     registerViewModel.continueWithEmail {
                         navController.navigate(
@@ -377,6 +378,22 @@ fun AppNavigation(
                 confirmPasswordError = registerState.confirmPasswordError,
                 emailAvailabilityError = registerState.emailAvailabilityError,
                 isCheckingAvailability = registerState.isCheckingAvailability,
+
+                termsAccepted = registerState.termsAccepted,
+                termsError = registerState.termsError,
+                onTermsAcceptedChange = registerViewModel::onTermsAcceptedChange,
+
+                onTermsClick = {
+                    navController.navigate(
+                        AppDestination.TERMS_AND_CONDITIONS.route
+                    )
+                },
+
+                onPrivacyClick = {
+                    navController.navigate(
+                        AppDestination.PRIVACY_POLICY.route
+                    )
+                },
 
             )
         }
@@ -670,6 +687,16 @@ fun AppNavigation(
                         }
                         launchSingleTop = true
                     }
+                },
+                onPrivacyClick = {
+                    navController.navigate(
+                        AppDestination.PRIVACY_POLICY.route
+                    )
+                },
+                onTermsClick = {
+                    navController.navigate(
+                        AppDestination.TERMS_AND_CONDITIONS.route
+                    )
                 }
             )
         }
@@ -762,6 +789,22 @@ fun AppNavigation(
                         }
                         launchSingleTop = true
                     }
+                }
+            )
+        }
+
+        composable(AppDestination.PRIVACY_POLICY.route) {
+            PrivacyPolicyScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(AppDestination.TERMS_AND_CONDITIONS.route) {
+            TermsAndConditionsScreen(
+                onBackClick = {
+                    navController.popBackStack()
                 }
             )
         }

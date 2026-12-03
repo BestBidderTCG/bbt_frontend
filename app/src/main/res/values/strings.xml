@@ -1,9 +1,6 @@
 <resources>
     <string name="app_name">BestBidderTCG</string>
 
-    <!-- Common -->
-    <string name="common_back">Volver</string>
-
     <!-- Welcome -->
     <string name="welcome_description">Donde las cartas cobran valor y\nlas pujas marcan el ritmo.</string>
     <string name="auth_login">Iniciar sesión</string>
@@ -12,9 +9,9 @@
     <!-- Login -->
     <string name="login_greeting">¡Hola de nuevo!</string>
     <string name="login_description">Accede a tu cuenta para continuar coleccionando.</string>
-    <string name="auth_identifier_label">Email o nombre de usuario *</string>
+    <string name="auth_identifier_label">Email o nombre de usuario</string>
     <string name="auth_identifier_hint">Introduce tu email o nombre de usuario</string>
-    <string name="auth_password_label">Contraseña *</string>
+    <string name="auth_password_label">Contraseña</string>
     <string name="login_password_hint">Introduce tu contraseña</string>
     <string name="auth_forgot_password">¿Has olvidado tu contraseña?</string>
     <string name="auth_no_account">¿No tienes cuenta?</string>
@@ -23,12 +20,10 @@
     <!-- Register -->
     <string name="register_greeting">Únete a BestBidder TCG</string>
     <string name="register_description">Crea tu cuenta para empezar a coleccionar y participar en subastas.</string>
-    <string name="auth_email_label">Introduce tu email *</string>
-    <string name="auth_email_hint">Introduce tu email</string>
+    <string name="auth_email_label">Introduce tu email</string>
     <string name="register_password_hint">Crea una contraseña</string>
-    <string name="register_confirm_password">Confirmar contraseña *</string>
+    <string name="register_confirm_password">Confirmar contraseña</string>
     <string name="register_confirm_hint">Repite tu contraseña</string>
-    <string name="auth_continue">Continuar</string>
     <string name="auth_existing_account">¿Ya tienes cuenta?</string>
     <string name="auth_login_link">Inicia sesión</string>
     <string name="auth_show_password">Mostrar</string>
@@ -37,18 +32,21 @@
     <string name="register_password_error">La contraseña debe tener entre 6 y 50 caracteres.</string>
     <string name="register_confirm_password_error">Las contraseñas no coinciden.</string>
     <string name="register_username_error">Usa entre 3 y 50 caracteres: letras minúsculas, números, puntos o guiones bajos. Incluye al menos una letra.</string>
-
+    <string name="register_accept_terms">He leído y acepto los Términos y condiciones de uso.</string>
+    <string name="register_privacy_info">Consulta nuestra Política de privacidad para conocer cómo tratamos tus datos personales.</string>
+    <string name="register_terms_required">Debes aceptar los términos y condiciones para continuar.</string>
+    <string name="register_terms_link">Términos y condiciones de uso.</string>
 
     <!-- Create profile -->
     <string name="create_profile_title">Crear perfil</string>
     <string name="create_profile_step">Paso 1 de 2</string>
     <string name="create_profile_heading">Personaliza tu perfil</string>
     <string name="create_profile_description">Elige cómo quieres aparecer en BestBidder TCG.</string>
-    <string name="create_profile_avatar">Elegir avatar *</string>
-    <string name="create_profile_username">Nombre de usuario *</string>
+    <string name="create_profile_avatar">Elegir avatar</string>
+    <string name="create_profile_username">Nombre de usuario</string>
     <string name="create_profile_username_hint">Ej. best.bidder_tcg</string>
     <string name="create_profile_username_help">Debe ser único.</string>
-    <string name="description_string">Descripción</string>
+    <string name="description_string">Descripción (opcional)</string>
     <string name="create_profile_bio_hint">Cuéntanos algo sobre ti...</string>
     <string name="step_progress">Paso %1$d de %2$d</string>
 
@@ -228,7 +226,6 @@
     <string name="edit_profile_discard_message">Has realizado cambios en tu perfil que todavía no se han guardado. Si sales, se perderán.</string>
     <string name="edit_profile_discard_confirm">Descartar cambios</string>
     <string name="edit_profile_discard_cancel">Seguir editando</string>
-    <string name="common_saving">Guardando...</string>
 
     <!-- Favorites -->
     <string name="favorites_add">Añadir a favoritos</string>
@@ -246,6 +243,10 @@
     <string name="common_understood">Entendido</string>
     <string name="common_retry">Reintentar</string>
     <string name="common_save">Guardar</string>
+    <string name="common_back">Volver</string>
+    <string name="common_saving">Guardando...</string>
+    <string name="common_continue">Continuar</string>
+
 
     <!-- Notificaciones push -->
     <string name="notification_channel_name">Actividad de BestBidder TCG</string>
@@ -257,9 +258,9 @@
     <!-- Change Password -->
     <string name="settings_change_password_heading">Actualiza tu contraseña</string>
     <string name="settings_change_password_description">Introduce tu contraseña actual y establece una nueva.</string>
-    <string name="settings_current_password">Contraseña actual *</string>
-    <string name="settings_new_password">Nueva contraseña *</string>
-    <string name="settings_confirm_password">Confirmar nueva contraseña *</string>
+    <string name="settings_current_password">Contraseña actual</string>
+    <string name="settings_new_password">Nueva contraseña</string>
+    <string name="settings_confirm_password">Confirmar nueva contraseña</string>
     <string name="settings_password_placeholder">Introduce tu contraseña</string>
     <string name="settings_save_password">Guardar contraseña</string>
 
@@ -328,4 +329,69 @@
     <string name="main_social_title">Social</string>
     <string name="main_favorites_title">Favoritos</string>
     <string name="create_auction_title">Crear subasta</string>
+
+    <!-- Privacy policy / Terms and conditions -->
+    <string name="privacy_policy_title">Política de privacidad</string>
+    <string name="privacy_policy_version">Versión 1.0 · Última actualización: 29/11/2026</string>
+
+    <string name="terms_title">Términos y condiciones</string>
+    <string name="terms_version">Versión 1.0 · Última actualización: 29/11/2026</string>
+
+    <string name="privacy_section_1_title">1. Introducción</string>
+    <string name="privacy_section_1_body">BestBidder TCG es una aplicación desarrollada como parte de un proyecto universitario cuyo objetivo es simular una plataforma de coleccionismo e intercambio de cartas mediante subastas virtuales.\n\nLa presente política de privacidad informa sobre los datos personales tratados durante el uso de la aplicación, sus finalidades y los derechos de las personas usuarias.</string>
+    <string name="privacy_section_2_title">2. Responsable del tratamiento</string>
+    <string name="privacy_section_2_body">El responsable del tratamiento es el equipo de estudiantes encargado del desarrollo y mantenimiento de BestBidder TCG.\n\nIdentificación: [Identificación de los responsables del proyecto].\n\nContacto: [Correo electrónico de contacto].</string>
+    <string name="privacy_section_3_title">3. Datos que tratamos</string>
+    <string name="privacy_section_3_body">Durante el registro y el uso de la aplicación se pueden tratar los siguientes datos:\n\n• Datos de cuenta: correo electrónico, nombre de usuario y contraseña almacenada mediante hash.\n• Datos de perfil: avatar, descripción y preferencias de coleccionismo.\n• Datos de actividad: cartas, imágenes, subastas, pujas, favoritos y relaciones de seguimiento.\n• Datos de cartera: saldo virtual, historial de movimientos y datos de tarjetas ficticias.\n• Datos técnicos necesarios para el funcionamiento del servicio, incluyendo identificadores utilizados para el envío de notificaciones push.</string>
+    <string name="privacy_section_4_title">4. Finalidad del tratamiento</string>
+    <string name="privacy_section_4_body">Los datos se utilizan para:\n\n• Gestionar el registro, la autenticación y el acceso a la aplicación.\n• Permitir la creación y personalización del perfil.\n• Gestionar colecciones, subastas y pujas.\n• Facilitar la interacción entre coleccionistas.\n• Gestionar el saldo virtual y sus movimientos.\n• Enviar notificaciones relacionadas con la actividad de la aplicación.\n• Garantizar el funcionamiento y la seguridad del servicio.\n• Realizar las pruebas y evaluaciones propias del proyecto académico.</string>
+    <string name="privacy_section_5_title">5. Base jurídica del tratamiento</string>
+    <string name="privacy_section_5_body">El tratamiento de los datos necesarios para gestionar la cuenta y proporcionar las funcionalidades solicitadas se fundamentará en la ejecución de las condiciones de uso del servicio.\n\nLos tratamientos adicionales necesarios para proteger la seguridad y prevenir usos indebidos podrán fundamentarse en el interés legítimo del responsable, cuando proceda.\n\nCuando un tratamiento requiera consentimiento, este se solicitará de manera específica y podrá retirarse posteriormente.</string>
+    <string name="privacy_section_6_title">6. Visibilidad de la información</string>
+    <string name="privacy_section_6_body">El nombre de usuario, el avatar, la descripción del perfil, las colecciones, las subastas, las pujas y las relaciones de seguimiento pueden ser consultados por otras personas registradas en la aplicación.\n\nEl correo electrónico, las credenciales de acceso, el saldo de la cartera y los datos de las tarjetas ficticias no se muestran en los perfiles de otros usuarios.</string>
+    <string name="privacy_section_7_title">7. Servicios de terceros</string>
+    <string name="privacy_section_7_body">Para proporcionar determinadas funcionalidades, BestBidder TCG utiliza servicios externos:\n\n• Cloudinary: almacenamiento y distribución de imágenes.\n• Firebase Cloud Messaging: envío de notificaciones push.\n• [Proveedor de alojamiento]: alojamiento del servidor y de la base de datos.\n\nEstos servicios pueden tratar determinados datos técnicos o personales necesarios para prestar sus respectivas funcionalidades.\n\n[Información sobre la ubicación del tratamiento y las garantías aplicables a posibles transferencias internacionales de datos].</string>
+    <string name="privacy_section_8_title">8. Cartera y datos bancarios ficticios</string>
+    <string name="privacy_section_8_body">Todas las operaciones económicas realizadas en BestBidder TCG son simuladas.\n\nLa aplicación no procesa pagos reales ni realiza operaciones con entidades bancarias. Los datos solicitados para registrar una tarjeta deben ser exclusivamente ficticios.\n\nNo deben introducirse datos bancarios reales ni información financiera perteneciente a otras personas.</string>
+    <string name="privacy_section_9_title">9. Notificaciones</string>
+    <string name="privacy_section_9_body">La aplicación proporciona notificaciones internas y notificaciones push relacionadas con las subastas, las pujas y otras actividades.\n\nLas preferencias de notificación pueden gestionarse desde los ajustes de la aplicación y, cuando corresponda, desde los ajustes del dispositivo.</string>
+    <string name="privacy_section_10_title">10. Conservación y eliminación de datos</string>
+    <string name="privacy_section_10_body">Los datos se conservarán durante el tiempo necesario para proporcionar las funcionalidades de la aplicación y cumplir las finalidades del proyecto académico.\n\nAl solicitar la eliminación de una cuenta, esta queda desactivada durante un periodo de 15 días, durante el cual puede recuperarse.\n\nTranscurrido dicho periodo, la cuenta deja de ser accesible de forma definitiva. Actualmente, el sistema conserva los registros asociados a la cuenta.\n\nLa conservación de datos personales estará sujeta a las obligaciones y límites establecidos por la normativa aplicable, sin perjuicio del derecho de supresión.\n\n[Plazos de conservación definitiva de los datos y procedimiento al finalizar el proyecto].</string>
+    <string name="privacy_section_11_title">11. Seguridad de los datos</string>
+    <string name="privacy_section_11_body">Las contraseñas se almacenan mediante funciones de hash para proteger las credenciales de acceso.\n\nEl equipo de desarrollo adoptará medidas técnicas y organizativas adecuadas para proteger los datos personales frente a accesos no autorizados, pérdidas o modificaciones indebidas.</string>
+    <string name="privacy_section_12_title">12. Derechos de las personas usuarias</string>
+    <string name="privacy_section_12_body">Las personas usuarias podrán ejercer sus derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, cuando resulten aplicables.\n\nTambién podrán retirar el consentimiento cuando este constituya la base jurídica del tratamiento.\n\nPara ejercer estos derechos, pueden contactar con el responsable del tratamiento mediante los datos de contacto indicados en esta política.\n\nAsimismo, pueden presentar una reclamación ante la Agencia Española de Protección de Datos (www.aepd.es).</string>
+    <string name="privacy_section_13_title">13. Actualizaciones de la política</string>
+    <string name="privacy_section_13_body">Esta política podrá actualizarse para reflejar cambios en las funcionalidades de la aplicación o en el tratamiento de los datos personales.\n\nLa versión vigente estará disponible desde los ajustes de BestBidder TCG.</string>
+    <string name="terms_section_1_title">1. Objeto de la aplicación</string>
+    <string name="terms_section_1_body">BestBidder TCG es una aplicación desarrollada en el marco de un proyecto universitario que permite gestionar colecciones de cartas, participar en subastas virtuales e interactuar con otros coleccionistas.\n\nLa aplicación tiene una finalidad exclusivamente académica y de simulación.\n\nTodas las operaciones, transacciones económicas y transferencias de cartas realizadas en la plataforma son virtuales. No implican pagos reales, compraventas físicas ni obligaciones económicas entre las personas usuarias.</string>
+    <string name="terms_section_2_title">2. Registro y cuenta de usuario</string>
+    <string name="terms_section_2_body">Para utilizar las funcionalidades de la aplicación es necesario disponer de una cuenta registrada.\n\nCada cuenta debe tener un nombre de usuario único que cumpla los requisitos establecidos por la aplicación.\n\nLas personas usuarias son responsables de mantener la confidencialidad de sus credenciales y de utilizar su cuenta de forma adecuada.</string>
+    <string name="terms_section_3_title">3. Normas de utilización</string>
+    <string name="terms_section_3_body">Las personas usuarias se comprometen a utilizar la aplicación de manera responsable y respetuosa.\n\nNo está permitido:\n\n• Suplantar la identidad de otras personas.\n• Publicar contenido ofensivo, ilegal o que vulnere derechos de terceros.\n• Manipular fraudulentamente las subastas o las pujas.\n• Aprovechar errores del sistema para obtener ventajas indebidas.\n• Intentar acceder a cuentas o información privada de otras personas.\n• Introducir datos bancarios reales.</string>
+    <string name="terms_section_4_title">4. Gestión de colecciones</string>
+    <string name="terms_section_4_body">Las personas usuarias pueden añadir, consultar, editar y eliminar cartas de su colección, de acuerdo con las restricciones establecidas por la aplicación.\n\nUna carta asociada a una subasta activa no puede editarse, eliminarse ni volver a subastarse mientras dicha subasta permanezca activa.\n\nLas imágenes y la información publicadas deben corresponder al contenido que se pretende representar.</string>
+    <string name="terms_section_5_title">5. Creación de subastas</string>
+    <string name="terms_section_5_body">Las personas usuarias pueden crear subastas a partir de cartas de su colección o mediante el registro de nuevas cartas.\n\nAl crear una subasta se establecen sus condiciones, incluyendo el precio inicial, la fecha de inicio y la duración.\n\nLas subastas programadas pueden editarse antes de su inicio, de acuerdo con las restricciones de la aplicación.\n\nUna vez iniciada una subasta, sus condiciones no pueden modificarse.\n\nLas subastas creadas no pueden cancelarse mediante las funcionalidades ordinarias de la aplicación.</string>
+    <string name="terms_section_6_title">6. Participación en subastas</string>
+    <string name="terms_section_6_body">Para participar en una subasta es necesario disponer de saldo virtual suficiente.\n\nEl importe de una puja deberá ser igual o superior a la puja actual más el incremento mínimo establecido. Si no existen pujas anteriores, se tomará como referencia el precio inicial más dicho incremento.\n\nLas pujas confirmadas son irrevocables dentro del funcionamiento ordinario de la aplicación.\n\nEl importe de la puja queda retenido en la cartera hasta que otra persona realiza una puja superior o la subasta finaliza.\n\nLa persona que mantiene la puja más alta no puede volver a pujar hasta que otra persona supere su oferta.</string>
+    <string name="terms_section_7_title">7. Finalización de subastas</string>
+    <string name="terms_section_7_body">Al finalizar una subasta, la persona que haya realizado la puja válida más alta será considerada ganadora.\n\nEl saldo retenido correspondiente a la puja ganadora se destinará definitivamente a la operación y su importe se abonará virtualmente a la persona vendedora.\n\nLa carta se transferirá virtualmente a la colección de la persona ganadora.\n\nSi la subasta finaliza sin pujas, no se realizará ninguna transferencia de saldo ni de la carta.</string>
+    <string name="terms_section_8_title">8. Cartera y saldo virtual</string>
+    <string name="terms_section_8_body">La aplicación dispone de una cartera que permite gestionar saldo virtual.\n\nEl saldo puede obtenerse mediante recargas simuladas o mediante la venta virtual de cartas.\n\nEste saldo puede utilizarse para participar en subastas y acceder a funcionalidades como la potenciación de subastas.\n\nEl saldo virtual:\n\n• No tiene valor monetario real.\n• No puede retirarse, canjearse ni convertirse en dinero real.\n• Solo puede utilizarse dentro de la aplicación.\n\nLas tarjetas utilizadas para realizar recargas deben contener exclusivamente datos ficticios.</string>
+    <string name="terms_section_9_title">9. Potenciación de subastas</string>
+    <string name="terms_section_9_body">Las personas usuarias pueden potenciar sus propias subastas mediante el pago de un importe de saldo virtual.\n\nEl coste se mostrará antes de confirmar la operación.\n\nCada subasta podrá potenciarse una única vez y la potenciación permanecerá vigente hasta su finalización.\n\nEsta funcionalidad permite aumentar la visibilidad de la subasta, pero no garantiza que reciba pujas ni que se complete una venta.\n\nUna vez confirmada la potenciación, el saldo empleado no será reembolsable mediante las funcionalidades ordinarias de la aplicación.</string>
+    <string name="terms_section_10_title">10. Funcionalidades sociales y notificaciones</string>
+    <string name="terms_section_10_body">Las personas usuarias pueden consultar perfiles, seguir a otros coleccionistas, marcar subastas como favoritas y gestionar sus preferencias de notificación.\n\nEl seguimiento de otras personas permite consultar su actividad relacionada con las subastas.\n\nLas notificaciones tienen carácter informativo y pueden depender de la configuración de la aplicación, del dispositivo y de la disponibilidad de los servicios correspondientes.</string>
+    <string name="terms_section_11_title">11. Propiedad intelectual</string>
+    <string name="terms_section_11_body">BestBidder TCG constituye un proyecto de desarrollo académico y no está afiliado oficialmente a las marcas comerciales de los juegos de cartas representados.\n\nLas marcas, ilustraciones y demás contenidos pertenecientes a terceros conservan la titularidad de sus respectivos propietarios.\n\nLas personas usuarias deben disponer de los permisos necesarios para publicar los contenidos que incorporen a la aplicación.\n\nLa finalidad académica del proyecto no implica una autorización general para utilizar contenidos protegidos.</string>
+    <string name="terms_section_12_title">12. Eliminación de cuenta</string>
+    <string name="terms_section_12_body">Las personas usuarias pueden solicitar la eliminación de su cuenta desde los ajustes de la aplicación.\n\nNo podrá solicitarse mediante el procedimiento ordinario de la aplicación mientras existan subastas activas propias o pujas en las que la persona mantenga la oferta más alta.\n\nDesde la solicitud de eliminación se establece un periodo de recuperación de 15 días, durante el cual es posible reactivar la cuenta iniciando sesión.\n\nTranscurrido dicho periodo, la cuenta deja de ser accesible de forma definitiva.\n\nEl tratamiento y la conservación de los datos asociados se regirán por la política de privacidad. Estas restricciones operativas no limitan los derechos reconocidos por la normativa de protección de datos.</string>
+    <string name="terms_section_13_title">13. Disponibilidad del servicio</string>
+    <string name="terms_section_13_body">BestBidder TCG es un proyecto académico y experimental.\n\nLa aplicación puede experimentar interrupciones, errores, modificaciones o periodos de indisponibilidad derivados de su desarrollo, mantenimiento y evaluación.\n\nEl servicio podrá dejar de estar disponible una vez finalizado el proyecto universitario.</string>
+    <string name="terms_section_14_title">14. Modificación de las condiciones</string>
+    <string name="terms_section_14_body">Los presentes términos y condiciones podrán actualizarse para reflejar cambios en las funcionalidades o en las normas de utilización de la aplicación.\n\nLa versión vigente estará disponible desde los ajustes de BestBidder TCG.\n\nCuando se produzcan cambios sustanciales que requieran una nueva aceptación, estos deberán comunicarse a las personas usuarias.</string>
+    <string name="terms_section_15_title">15. Contacto</string>
+    <string name="terms_section_15_body">Para cualquier consulta relacionada con el funcionamiento de la aplicación o con estas condiciones de uso, puede contactarse con el equipo de desarrollo de BestBidder TCG.\n\nContacto: [Correo electrónico de contacto].</string>
+
 </resources>

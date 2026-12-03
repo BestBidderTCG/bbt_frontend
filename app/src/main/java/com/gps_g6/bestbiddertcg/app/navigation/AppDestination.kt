@@ -14,5 +14,7 @@ enum class AppDestination(val route: String) {
     SETTINGS("settings"),
     DELETE_ACCOUNT("delete_account"),
     DELETE_ACCOUNT_REQUESTED("delete_account_requested"),
-    WALLET("wallet")
+    WALLET("wallet"),
+    PRIVACY_POLICY("privacy_policy"),
+    TERMS_AND_CONDITIONS("terms_and_conditions")
 }

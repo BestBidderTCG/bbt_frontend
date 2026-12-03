@@ -41,7 +41,9 @@ fun SettingsRoute(
     onBackClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
     onChangePasswordClick: () -> Unit,
-    onLogoutSuccess: () -> Unit
+    onLogoutSuccess: () -> Unit,
+    onPrivacyClick: () -> Unit,
+    onTermsClick: () -> Unit
 ) {
     val context = LocalContext.current
 
@@ -192,10 +194,6 @@ fun SettingsRoute(
         }
     }
 
-    fun showNotAvailable() {
-        showMessage(featureUnavailable)
-    }
-
     SettingsScreen(
         notificationsEnabled = notificationsEnabled,
         onNotificationsChange = { enabled ->
@@ -238,12 +236,8 @@ fun SettingsRoute(
         onChangePasswordClick = {
             onChangePasswordClick()
         },
-        onPrivacyClick = {
-            showNotAvailable()
-        },
-        onTermsClick = {
-            showNotAvailable()
-        },
+        onPrivacyClick = onPrivacyClick,
+        onTermsClick = onTermsClick,
         onLogoutClick = {
             if (!isUpdatingNotifications) {
                 logoutViewModel.logout()

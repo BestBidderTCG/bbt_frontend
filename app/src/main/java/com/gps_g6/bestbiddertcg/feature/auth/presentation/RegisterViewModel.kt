@@ -107,6 +107,15 @@ class RegisterViewModel(
         }
     }
 
+    fun onTermsAcceptedChange(accepted: Boolean) {
+        _uiState.update {
+            it.copy(
+                termsAccepted = accepted,
+                termsError = false
+            )
+        }
+    }
+
     fun clearRegistration() {
         _uiState.value = RegisterUiState()
     }
@@ -141,7 +150,15 @@ class RegisterViewModel(
         val state = _uiState.value
 
         if (state.isCheckingAvailability || state.isLoading) return
-        if (!validateCredentials()) return
+
+        val validCredentials = validateCredentials()
+        val validTerms = state.termsAccepted
+
+        _uiState.update {
+            it.copy(termsError = !validTerms)
+        }
+
+        if (!validCredentials || !validTerms) return
 
         val email = state.email.trim()
 
@@ -288,7 +305,14 @@ class RegisterViewModel(
             return
         }
 
-        // Validate credentials only before account creation.
+        if (!current.accountCreated && !current.termsAccepted) {
+            _uiState.update {
+                it.copy(termsError = true)
+            }
+            return
+        }
+
+        // Valida credenciales antes de crear la cuenta
         if (!current.accountCreated && !validateCredentials()) {
             return
         }
