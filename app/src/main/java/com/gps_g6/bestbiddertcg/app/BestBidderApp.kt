@@ -82,7 +82,6 @@ fun BestBidderApp(
     invalidations: RealtimeInvalidationTracker,
     realtimeEvents: Flow<RealtimeEvent>,
     connectionGeneration: Long,
-    onNotificationsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onCardClick: (String) -> Unit = {},
     onEditProfileClick: () -> Unit = {},
@@ -293,7 +292,6 @@ fun BestBidderApp(
             ) {
                 MainTopBar(
                     title = topBarTitle,
-                    onNotificationsClick = onNotificationsClick,
                     onSettingsClick = onSettingsClick
                 )
             }

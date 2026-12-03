@@ -17,7 +17,6 @@ import com.gps_g6.bestbiddertcg.R
 @Composable
 fun MainTopBar(
     title: String,
-    onNotificationsClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -28,16 +27,6 @@ fun MainTopBar(
         ),
         applyTopInset = false,
         actions = {
-            IconButton(onClick = onNotificationsClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_bell),
-                    contentDescription = stringResource(
-                        R.string.notifications_description
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
             IconButton(onClick = onSettingsClick) {
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
