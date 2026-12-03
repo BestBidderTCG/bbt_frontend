@@ -16,7 +16,8 @@ import com.gps_g6.bestbiddertcg.feature.profile.di.ProfileModule
 @Composable
 fun CreateAuctionRoute(
     onBackClick: () -> Unit,
-    onAuctionCreated: () -> Unit
+    onAuctionCreated: () -> Unit,
+    lockedCardId: String? = null
 ) {
     val context = LocalContext.current
 
@@ -46,8 +47,8 @@ fun CreateAuctionRoute(
 
     BackHandler(onBack = goBack)
 
-    LaunchedEffect(Unit) {
-        viewModel.start()
+    LaunchedEffect(lockedCardId) {
+        viewModel.start(lockedCardId)
     }
 
     LaunchedEffect(uiState.createdAuction) {

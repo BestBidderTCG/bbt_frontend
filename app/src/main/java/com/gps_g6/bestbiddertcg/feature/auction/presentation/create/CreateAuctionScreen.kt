@@ -26,6 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.TextButton
+import com.gps_g6.bestbiddertcg.core.network.NetworkModule
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.update.components.AuctionCardReadOnly
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.CreateAuctionConfirmationDialog
@@ -162,42 +165,90 @@ fun CreateAuctionScreen(
 
                 Spacer(modifier = Modifier.height(AppSpacing.m))
 
-                // Mode selector
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .background(
-                            Background,
-                            RoundedCornerShape(AppCornerRadius.medium)
-                        )
-                        .padding(AppSpacing.s),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AuctionModeTab(
-                        text = "Mi colección",
-                        selected = selectedMode == "collection",
-                        modifier = Modifier.weight(1f)
+                val isCardLocked = uiState.lockedCardId != null
+
+                // Mode selector (oculto si la carta viene fijada desde su detalle)
+                if (!isCardLocked) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .background(
+                                Background,
+                                RoundedCornerShape(AppCornerRadius.medium)
+                            )
+                            .padding(AppSpacing.s),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (uiState.savedNewCardId == null) {
-                            selectedMode = "collection"
+                        AuctionModeTab(
+                            text = "Mi colección",
+                            selected = selectedMode == "collection",
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (uiState.savedNewCardId == null) {
+                                selectedMode = "collection"
+                            }
+                        }
+
+                        AuctionModeTab(
+                            text = "Nueva carta",
+                            selected = selectedMode == "new",
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (uiState.savedNewCardId == null) {
+                                selectedMode = "new"
+                            }
                         }
                     }
 
-                    AuctionModeTab(
-                        text = "Nueva carta",
-                        selected = selectedMode == "new",
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (uiState.savedNewCardId == null) {
-                            selectedMode = "new"
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(AppSpacing.l))
                 }
 
-                Spacer(modifier = Modifier.height(AppSpacing.l))
+                if (isCardLocked) {
 
-                if (selectedMode == "collection") {
+                    val lockedCard = uiState.selectedCard
+                    val lockedCardError = uiState.cardsError
+
+                    when {
+                        lockedCard != null -> {
+                            AuctionCardReadOnly(
+                                cardName = lockedCard.name,
+                                cardImage = NetworkModule.resolveImageUrl(
+                                    lockedCard.image
+                                ),
+                                cardCategory = lockedCard.category
+                            )
+                        }
+
+                        uiState.isLoadingCards -> {
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = Primary)
+                            }
+                        }
+
+                        else -> {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = lockedCardError
+                                        ?: "No se ha podido cargar la carta.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ErrorColor
+                                )
+
+                                TextButton(onClick = onLoadCards) {
+                                    Text("Reintentar")
+                                }
+                            }
+                        }
+                    }
+
+                } else if (selectedMode == "collection") {
 
                     val selectedCard = uiState.selectedCard
 

@@ -18,6 +18,8 @@ import com.gps_g6.bestbiddertcg.R
 import java.time.LocalDate
 import io.mockk.coEvery
 import io.mockk.coVerify
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -698,7 +700,7 @@ class WalletViewModelTest {
     @Test
     fun `shows Hoy for transactions from today`() =
         runTest(testDispatcher) {
-            val today = LocalDate.now().toString()
+            val today = LocalDate.now()
 
             val transactions = listOf(
                 createTransaction(date = "${today}T10:00:00")
@@ -712,13 +714,16 @@ class WalletViewModelTest {
 
             val groups = viewModel.getMovementGroups()
 
-            assertEquals("Hoy", groups.first().date)
+            val expected = "Hoy, " + today.format(
+                DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.forLanguageTag("es-ES"))
+            )
+            assertEquals(expected, groups.first().date)
         }
 
     @Test
     fun `shows Ayer for transactions from yesterday`() =
         runTest(testDispatcher) {
-            val yesterday = LocalDate.now().minusDays(1).toString()
+            val yesterday = LocalDate.now().minusDays(1)
 
             val transactions = listOf(
                 createTransaction(date = "${yesterday}T10:00:00")
@@ -732,7 +737,10 @@ class WalletViewModelTest {
 
             val groups = viewModel.getMovementGroups()
 
-            assertEquals("Ayer", groups.first().date)
+            val expected = "Ayer, " + yesterday.format(
+                DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.forLanguageTag("es-ES"))
+            )
+            assertEquals(expected, groups.first().date)
         }
 
     @Test

@@ -27,6 +27,8 @@ import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import org.json.JSONObject
+import retrofit2.HttpException
 
 class WalletViewModel(
     private val getWalletBalanceUseCase: GetWalletBalanceUseCase,
@@ -108,6 +110,24 @@ class WalletViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: HttpException) {
+                val errorMessage = if (e.code() == 400) {
+                    runCatching {
+                        val responseBody = e.response()?.errorBody()?.string()
+                        JSONObject(responseBody ?: "").optString("message")
+                    }.getOrNull()?.takeIf {
+                        it.isNotBlank() && it != "null"
+                    } ?: "No se ha podido añadir saldo."
+                } else {
+                    "No se ha podido añadir saldo."
+                }
+
+                _uiState.update {
+                    it.copy(
+                        error = errorMessage,
+                        operationSuccess = false
+                    )
+                }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -258,15 +278,18 @@ class WalletViewModel(
                                 R.drawable.ic_wallet to TextSecondary
                         }
 
+                        val texts = movementTexts(transaction.type, transaction.description)
+
                         WalletMovementUiModel(
                             id = transaction.id,
-                            title = transaction.description,
-                            description = transaction.type,
+                            title = texts.title,
+                            description = texts.subtitle,
                             amount = (if (isPositive) "+" else "-") +
                                     currencyFormat.format(transaction.amount),
                             icon = iconData.first,
                             iconTint = iconData.second,
-                            isPositive = isPositive
+                            isPositive = isPositive,
+                            isMuted = transaction.type == "BID_HOLD"
                         )
                     }
                 )
@@ -277,16 +300,14 @@ class WalletViewModel(
         return try {
             val date = LocalDate.parse(value)
             val today = LocalDate.now()
+            val formatted = date.format(
+                DateTimeFormatter.ofPattern("d 'de' MMMM", Locale("es", "ES"))
+            )
 
             when (date) {
-                today -> "Hoy"
-                today.minusDays(1) -> "Ayer"
-                else -> date.format(
-                    DateTimeFormatter.ofPattern(
-                        "d 'de' MMMM",
-                        Locale("es", "ES")
-                    )
-                )
+                today -> "Hoy, $formatted"
+                today.minusDays(1) -> "Ayer, $formatted"
+                else -> formatted
             }
         } catch (e: Exception) {
             value

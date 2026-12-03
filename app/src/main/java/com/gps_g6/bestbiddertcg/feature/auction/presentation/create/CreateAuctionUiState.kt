@@ -32,5 +32,6 @@ data class CreateAuctionUiState(
     val isCreating: Boolean = false,
     val errorMessage: String? = null,
     val createdAuction: Auction? = null,
-    val savedNewCardId: String? = null
+    val savedNewCardId: String? = null,
+    val lockedCardId: String? = null
 )

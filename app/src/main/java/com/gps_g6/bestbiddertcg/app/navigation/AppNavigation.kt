@@ -43,6 +43,7 @@ import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountReque
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.ChangePasswordRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.DeleteAccountRoute
 import com.gps_g6.bestbiddertcg.feature.settings.presentation.SettingsRoute
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.CreateAuctionRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -57,6 +58,10 @@ fun AppNavigation(
     onRequestNotificationPermission: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+
+    var pendingAuctionId by remember {
+        mutableStateOf<String?>(null)
+    }
 
     val realtimeEvents = remember {
         MutableSharedFlow<RealtimeEvent>(
@@ -504,6 +509,10 @@ fun AppNavigation(
                 realtimeEvents = realtimeEvents,
                 notificationDestination = notificationDestination,
                 onNotificationHandled = onNotificationHandled,
+                pendingAuctionId = pendingAuctionId,
+                onPendingAuctionHandled = {
+                    pendingAuctionId = null
+                },
                 onCardClick = { cardId ->
                     navController.navigate("card_details/$cardId") {
                         launchSingleTop = true
@@ -575,17 +584,59 @@ fun AppNavigation(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onAuctionClick = {},
+                onAuctionClick = { auctionId ->
+                    pendingAuctionId = auctionId
+                    navController.popBackStack()
+                },
                 onEditCardClick = { id ->
                     navController.navigate("edit_card/$id") {
                         launchSingleTop = true
                     }
                 },
-                onCreateAuctionClick = {},
+                onCreateAuctionClick = { id ->
+                    navController.navigate("create_auction/$id") {
+                        launchSingleTop = true
+                    }
+                },
                 onDeleteCardClick = {
                     navController.popBackStack()
                 },
             )
+        }
+
+        // Create auction for an own card (card locked)
+        composable(
+            route = "create_auction/{cardId}",
+            arguments = listOf(
+                navArgument("cardId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val cardId = requireNotNull(
+                backStackEntry.arguments?.getString("cardId")
+            )
+
+            // CreateAuctionScreen usa applyTopInset = false,
+            // así que aquí aplicamos los insets como hace el Scaffold
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.systemBars)
+            ) {
+                CreateAuctionRoute(
+                    lockedCardId = cardId,
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onAuctionCreated = {
+                        // Hace que el detalle recargue y muestre "en subasta"
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("card_updated", true)
+
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
 
         // Settings

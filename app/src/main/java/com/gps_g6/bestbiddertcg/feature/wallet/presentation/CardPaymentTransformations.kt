@@ -47,3 +47,28 @@ class ExpiryTransformation : VisualTransformation {
         return TransformedText(AnnotatedString(formatted), mapping)
     }
 }
+
+internal fun sanitizeExpiryInput(input: String): String {
+    val result = StringBuilder()
+
+    for (char in input.filter { it.isDigit() }) {
+        if (result.length >= 4) break
+
+        when (result.length) {
+            0 -> if (char in '2'..'9') {
+                result.append('0').append(char)
+            } else {
+                result.append(char)
+            }
+
+            1 -> {
+                val validMonthDigit = if (result[0] == '0') char in '1'..'9' else char in '0'..'2'
+                if (validMonthDigit) result.append(char)
+            }
+
+            else -> result.append(char)
+        }
+    }
+
+    return result.toString()
+}

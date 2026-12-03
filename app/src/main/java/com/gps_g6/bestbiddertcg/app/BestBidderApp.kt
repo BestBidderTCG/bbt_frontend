@@ -87,7 +87,9 @@ fun BestBidderApp(
     onEditProfileClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
     notificationDestination: NotificationDestination? = null,
-    onNotificationHandled: () -> Unit = {}
+    onNotificationHandled: () -> Unit = {},
+    pendingAuctionId: String? = null,
+    onPendingAuctionHandled: () -> Unit = {}
 ) {
     val pagerState = rememberPagerState(
         initialPage = AppPage.EXPLORE.ordinal,
@@ -135,6 +137,13 @@ fun BestBidderApp(
     fun back() {
         saveableHolder.removeState("overlay-${overlays.size}")
         overlays = overlays.dropLast(1)
+    }
+
+    LaunchedEffect(pendingAuctionId) {
+        pendingAuctionId?.let { auctionId ->
+            open(MainOverlay.Auction(auctionId))
+            onPendingAuctionHandled()
+        }
     }
 
     LaunchedEffect(notificationDestination) {
@@ -500,6 +509,7 @@ fun BestBidderApp(
                                 if (boostCompleted) {
                                     exploreViewModel.onAuctionBoosted(auctionId)
                                     socialViewModel.markAuctionBoosted(auctionId)
+                                    WalletModule.balanceManager.refresh()
                                     detailViewModel.onBoostCompletedHandled()
                                 }
                             }

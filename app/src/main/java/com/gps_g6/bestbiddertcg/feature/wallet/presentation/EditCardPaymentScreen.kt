@@ -156,7 +156,7 @@ fun EditCardPaymentScreen(
                                 keyboardType = KeyboardType.Number,
                                 visualTransformation = ExpiryTransformation(),
                                 onValueChange = { value ->
-                                    expirationDate = value.filter { it.isDigit() }.take(4)
+                                    expirationDate = sanitizeExpiryInput(value)
                                 }
                             )
                         }
