@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.auction.presentation.create
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gps_g6.bestbiddertcg.R
 import com.gps_g6.bestbiddertcg.core.ui.components.AppTopBar
+import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.CreateAuctionConfirmationDialog
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppCornerRadius
 import com.gps_g6.bestbiddertcg.core.ui.theme.AppSpacing
 import com.gps_g6.bestbiddertcg.core.ui.theme.Background
@@ -37,21 +40,28 @@ import com.gps_g6.bestbiddertcg.core.ui.theme.Surface as AppSurface
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextPrimary
 import com.gps_g6.bestbiddertcg.core.ui.theme.TextSecondary
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.CardPickerBottomSheet
-import com.gps_g6.bestbiddertcg.core.ui.components.form.DropdownField
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.DurationSelector
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.EstimatedEndDate
 import com.gps_g6.bestbiddertcg.core.ui.components.form.FormCard
 import com.gps_g6.bestbiddertcg.core.ui.components.form.FormInput
-import com.gps_g6.bestbiddertcg.core.ui.components.form.SearchDropdownField
 import com.gps_g6.bestbiddertcg.core.ui.components.form.SectionTitle
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.SelectedAuctionCard
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.SelectionPlaceholder
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.StartDatePickerDialog
 import com.gps_g6.bestbiddertcg.feature.auction.presentation.create.components.StartTimePickerDialog
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCollection
+import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCondition
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardSummary
+import com.gps_g6.bestbiddertcg.feature.card.presentation.create.CardCollectionDropdown
+import com.gps_g6.bestbiddertcg.feature.card.presentation.create.CardOptionDropdown
+import com.gps_g6.bestbiddertcg.feature.card.presentation.create.components.CardImagePicker
+import java.time.Instant
 import java.time.LocalTime
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH'h'mm")
 
@@ -68,16 +78,49 @@ fun CreateAuctionScreen(
     onDescriptionChange: (String) -> Unit,
     onDurationSelected: (Int) -> Unit,
     onStartDateTimeChange: (LocalDate, LocalTime) -> Unit,
-    onCreateAuction: () -> Unit,
+    onCreateAuction: (NewAuctionCardInput?) -> Unit,
     onShowError: (String) -> Unit
 ) {
 
-    var selectedMode by remember { mutableStateOf("collection") }
+    var selectedMode by rememberSaveable {
+        mutableStateOf("collection")
+    }
 
-    // Campos de "Nueva carta" (pendientes de implementar).
-    var cardName by remember { mutableStateOf("") }
-    var cardNumber by remember { mutableStateOf("") }
-    var cardDescription by remember { mutableStateOf("") }
+    var selectedImageUri by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var cardName by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    var cardNumber by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    var cardDescription by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    var selectedCategory by remember {
+        mutableStateOf<CardCategory?>(null)
+    }
+
+    var selectedCollection by remember {
+        mutableStateOf<CardCollection?>(null)
+    }
+
+    var selectedCondition by remember {
+        mutableStateOf<CardCondition?>(null)
+    }
+
+    var cardValidationAttempted by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showConfirmation by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     // Selector de fecha y hora (primero fecha, luego hora).
     var showDatePicker by remember { mutableStateOf(false) }
@@ -93,6 +136,7 @@ fun CreateAuctionScreen(
 
         AppTopBar(
             title = stringResource(R.string.create_auction_title),
+            applyTopInset = false,
             navigationIcon = R.drawable.ic_arrow_back,
             navigationDescription = stringResource(R.string.common_back),
             onNavigationClick = onBackClick
@@ -135,7 +179,9 @@ fun CreateAuctionScreen(
                         selected = selectedMode == "collection",
                         modifier = Modifier.weight(1f)
                     ) {
-                        selectedMode = "collection"
+                        if (uiState.savedNewCardId == null) {
+                            selectedMode = "collection"
+                        }
                     }
 
                     AuctionModeTab(
@@ -143,7 +189,9 @@ fun CreateAuctionScreen(
                         selected = selectedMode == "new",
                         modifier = Modifier.weight(1f)
                     ) {
-                        selectedMode = "new"
+                        if (uiState.savedNewCardId == null) {
+                            selectedMode = "new"
+                        }
                     }
                 }
 
@@ -179,13 +227,60 @@ fun CreateAuctionScreen(
                         )
                     }
 
+                } else if (uiState.savedNewCardId != null) {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Background,
+                                RoundedCornerShape(AppCornerRadius.medium)
+                            )
+                            .padding(AppSpacing.l),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.s)
+                    ) {
+                        Text(
+                            text = "Carta registrada correctamente",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary
+                        )
+
+                        Text(
+                            text = cardName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextPrimary
+                        )
+
+                        Text(
+                            text = "La carta ya se ha añadido a tu colección. " +
+                                    "Puedes revisar los datos de la subasta y " +
+                                    "reintentar su creación sin duplicar la carta.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    }
+
                 } else {
 
-                    SelectionPlaceholder(
-                        icon = R.drawable.ic_add_image,
-                        title = "Añadir imagen",
-                        description = "Selecciona una imagen de la carta"
+                    CardImagePicker(
+                        selectedImage = selectedImageUri?.let(Uri::parse),
+                        onImageSelected = { uri ->
+                            selectedImageUri = uri?.toString()
+                        },
+                        isError = cardValidationAttempted &&
+                                selectedImageUri == null
                     )
+
+                    if (cardValidationAttempted && selectedImageUri == null) {
+                        Spacer(modifier = Modifier.height(AppSpacing.xs))
+
+                        Text(
+                            text = "Debes seleccionar una imagen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ErrorColor
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(AppSpacing.l))
 
@@ -193,29 +288,61 @@ fun CreateAuctionScreen(
                         label = "Nombre de la carta",
                         value = cardName,
                         onValueChange = { cardName = it },
-                        placeholder = "Ej. Piplup"
+                        placeholder = "Ej. Piplup",
+                        isError = cardValidationAttempted && cardName.isBlank(),
+                        errorMessage = "Introduce el nombre de la carta."
                     )
 
-                    DropdownField(
+                    CardOptionDropdown(
                         label = "Categoría",
-                        placeholder = "Selecciona una categoría"
+                        placeholder = "Selecciona una categoría",
+                        value = selectedCategory?.let {
+                            stringResource(it.labelRes)
+                        },
+                        options = CardCategory.entries.toList(),
+                        optionLabel = { stringResource(it.labelRes) },
+                        onSelect = { category ->
+                            if (category != selectedCategory) {
+                                selectedCategory = category
+                                selectedCollection = null
+                            }
+                        },
+                        isError = cardValidationAttempted &&
+                                selectedCategory == null,
+                        errorMessage = "Selecciona una categoría."
                     )
 
-                    SearchDropdownField(
-                        label = "Colección (opcional)",
-                        placeholder = "Buscar colección..."
+                    CardCollectionDropdown(
+                        category = selectedCategory,
+                        selectedCollection = selectedCollection,
+                        onSelect = { selectedCollection = it }
                     )
 
                     FormInput(
                         label = "Numeración (opcional)",
                         value = cardNumber,
                         onValueChange = { cardNumber = it },
-                        placeholder = "Ej. 001"
+                        placeholder = "Ej. 001",
+                        isError = cardValidationAttempted &&
+                                cardNumber.isNotBlank() &&
+                                cardNumber.trim().toIntOrNull() == null,
+                        errorMessage = "Introduce un número entero válido."
                     )
 
-                    DropdownField(
+                    CardOptionDropdown(
                         label = "Estado de conservación",
-                        placeholder = "Seleccionar estado"
+                        placeholder = "Seleccionar estado",
+                        value = selectedCondition?.let {
+                            stringResource(it.labelRes)
+                        },
+                        options = CardCondition.entries.toList(),
+                        optionLabel = { stringResource(it.labelRes) },
+                        onSelect = { condition ->
+                            selectedCondition = condition
+                        },
+                        isError = cardValidationAttempted &&
+                                selectedCondition == null,
+                        errorMessage = "Selecciona un estado."
                     )
 
                     FormInput(
@@ -314,12 +441,72 @@ fun CreateAuctionScreen(
                 Button(
                     onClick = {
                         if (selectedMode == "collection") {
-                            onCreateAuction()
+                            if (uiState.selectedCard == null) {
+                                onShowError("Selecciona una carta.")
+                                return@Button
+                            }
+
+                            val available = uiState.cards.any { card ->
+                                card.id == uiState.selectedCard.id && !card.inAuction
+                            }
+
+                            if (!available) {
+                                onShowError(
+                                    "La carta seleccionada ya no está disponible para subastar."
+                                )
+                                return@Button
+                            }
                         } else {
-                            onShowError(
-                                "Crear cartas nuevas aún no está disponible. Usa «Mi colección»."
-                            )
+                            cardValidationAttempted = true
+
+                            when {
+                                selectedImageUri == null -> {
+                                    onShowError("Debes seleccionar una imagen.")
+                                    return@Button
+                                }
+
+                                cardName.isBlank() -> {
+                                    onShowError("Introduce el nombre de la carta.")
+                                    return@Button
+                                }
+
+                                selectedCategory == null -> {
+                                    onShowError("Selecciona una categoría.")
+                                    return@Button
+                                }
+
+                                selectedCondition == null -> {
+                                    onShowError("Selecciona el estado de conservación.")
+                                    return@Button
+                                }
+
+                                cardNumber.isNotBlank() &&
+                                        cardNumber.trim().toIntOrNull() == null -> {
+                                    onShowError("Introduce una numeración válida.")
+                                    return@Button
+                                }
+                            }
                         }
+
+                        val price = uiState.startingPrice
+                            .replace(',', '.')
+                            .toDoubleOrNull()
+
+                        if (price == null || !price.isFinite() || price <= 0.0) {
+                            onShowError("Introduce un precio inicial válido.")
+                            return@Button
+                        }
+
+                        val startInstant = uiState.startDateTime
+                            .atZone(ZoneId.systemDefault())
+                            .toInstant()
+
+                        if (startInstant.isBefore(Instant.now())) {
+                            onShowError("La fecha de inicio ya ha pasado. Elige otra.")
+                            return@Button
+                        }
+
+                        showConfirmation = true
                     },
                     enabled = !uiState.isCreating,
                     modifier = Modifier
@@ -389,6 +576,52 @@ fun CreateAuctionScreen(
             onRetry = onLoadCards,
             onDismiss = {
                 showCardPicker = false
+            }
+        )
+    }
+
+    if (showConfirmation) {
+        val newCard = if (selectedMode == "new") {
+            NewAuctionCardInput(
+                imageUri = selectedImageUri,
+                name = cardName,
+                category = selectedCategory,
+                collection = selectedCollection,
+                number = cardNumber,
+                condition = selectedCondition,
+                description = cardDescription
+            )
+        } else {
+            null
+        }
+
+        val cardNameForConfirmation = newCard?.name
+            ?: uiState.selectedCard?.name.orEmpty()
+
+        val price = uiState.startingPrice
+            .replace(',', '.')
+            .toDoubleOrNull() ?: 0.0
+
+        val formattedPrice = String.format(
+            Locale.forLanguageTag("es-ES"),
+            "%.2f €",
+            price
+        )
+
+        CreateAuctionConfirmationDialog(
+            cardName = cardNameForConfirmation,
+            price = formattedPrice,
+            startDate = dateTimeFormatter.format(uiState.startDateTime),
+            durationInDays = uiState.durationInDays,
+            isCreating = uiState.isCreating,
+            errorMessage = uiState.errorMessage,
+            onConfirm = {
+                onCreateAuction(newCard)
+            },
+            onDismiss = {
+                if (!uiState.isCreating) {
+                    showConfirmation = false
+                }
             }
         )
     }
@@ -492,7 +725,7 @@ private fun CreateAuctionScreenPreview() {
             onDescriptionChange = {},
             onDurationSelected = {},
             onStartDateTimeChange = { _, _ -> },
-            onCreateAuction = {},
+            onCreateAuction = { _ -> },
             onShowError = {}
         )
     }

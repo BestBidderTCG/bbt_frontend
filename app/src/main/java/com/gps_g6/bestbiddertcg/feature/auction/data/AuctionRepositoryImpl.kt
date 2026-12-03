@@ -22,8 +22,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.PlaceBidRequestDto
+import com.gps_g6.bestbiddertcg.feature.auction.data.remote.dto.UpdateAuctionRequestDto
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.Bid
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.BidHistoryItem
+import com.gps_g6.bestbiddertcg.feature.auction.domain.model.UpdateAuction
 
 // Implementa el repositorio y transforma los datos recibidos de la API.
 class AuctionRepositoryImpl(
@@ -173,6 +175,18 @@ class AuctionRepositoryImpl(
             )
         )
         return response.toDomain()
+    }
+
+    override suspend fun updateAuction(request: UpdateAuction) {
+        api.updateAuction(
+            auctionId = request.auctionId,
+            request = UpdateAuctionRequestDto(
+                description = request.description,
+                min_prize = request.minPrize,
+                started_at = request.startedAt,
+                duration_in_days = request.durationInDays
+            )
+        )
     }
 
     override suspend fun getFavorites(): List<AuctionSummary> {

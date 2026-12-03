@@ -125,6 +125,7 @@ fun AddCardScreen(
     ) {
         AppTopBar(
             title = if (isEditing) "Editar carta" else "Añadir carta",
+            applyTopInset = false,
             navigationIcon = R.drawable.ic_arrow_back,
             navigationDescription = "Volver",
             onNavigationClick = onBackClick
@@ -324,7 +325,7 @@ fun AddCardScreen(
 }
 
 @Composable
-private fun <T> CardOptionDropdown(
+internal fun <T> CardOptionDropdown(
     label: String,
     placeholder: String,
     value: String?,
@@ -375,9 +376,8 @@ private fun <T> CardOptionDropdown(
     }
 }
 
-
 @Composable
-private fun CardCollectionDropdown(
+internal fun CardCollectionDropdown(
     category: CardCategory?,
     selectedCollection: CardCollection?,
     onSelect: (CardCollection?) -> Unit
