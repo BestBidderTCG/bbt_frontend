@@ -27,6 +27,8 @@ import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import org.json.JSONObject
+import retrofit2.HttpException
 
 class WalletViewModel(
     private val getWalletBalanceUseCase: GetWalletBalanceUseCase,
@@ -108,6 +110,24 @@ class WalletViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: HttpException) {
+                val errorMessage = if (e.code() == 400) {
+                    runCatching {
+                        val responseBody = e.response()?.errorBody()?.string()
+                        JSONObject(responseBody ?: "").optString("message")
+                    }.getOrNull()?.takeIf {
+                        it.isNotBlank() && it != "null"
+                    } ?: "No se ha podido añadir saldo."
+                } else {
+                    "No se ha podido añadir saldo."
+                }
+
+                _uiState.update {
+                    it.copy(
+                        error = errorMessage,
+                        operationSuccess = false
+                    )
+                }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(

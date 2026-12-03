@@ -34,7 +34,7 @@ fun WalletAddBalanceBottomSheet(
     modifier: Modifier = Modifier
 ) {
     var amount by remember {
-        mutableStateOf("50")
+        mutableStateOf("")
     }
 
     val amountValue = amount
@@ -99,6 +99,22 @@ fun WalletAddBalanceBottomSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    placeholder = {
+                        Text(
+                            text = "Importe máximo 1000 €",
+                            color = TextSecondary
+                        )
+                    },
+                    isError = errorMessage != null,
+                    supportingText = {
+                        if (errorMessage != null) {
+                            Text(
+                                text = errorMessage,
+                                color = Error,
+                                style = AppTypography.bodySmall
+                            )
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal
                     ),
@@ -200,14 +216,6 @@ fun WalletAddBalanceBottomSheet(
                     text = formattedBalance,
                     style = AppTypography.labelMedium,
                     color = TextPrimary
-                )
-            }
-
-            if (errorMessage != null) {
-                Text(
-                    text = errorMessage,
-                    style = AppTypography.bodySmall,
-                    color = Error
                 )
             }
 
