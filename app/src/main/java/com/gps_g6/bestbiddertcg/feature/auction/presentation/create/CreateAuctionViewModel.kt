@@ -41,13 +41,17 @@ class CreateAuctionViewModel(
      * Reinicia el formulario y carga las cartas del usuario.
      * Se llama cada vez que se abre la pantalla.
      */
-    fun start() {
-        _uiState.value = CreateAuctionUiState(isLoadingCards = true)
+    fun start(lockedCardId: String? = null) {
+        _uiState.value = CreateAuctionUiState(
+            isLoadingCards = true,
+            lockedCardId = lockedCardId
+        )
         loadCards()
     }
 
     /**
      * Carga las cartas de la colección del usuario.
+     * Si hay una carta fijada, la deja seleccionada automáticamente.
      */
     fun loadCards() {
         viewModelScope.launch {
@@ -55,7 +59,31 @@ class CreateAuctionViewModel(
 
             try {
                 val cards = getMyCardsUseCase()
-                _uiState.update { it.copy(cards = cards, isLoadingCards = false) }
+
+                _uiState.update { state ->
+                    val lockedId = state.lockedCardId
+
+                    if (lockedId == null) {
+                        state.copy(cards = cards, isLoadingCards = false)
+                    } else {
+                        val lockedCard = cards.firstOrNull { it.id == lockedId }
+
+                        state.copy(
+                            cards = cards,
+                            isLoadingCards = false,
+                            selectedCard = lockedCard?.takeIf { !it.inAuction },
+                            cardsError = when {
+                                lockedCard == null ->
+                                    "No se ha encontrado la carta."
+
+                                lockedCard.inAuction ->
+                                    "Esta carta ya está en una subasta."
+
+                                else -> null
+                            }
+                        )
+                    }
+                }
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
@@ -68,7 +96,7 @@ class CreateAuctionViewModel(
     }
 
     fun selectCard(card: CardSummary) {
-        if (card.inAuction) return
+        if (card.inAuction || _uiState.value.lockedCardId != null) return
 
         _uiState.update {
             it.copy(
