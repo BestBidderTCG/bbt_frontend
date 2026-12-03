@@ -78,8 +78,8 @@ class RegisterViewModel(
     }
 
     fun onAvatarSelected(avatarNum: Int) {
-        require(avatarNum in 1..9) {
-            "Avatar number must be between 1 and 9"
+        require(avatarNum in 1..12) {
+            "Avatar number must be between 1 and 12"
         }
 
         _uiState.update {

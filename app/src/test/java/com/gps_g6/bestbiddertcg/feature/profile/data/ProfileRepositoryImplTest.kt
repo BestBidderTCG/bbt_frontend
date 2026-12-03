@@ -52,7 +52,7 @@ class ProfileRepositoryImplTest {
     fun `get current profile uses default avatar for invalid avatar number`() = runBlocking {
         coEvery {
             api.getCurrentProfile()
-        } returns profileDto.copy(avatarNum = 10)
+        } returns profileDto.copy(avatarNum = 13)
 
         val result = repository.getCurrentProfile()
 
@@ -74,11 +74,11 @@ class ProfileRepositoryImplTest {
     fun `get current profile preserves valid avatar number`() = runBlocking {
         coEvery {
             api.getCurrentProfile()
-        } returns profileDto.copy(avatarNum = 9)
+        } returns profileDto.copy(avatarNum = 12)
 
         val result = repository.getCurrentProfile()
 
-        assertEquals(9, result.avatarNum)
+        assertEquals(12, result.avatarNum)
     }
 
     @Test
