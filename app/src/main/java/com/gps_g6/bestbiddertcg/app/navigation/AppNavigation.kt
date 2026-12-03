@@ -347,7 +347,7 @@ fun AppNavigation(
 
 
                 onContinueClick = {
-                    if (registerViewModel.validateCredentials()) {
+                    registerViewModel.continueWithEmail {
                         navController.navigate(
                             AppDestination.CREATE_PROFILE.route
                         )
@@ -369,7 +369,9 @@ fun AppNavigation(
 
                 emailError = registerState.emailError,
                 passwordError = registerState.passwordError,
-                confirmPasswordError = registerState.confirmPasswordError
+                confirmPasswordError = registerState.confirmPasswordError,
+                emailAvailabilityError = registerState.emailAvailabilityError,
+                isCheckingAvailability = registerState.isCheckingAvailability,
 
             )
         }
@@ -393,7 +395,7 @@ fun AppNavigation(
                 },
 
                 onContinueClick = {
-                    if (registerViewModel.validateProfileData()) {
+                    registerViewModel.continueWithUsername {
                         navController.navigate(
                             AppDestination.PREFERENCES.route
                         )
@@ -404,7 +406,9 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
 
-                usernameError = registerState.usernameError
+                usernameError = registerState.usernameError,
+                usernameAvailabilityError = registerState.usernameAvailabilityError,
+                isCheckingAvailability = registerState.isCheckingAvailability
 
             )
         }

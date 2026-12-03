@@ -2,6 +2,7 @@ package com.gps_g6.bestbiddertcg.feature.auth.presentation
 
 import com.gps_g6.bestbiddertcg.core.auth.SessionManager
 import com.gps_g6.bestbiddertcg.feature.auth.domain.repository.AuthRepository
+import com.gps_g6.bestbiddertcg.feature.auth.domain.model.AuthSession
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardCategory
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -47,6 +48,13 @@ class RegisterViewModelTest {
 
         repository = mockk()
         sessionManager = mockk(relaxed = true)
+        coEvery {
+            repository.emailExists(any())
+        } returns false
+
+        coEvery {
+            repository.usernameExists(any())
+        } returns false
 
         saveProfileCalls = 0
         savedDescription = null
@@ -59,7 +67,10 @@ class RegisterViewModelTest {
         // Successful registration response.
         coEvery {
             repository.register(any(), any(), any())
-        } returns mockk(relaxed = true)
+        } returns AuthSession(
+            accessToken = "test-access-token",
+            refreshToken = "test-refresh-token"
+        )
 
         // Successful login response with test tokens.
         coEvery {
@@ -133,11 +144,8 @@ class RegisterViewModelTest {
             )
         }
 
-        coVerify(exactly = 1) {
-            repository.login(
-                "test@example.com",
-                "Test123456"
-            )
+        coVerify(exactly = 0) {
+            repository.login(any(), any())
         }
 
         verify(exactly = 1) {
@@ -209,14 +217,14 @@ class RegisterViewModelTest {
         }
 
     @Test
-    fun `login failure can retry without registering again`() =
+    fun `session saving failure can retry without registering again`() =
         runTest(testDispatcher) {
 
-            coEvery {
-                repository.login(any(), any())
-            } throws IOException("Login failed")
+            every {
+                sessionManager.saveSession(any(), any())
+            } throws IOException("Session saving failed")
 
-            // First attempt: register succeeds, login fails.
+            // First attempt: registration succeeds, but session saving fails.
             viewModel.registerAndLogin()
             advanceUntilIdle()
 
@@ -224,30 +232,32 @@ class RegisterViewModelTest {
             assertFalse(viewModel.uiState.value.loginCompleted)
             assertFalse(viewModel.uiState.value.isRegistered)
 
-            // Neither profile nor preferences are touched before login.
             assertEquals(0, saveProfileCalls)
             assertEquals(0, savePreferencesCalls)
 
-            // Restore successful login behavior.
-            coEvery {
-                repository.login(any(), any())
-            } returns mockk {
-                every { accessToken } returns "test-access-token"
-                every { refreshToken } returns "test-refresh-token"
-            }
+            // Allow session saving on retry.
+            every {
+                sessionManager.saveSession(any(), any())
+            } returns Unit
 
-            // Second attempt: only login, profile and preferences.
+            // Second attempt: recover the session using login.
             viewModel.registerAndLogin()
             advanceUntilIdle()
 
             assertTrue(viewModel.uiState.value.isRegistered)
+            assertNull(viewModel.uiState.value.errorMessage)
 
+            // The account must not be registered twice.
             coVerify(exactly = 1) {
                 repository.register(any(), any(), any())
             }
 
-            coVerify(exactly = 2) {
-                repository.login(any(), any())
+            // Login is only used to recover the session.
+            coVerify(exactly = 1) {
+                repository.login(
+                    "test@example.com",
+                    "Test123456"
+                )
             }
 
             assertEquals(1, saveProfileCalls)
@@ -288,7 +298,7 @@ class RegisterViewModelTest {
                 repository.register(any(), any(), any())
             }
 
-            coVerify(exactly = 1) {
+            coVerify(exactly = 0) {
                 repository.login(any(), any())
             }
 
@@ -339,7 +349,7 @@ class RegisterViewModelTest {
                 repository.register(any(), any(), any())
             }
 
-            coVerify(exactly = 1) {
+            coVerify(exactly = 0) {
                 repository.login(any(), any())
             }
 
@@ -368,11 +378,133 @@ class RegisterViewModelTest {
                 repository.register(any(), any(), any())
             }
 
-            coVerify(exactly = 1) {
+            coVerify(exactly = 0) {
                 repository.login(any(), any())
             }
 
             assertEquals(1, saveProfileCalls)
             assertEquals(1, savePreferencesCalls)
         }
+
+    @Test
+    fun `available email allows continuing`() = runTest(testDispatcher) {
+        var continued = false
+
+        viewModel.continueWithEmail {
+            continued = true
+        }
+
+        advanceUntilIdle()
+
+        assertTrue(continued)
+        assertNull(viewModel.uiState.value.emailAvailabilityError)
+        assertFalse(viewModel.uiState.value.isCheckingAvailability)
+
+        coVerify(exactly = 1) {
+            repository.emailExists("test@example.com")
+        }
+    }
+
+    @Test
+    fun `registered email prevents continuing`() = runTest(testDispatcher) {
+        coEvery {
+            repository.emailExists("test@example.com")
+        } returns true
+
+        var continued = false
+
+        viewModel.continueWithEmail {
+            continued = true
+        }
+
+        advanceUntilIdle()
+
+        assertFalse(continued)
+
+        assertEquals(
+            "Este correo electrónico ya está registrado.",
+            viewModel.uiState.value.emailAvailabilityError
+        )
+    }
+
+    @Test
+    fun `available username allows continuing`() = runTest(testDispatcher) {
+        var continued = false
+
+        viewModel.continueWithUsername {
+            continued = true
+        }
+
+        advanceUntilIdle()
+
+        assertTrue(continued)
+        assertNull(viewModel.uiState.value.usernameAvailabilityError)
+
+        coVerify(exactly = 1) {
+            repository.usernameExists("testuser")
+        }
+    }
+
+    @Test
+    fun `registered username prevents continuing`() = runTest(testDispatcher) {
+        coEvery {
+            repository.usernameExists("testuser")
+        } returns true
+
+        var continued = false
+
+        viewModel.continueWithUsername {
+            continued = true
+        }
+
+        advanceUntilIdle()
+
+        assertFalse(continued)
+
+        assertEquals(
+            "Este nombre de usuario ya está en uso.",
+            viewModel.uiState.value.usernameAvailabilityError
+        )
+    }
+
+    @Test
+    fun `email availability failure prevents continuing`() =
+        runTest(testDispatcher) {
+            coEvery {
+                repository.emailExists(any())
+            } throws IOException("Connection error")
+
+            var continued = false
+
+            viewModel.continueWithEmail {
+                continued = true
+            }
+
+            advanceUntilIdle()
+
+            assertFalse(continued)
+            assertFalse(viewModel.uiState.value.isCheckingAvailability)
+            assertNotNull(viewModel.uiState.value.emailAvailabilityError)
+        }
+
+    @Test
+    fun `username availability failure prevents continuing`() =
+        runTest(testDispatcher) {
+            coEvery {
+                repository.usernameExists(any())
+            } throws IOException("Connection error")
+
+            var continued = false
+
+            viewModel.continueWithUsername {
+                continued = true
+            }
+
+            advanceUntilIdle()
+
+            assertFalse(continued)
+            assertFalse(viewModel.uiState.value.isCheckingAvailability)
+            assertNotNull(viewModel.uiState.value.usernameAvailabilityError)
+        }
+
 }

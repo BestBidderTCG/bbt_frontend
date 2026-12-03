@@ -32,7 +32,9 @@ fun RegisterScreen(
     onBackClick: () -> Unit,
     emailError: Boolean = false,
     passwordError: Boolean = false,
-    confirmPasswordError: Boolean = false
+    confirmPasswordError: Boolean = false,
+    emailAvailabilityError: String? = null,
+    isCheckingAvailability: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -105,7 +107,7 @@ fun RegisterScreen(
                     color = TextPrimary
                 ),
                 singleLine = true,
-                isError = emailError,
+                isError = emailError || emailAvailabilityError != null,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email
                 ),
@@ -124,6 +126,16 @@ fun RegisterScreen(
 
                 Text(
                     text = stringResource(R.string.register_email_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            if (emailAvailabilityError != null) {
+                Spacer(modifier = Modifier.height(AppSpacing.xs))
+
+                Text(
+                    text = emailAvailabilityError,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -176,6 +188,7 @@ fun RegisterScreen(
             // Continue
             Button(
                 onClick = onContinueClick,
+                enabled = !isCheckingAvailability,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -185,10 +198,18 @@ fun RegisterScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
-                Text(
-                    text = stringResource(R.string.auth_continue),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                if (isCheckingAvailability) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.auth_continue),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.m))

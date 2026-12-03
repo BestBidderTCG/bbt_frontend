@@ -4,7 +4,6 @@ import com.gps_g6.bestbiddertcg.core.auth.SessionManager
 import com.gps_g6.bestbiddertcg.core.auth.SessionTokens
 import com.gps_g6.bestbiddertcg.core.auth.TokenStorage
 import com.gps_g6.bestbiddertcg.feature.auth.domain.model.AuthSession
-import com.gps_g6.bestbiddertcg.feature.auth.domain.model.RegisteredUser
 import com.gps_g6.bestbiddertcg.feature.auth.domain.repository.AuthRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -38,8 +37,8 @@ class RefreshSessionUseCaseTest {
             email: String,
             username: String,
             password: String
-        ): RegisteredUser {
-            error("Not used")
+        ): AuthSession {
+            error("Not implemented")
         }
 
         override suspend fun login(
@@ -68,6 +67,15 @@ class RefreshSessionUseCaseTest {
         override suspend fun logout(refreshToken: String) {
             error("Not used")
         }
+
+        override suspend fun emailExists(email: String): Boolean {
+            error("Not implemented")
+        }
+
+        override suspend fun usernameExists(username: String): Boolean {
+            error("Not implemented")
+        }
+
     }
 
     @Test

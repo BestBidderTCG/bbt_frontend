@@ -16,6 +16,9 @@ data class RegisterUiState(
     val passwordError: Boolean = false,
     val confirmPasswordError: Boolean = false,
     val usernameError: Boolean = false,
+    val isCheckingAvailability: Boolean = false,
+    val emailAvailabilityError: String? = null,
+    val usernameAvailabilityError: String? = null,
 
     // Registration request
     val isLoading: Boolean = false,
