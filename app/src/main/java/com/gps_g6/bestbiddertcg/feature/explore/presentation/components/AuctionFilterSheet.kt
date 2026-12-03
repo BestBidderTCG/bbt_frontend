@@ -35,6 +35,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
@@ -159,9 +163,13 @@ fun AuctionFilterSheet(
         }
     }
 
+    // Mientras se toca la barra de precio, la hoja no debe poder arrastrarse hacia abajo.
+    var isTouchingSlider by remember { mutableStateOf(false) }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        sheetGesturesEnabled = !isTouchingSlider,
         containerColor = Surface,
         contentColor = TextPrimary,
         dragHandle = {
@@ -307,7 +315,23 @@ fun AuctionFilterSheet(
                     state = sliderState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = AppSpacing.s),
+                        .padding(top = AppSpacing.s)
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial
+                                )
+                                isTouchingSlider = true
+                                try {
+                                    do {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    } while (event.changes.any { it.pressed })
+                                } finally {
+                                    isTouchingSlider = false
+                                }
+                            }
+                        },
                     startThumb = {
                         Box(
                             modifier = Modifier
