@@ -85,7 +85,6 @@ fun CollectorProfileScreen(
                 CollectorTab.COLLECTION -> ProfileCollection(
                     cards = shownProfile.collection,
                     onCardClick = onCardClick,
-                    emptyMessageRes = R.string.social_public_empty_collection
                 )
                 CollectorTab.AUCTIONS -> when {
                     auctionsUnavailable -> SocialLoadState(false, stringResource(R.string.social_public_auctions_unavailable), onRetryAuctions)

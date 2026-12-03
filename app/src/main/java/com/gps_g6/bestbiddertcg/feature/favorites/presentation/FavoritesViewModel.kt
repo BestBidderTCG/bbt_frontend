@@ -15,6 +15,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -39,6 +40,17 @@ class FavoritesViewModel(
             else list.filter { it.cardCategory == category }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // true si el usuario tiene algún favorito, sin tener en cuenta la categoría.
+    // Permite distinguir "no tengo favoritos" de "no tengo de esta categoría".
+    val hasFavorites: StateFlow<Boolean> =
+        manageFavoriteAuctionUseCase.favorites
+            .map { it.isNotEmpty() }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                manageFavoriteAuctionUseCase.favorites.value.isNotEmpty()
+            )
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -50,6 +62,14 @@ class FavoritesViewModel(
 
     init {
         loadAuctions()
+
+        // Sin favoritos no hay filtros visibles, así que no puede quedar
+        // una categoría seleccionada que oculte el próximo favorito.
+        viewModelScope.launch {
+            manageFavoriteAuctionUseCase.favorites.collect { list ->
+                if (list.isEmpty()) _selectedCategory.value = null
+            }
+        }
     }
 
     fun onCategorySelected(category: CardCategory?) {

@@ -33,6 +33,9 @@ fun ProfileScreen(
     onRetryAuctionsClick: () -> Unit = {},
     onRetryBidsClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
+    onAddCardClick: () -> Unit = {},
+    onCreateAuctionClick: () -> Unit = {},
+    onExploreAuctionsClick: () -> Unit = {},
     walletBalance: String? = null
 ) {
     var selectedTab by rememberSaveable {
@@ -159,7 +162,8 @@ fun ProfileScreen(
                         else -> {
                             ProfileCollection(
                                 cards = profile.collection,
-                                onCardClick = onCardClick
+                                onCardClick = onCardClick,
+                                onAddCardClick = onAddCardClick
                             )
                         }
                     }
@@ -174,7 +178,16 @@ fun ProfileScreen(
                     ) {
                         ProfileAuctions(
                             auctions = profile.auctions,
-                            onAuctionClick = onAuctionClick
+                            onAuctionClick = onAuctionClick,
+                            emptyContent = {
+                                ProfileEmptyState(
+                                    iconRes = R.drawable.ic_auction_none,
+                                    title = stringResource(R.string.profile_empty_auctions_title),
+                                    description = stringResource(R.string.profile_empty_auctions_description),
+                                    actionLabel = stringResource(R.string.profile_empty_auctions_action),
+                                    onActionClick = onCreateAuctionClick
+                                )
+                            }
                         )
                     }
                 }
@@ -190,7 +203,15 @@ fun ProfileScreen(
                             auctions = profile.bids,
                             onAuctionClick = onAuctionClick,
                             isOwnProfile = true,
-                            emptyMessageRes = R.string.profile_my_bids_empty
+                            emptyContent = {
+                                ProfileEmptyState(
+                                    iconRes = R.drawable.ic_bid_none,
+                                    title = stringResource(R.string.profile_empty_bids_title),
+                                    description = stringResource(R.string.profile_empty_bids_description),
+                                    actionLabel = stringResource(R.string.profile_empty_bids_action),
+                                    onActionClick = onExploreAuctionsClick
+                                )
+                            }
                         )
                     }
                 }

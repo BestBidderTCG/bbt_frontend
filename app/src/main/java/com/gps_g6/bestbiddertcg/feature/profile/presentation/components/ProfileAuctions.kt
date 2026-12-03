@@ -22,7 +22,7 @@ fun ProfileAuctions(
     modifier: Modifier = Modifier,
     onAuctionClick: (AuctionUiModel) -> Unit = {},
     isOwnProfile: Boolean = false,
-    emptyMessageRes: Int = R.string.profile_empty_auctions
+    emptyContent: @Composable () -> Unit = {}
 ) {
     val latestBidIds = remember(auctions) {
         auctions.filter { it.bidOutcome != null }
@@ -31,17 +31,8 @@ fun ProfileAuctions(
             .toSet()
     }
     if (auctions.isEmpty()) {
-        Box(
-            modifier = modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(
-                    emptyMessageRes
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
+        Box(modifier = modifier.fillMaxSize()) {
+            emptyContent()
         }
     } else {
         LazyColumn(

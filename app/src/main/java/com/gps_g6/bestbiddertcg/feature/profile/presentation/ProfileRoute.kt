@@ -20,7 +20,10 @@ fun ProfileRoute(
     onCardClick: (String) -> Unit = {},
     onAuctionClick: (String) -> Unit = {},
     onEditProfileClick: () -> Unit = {},
-    onWalletClick: () -> Unit = {}
+    onWalletClick: () -> Unit = {},
+    onAddCardClick: () -> Unit = {},
+    onCreateAuctionClick: () -> Unit = {},
+    onExploreAuctionsClick: () -> Unit = {}
 ) {
 
     val factory = remember {
@@ -98,6 +101,9 @@ fun ProfileRoute(
         onRetryAuctionsClick = viewModel::loadMyAuctions,
         onRetryBidsClick = viewModel::loadMyBids,
         onWalletClick = onWalletClick,
+        onAddCardClick = onAddCardClick,
+        onCreateAuctionClick = onCreateAuctionClick,
+        onExploreAuctionsClick = onExploreAuctionsClick,
         walletBalance = formattedBalance
     )
 }

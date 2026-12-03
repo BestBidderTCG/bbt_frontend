@@ -69,6 +69,7 @@ fun FavoritesScreen(
     var filterOptions by remember { mutableStateOf(AuctionFilterOptions()) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val selectedCategory by viewModel.selectedCategory.collectAsState()
+    val hasFavorites by viewModel.hasFavorites.collectAsState()
     val notificationModes by viewModel.notificationModes.collectAsState()
 
     // Subasta cuyo cuadro de notificaciones está abierto (null = cerrado).
@@ -76,6 +77,7 @@ fun FavoritesScreen(
 
     FavoriteContent(
         auctions = auctions,
+        hasFavorites = hasFavorites,
         isLoading = isLoading,
         error = error,
         searchQuery = searchQuery,
@@ -163,16 +165,20 @@ private fun CardCategoryFilters(
 }
 
 /**
- * Estado vacio.
+ * Estado vacio. Se usa tanto cuando no hay ningún favorito como cuando
+ * no hay favoritos en la categoría elegida; en ambos casos el botón lleva a Explorar.
  */
 @Composable
-private fun EmptyState(onExploreClick: () -> Unit) {
+private fun EmptyState(
+    title: String,
+    description: String,
+    onExploreClick: () -> Unit
+) {
     SharedEmptyState(
-        title = "Todavia no tienes favoritos",
+        title = title,
         textAlign = TextAlign.Center,
-        description = "Guarda las subastas que te interesan para seguir " +
-                "su actividad y recibir notificaciones.",
-        actionLabel = "Explorar subastas",
+        description = description,
+        actionLabel = stringResource(R.string.favorites_empty_action),
         onAction = onExploreClick,
         icon = {
             Image(
@@ -190,6 +196,7 @@ private fun EmptyState(onExploreClick: () -> Unit) {
 @Composable
 private fun FavoriteContent(
     auctions: List<AuctionSummary>,
+    hasFavorites: Boolean,
     isLoading: Boolean,
     error: String?,
     searchQuery: String,
@@ -217,12 +224,15 @@ private fun FavoriteContent(
 
             Spacer(modifier = Modifier.height(AppSpacing.m))
 
-            CardCategoryFilters(
-                selectedCategory = selectedCategory,
-                onCategorySelected = onCategorySelected
-            )
+            // Sin ningún favorito no hay nada que filtrar: no se muestran categorías.
+            if (hasFavorites) {
+                CardCategoryFilters(
+                    selectedCategory = selectedCategory,
+                    onCategorySelected = onCategorySelected
+                )
 
-            Spacer(modifier = Modifier.height(AppSpacing.l))
+                Spacer(modifier = Modifier.height(AppSpacing.l))
+            }
 
             SectionHeader()
             Spacer(modifier = Modifier.height(AppSpacing.xxl))
@@ -245,17 +255,24 @@ private fun FavoriteContent(
                 }
 
                 // Hay favoritos, pero ninguno en la categoría elegida
-                auctions.isEmpty() && selectedCategory != null -> {
-                    Text(
-                        text = "No tienes favoritos en esta categoría.",
-                        color = TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium
+                auctions.isEmpty() && hasFavorites -> {
+                    EmptyState(
+                        title = stringResource(R.string.favorites_empty_category_title),
+                        description = stringResource(
+                            R.string.favorites_empty_category_description,
+                            selectedCategory?.let { stringResource(it.labelRes) }.orEmpty()
+                        ),
+                        onExploreClick = onExploreClick
                     )
                 }
 
-                // Muestra el estado vacio
+                // No hay ningún favorito
                 auctions.isEmpty() -> {
-                    EmptyState(onExploreClick = onExploreClick)
+                    EmptyState(
+                        title = stringResource(R.string.favorites_empty_title),
+                        description = stringResource(R.string.favorites_empty_description),
+                        onExploreClick = onExploreClick
+                    )
                 }
 
                 // Muestra las subastas favoritas
@@ -314,6 +331,7 @@ private fun FavoritesScreenPreview() {
     BestBidderTCGTheme {
         FavoriteContent(
             auctions = emptyList(),
+            hasFavorites = false,
             isLoading = false,
             error = null,
             searchQuery = "",
@@ -321,6 +339,30 @@ private fun FavoritesScreenPreview() {
             onFiltersClick = {},
             onClearFilters = {},
             selectedCategory = null,
+            onCategorySelected = {},
+            onAuctionClick = {},
+            onExploreClick = {},
+            notificationModes = emptyMap(),
+            onBellClick = {},
+            onHeartClick = {}
+        )
+    }
+}
+
+@Preview(name = "Favoritos - categoría vacía", showBackground = true)
+@Composable
+private fun FavoritesCategoryEmptyPreview() {
+    BestBidderTCGTheme {
+        FavoriteContent(
+            auctions = emptyList(),
+            hasFavorites = true,
+            isLoading = false,
+            error = null,
+            searchQuery = "",
+            onSearchQueryChange = {},
+            onFiltersClick = {},
+            onClearFilters = {},
+            selectedCategory = CardCategory.MAGIC,
             onCategorySelected = {},
             onAuctionClick = {},
             onExploreClick = {},
