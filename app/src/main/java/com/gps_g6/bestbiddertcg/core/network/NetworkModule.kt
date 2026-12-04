@@ -21,7 +21,8 @@ import java.util.concurrent.TimeUnit
 object NetworkModule {
 
 
-    private const val BASE_URL = "http://10.0.2.2:8080/"
+    //private const val BASE_URL = "http://10.0.2.2:8080/"
+    internal const val BASE_URL = "https://bbt-backend-wzl6.onrender.com/"
 
     private const val CONNECT_TIMEOUT_SECONDS = 30L
     private const val WRITE_TIMEOUT_SECONDS = 60L

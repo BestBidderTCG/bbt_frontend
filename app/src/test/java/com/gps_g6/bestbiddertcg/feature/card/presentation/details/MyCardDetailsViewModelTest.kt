@@ -1,5 +1,6 @@
 package com.gps_g6.bestbiddertcg.feature.card.presentation.details
 
+import com.gps_g6.bestbiddertcg.core.network.NetworkModule
 import com.gps_g6.bestbiddertcg.feature.auction.domain.model.AuctionStatus
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.Card
 import com.gps_g6.bestbiddertcg.feature.card.domain.model.CardAuction
@@ -97,7 +98,7 @@ class MyCardDetailsViewModelTest {
         assertEquals("card-1", card.id)
         assertEquals("Piplup", card.name)
         assertEquals(
-            "http://10.0.2.2:8080/uploads/piplup.jpg",
+            "${NetworkModule.BASE_URL}uploads/piplup.jpg",
             card.imageUrl
         )
         assertEquals(CardCategory.POKEMON, card.category)

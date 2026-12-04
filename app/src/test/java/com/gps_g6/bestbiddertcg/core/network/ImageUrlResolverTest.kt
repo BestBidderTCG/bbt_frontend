@@ -13,14 +13,14 @@ class ImageUrlResolverTest {
         )
 
         assertEquals(
-            "http://10.0.2.2:8080/uploads/piplup.jpg",
+            "${NetworkModule.BASE_URL}uploads/piplup.jpg",
             result
         )
     }
 
     @Test
     fun `absolute backend upload URL is accepted`() {
-        val url = "http://10.0.2.2:8080/uploads/piplup.jpg"
+        val url = "${NetworkModule.BASE_URL}uploads/piplup.jpg"
 
         assertEquals(url, NetworkModule.resolveImageUrl(url))
     }
